@@ -11,96 +11,101 @@ import type {
   ColumnDataType,
 } from "@shotleybuilder/svelte-gridlite-kit/types";
 
-// Zod type identifiers (from ZodFirstPartyTypeKind)
-// We check ._def.typeName to determine the Zod type at runtime
-type ZodShape = Record<
-  string,
-  { _def: { typeName: string; innerType?: { _def: { typeName: string } } } }
->;
+/**
+ * A Zod schema node, v3 or v4. Read structurally so the adapter has no
+ * runtime dependency on zod:
+ *   - Zod 3: `node._def.typeName` ("ZodString", "ZodOptional", ...)
+ *   - Zod 4: `node._zod.def.type` ("string", "optional", ...), also exposed
+ *     as `node.def.type`
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ZodNode = any;
 
 interface ZodObjectLike {
-  shape: ZodShape;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  shape: Record<string, any>;
 }
 
 /**
- * Derive ColumnMetadata[] from a Zod object schema.
+ * Derive ColumnMetadata[] from a Zod object schema (Zod 3 or Zod 4).
  *
  * Maps Zod types to GridLite data types:
- *   ZodString   → 'text'
- *   ZodNumber   → 'number'
- *   ZodBoolean  → 'boolean'
- *   ZodDate     → 'date'
- *   ZodObject   → 'json'
- *   ZodArray    → 'json'
- *   ZodEnum     → 'text'
- *   (other)     → 'text'
+ *   string, enum, literal, other   → 'text'
+ *   number, bigint                 → 'number'
+ *   boolean                        → 'boolean'
+ *   date                           → 'date'
+ *   object, array, record          → 'json'
+ * optional/nullable wrappers mark the column nullable; default sets hasDefault.
  */
 export function deriveColumnsFromZodSchema(
   schema: ZodObjectLike,
 ): ColumnMetadata[] {
-  const shape = schema.shape;
-  const columns: ColumnMetadata[] = [];
-
-  for (const [name, field] of Object.entries(shape)) {
-    const { dataType, nullable } = resolveZodType(field._def);
-    columns.push({
-      name,
-      dataType,
-      postgresType: "unknown",
-      nullable,
-      hasDefault: false,
-    });
-  }
-
-  return columns;
+  return Object.entries(schema.shape).map(([name, field]) => {
+    const { dataType, nullable, hasDefault } = resolve(field);
+    return { name, dataType, postgresType: "unknown", nullable, hasDefault };
+  });
 }
 
-function resolveZodType(def: {
-  typeName: string;
-  innerType?: {
-    _def: { typeName: string; innerType?: { _def: { typeName: string } } };
-  };
-}): {
+/** Normalised type name: Zod 4's `type`, or Zod 3's typeName without "Zod". */
+function typeOf(node: ZodNode): { type: string; def: ZodNode } {
+  const v4 = node?._zod?.def ?? (typeof node?.def?.type === "string" ? node.def : undefined);
+  if (v4) return { type: String(v4.type).toLowerCase(), def: v4 };
+  const def = node?._def ?? {};
+  const name = String(def.typeName ?? "");
+  return { type: name.replace(/^Zod/, "").toLowerCase(), def };
+}
+
+function resolve(node: ZodNode, depth = 0): {
   dataType: ColumnDataType;
   nullable: boolean;
+  hasDefault: boolean;
 } {
-  const typeName = def.typeName;
+  const { type, def } = typeOf(node);
+  if (depth > 20) return { dataType: "text", nullable: false, hasDefault: false };
 
-  // Unwrap optional/nullable wrappers
-  if (typeName === "ZodOptional" || typeName === "ZodNullable") {
-    if (def.innerType) {
-      const inner = resolveZodType(def.innerType._def);
-      return { ...inner, nullable: true };
+  switch (type) {
+    case "optional":
+    case "nullable":
+    case "nullish": {
+      const inner = def.innerType ? resolve(def.innerType, depth + 1) : null;
+      return { dataType: inner?.dataType ?? "text", nullable: true, hasDefault: inner?.hasDefault ?? false };
     }
-    return { dataType: "text", nullable: true };
-  }
-
-  // Unwrap default
-  if (typeName === "ZodDefault") {
-    if (def.innerType) {
-      return resolveZodType(def.innerType._def);
+    case "default":
+    case "prefault":
+    case "catch": {
+      const inner = def.innerType ? resolve(def.innerType, depth + 1) : null;
+      return { dataType: inner?.dataType ?? "text", nullable: inner?.nullable ?? false, hasDefault: type !== "catch" || (inner?.hasDefault ?? false) };
     }
-    return { dataType: "text", nullable: false };
-  }
-
-  switch (typeName) {
-    case "ZodString":
-      return { dataType: "text", nullable: false };
-    case "ZodNumber":
-    case "ZodBigInt":
-      return { dataType: "number", nullable: false };
-    case "ZodBoolean":
-      return { dataType: "boolean", nullable: false };
-    case "ZodDate":
-      return { dataType: "date", nullable: false };
-    case "ZodObject":
-    case "ZodArray":
-    case "ZodRecord":
-      return { dataType: "json", nullable: false };
-    case "ZodEnum":
-    case "ZodNativeEnum":
-      return { dataType: "text", nullable: false };
+    case "readonly":
+    case "branded":
+    case "lazy":
+      return def.innerType ? resolve(def.innerType, depth + 1) : resolve(def.getter?.(), depth + 1);
+    case "effects": // Zod 3 refine/transform
+      return resolve(def.schema, depth + 1);
+    case "pipe":
+    case "pipeline": // Zod 4 pipe / Zod 3 pipeline: the input type is what's stored
+      return resolve(def.in, depth + 1);
+    case "string":
+    case "enum":
+    case "nativeenum":
+    case "literal":
+      return { dataType: "text", nullable: false, hasDefault: false };
+    case "number":
+    case "int":
+    case "bigint":
+      return { dataType: "number", nullable: false, hasDefault: false };
+    case "boolean":
+      return { dataType: "boolean", nullable: false, hasDefault: false };
+    case "date":
+      return { dataType: "date", nullable: false, hasDefault: false };
+    case "object":
+    case "array":
+    case "record":
+    case "tuple":
+    case "map":
+    case "set":
+      return { dataType: "json", nullable: false, hasDefault: false };
     default:
-      return { dataType: "text", nullable: false };
+      return { dataType: "text", nullable: false, hasDefault: false };
   }
 }

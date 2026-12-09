@@ -1,5 +1,55 @@
 # Changelog
 
+## tanstack-db 0.10.0 — 2026-12-09
+
+Release R4: TanStack DB adapter parity with PGLite. The adapter now returns the same results as the PGLite adapter for the same grid state, which a new cross-adapter conformance suite (100 cases) enforces. This is a minor release: the `@tanstack/db` peer range tightens, and many query results change, because they were wrong before. Core and pglite are unchanged.
+
+### How it works now
+
+The adapter used to translate each descriptor into a TanStack DB expression tree, with limit/offset paging. Now TanStack DB keeps the filtered row set live (one `fn.where` predicate per query, maintained incrementally), and a new `engine.ts` sorts, groups, aggregates, applies HAVING and pages that result. The engine follows the rules of the SQL the PGLite adapter runs.
+
+### Fixed
+
+- **Paginated queries threw on any page that wasn't full** (#53). On @tanstack/db 0.6, an ordered and limited query over a collection without an index failed with "Ordered snapshot was requested but no index was found". That covered the documented quick-start, the last page, any page past the end, and paged group summaries. Pages are now sliced from the sorted result, so no index or `autoIndex` setting is needed.
+- **`equals` / `not_equals` on number, boolean and date columns matched nothing** (#54) with values from the FilterBar, which always sends strings. Filter values are now converted to the column's type, as Postgres does: `"95000"` matches 95000, `"true"` matches true, and dates compare as dates. A value that can't be converted is reported as a query error, as on PGLite.
+- **`in` and `jsonb_*` conditions ignored OR logic** (#54): they were pulled out of the filter tree and ANDed at the top level. They now take part in AND/OR like any other condition. `jsonb_not_has_key` no longer matches NULL cells.
+- **Incomplete filter rows blanked the grid** (#54). Picking a column before typing a value returned no rows (`equals ''`), or dropped rows with NULLs (`contains ''`). Unfilled rows are now skipped, as on PGLite.
+- **NULL handling follows SQL** (#54): negative operators (`not_equals`, `not_contains`, `jsonb_not_has_key`) never match NULL, ascending sorts put NULLs last and descending sorts put them first, `SUM`/`AVG` over all-NULL values is `null` (not 0), and `getNumericRange` on an all-NULL column is `null` (not `{0, 0}`).
+- **LIKE metacharacters match literally** (#54), as on PGLite since core 0.10.1: `contains "100%"` no longer matches "1000", and a search for `_` no longer matches every row.
+- **Global search covers every column, compared as text** (#54), not just text columns. Searching "120000" or "true" now finds number and boolean cells.
+- **Text sorts by code unit**, like PGLite's default `C` collation. Sorting with no pagination used to return rows unsorted.
+- **Group sorting was ignored** (#55). Sorting by `_count`, a group column or an aggregate alias now works, with the group columns as a tiebreak, so the right groups land on each page.
+- **HAVING was applied after pagination, and looked aggregates up by alias** (#55). An aggregate filter on an aggregate that wasn't selected, or that had a custom alias, read as 0, and filtered pages came back short or empty. Aggregate filters now run on the aggregate itself, before pagination, and `executeGroupCount` counts the groups that pass them.
+- **`_count` counted the first column, not rows** (#55), so groups were undercounted when that column held NULLs. It is now `COUNT(*)`.
+- **Unknown filter, sort or search columns are rejected** (#54), as on PGLite, instead of being silently accepted.
+- **Errors carry their message** (#54) instead of always being `new Error("Collection error")`.
+- **Distinct values** match PGLite (#54): JSON columns list their top-level keys instead of `"[object Object]"`, and values are text sorted by code unit.
+- **Zod 4 schemas** (#54): column types and nullability are read from Zod 4's `_zod.def` as well as Zod 3's `_def`. Before, every Zod 4 column came out as non-nullable `text`. `.default()` now sets `hasDefault`, and refinements, transforms and pipes use their input type.
+
+### Changed
+
+- **Rows no longer carry TanStack DB's virtual properties** (`$synced`, `$origin`, `$key`, `$collectionId`), so `onRowClick` and row detail get plain rows.
+- **Peer dependencies:** `@tanstack/db` is now `>=0.6.0 <0.7.0` (was `>=0.5.0`), `@shotleybuilder/svelte-gridlite-kit` is now `^0.10.1` (was `^0.10.0`), and `zod` (`^3.23.0 || ^4.0.0`) is declared as an optional peer.
+- **Filtering is evaluated on the client.** A collection in on-demand sync mode loads its full data set rather than pushing filters down to its sync layer.
+
+### Removed
+
+- The internal `query-translator.ts` and `operator-map.ts` modules (not exported).
+
+### Added
+
+- `packages/conformance` (private): one fixture loaded into PGLite and TanStack DB, with NULLs, `''`, a nullable first column, booleans, dates, JSON, an all-NULL column and LIKE metacharacters. It runs 100 descriptors through `createLiveQuery`, `executeCount`, `createLiveGroupSummary`, `executeGroupCount`, `createLiveGroupDetail`, `getDistinctValues` and `getNumericRange`. Results must match, except for cases listed in `KNOWN_DIFFERENCES`, which is currently empty. On the 0.9.0 adapter, 82 of the cases fail.
+
+### Affected packages
+
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.9.0 → 0.10.0
+
+### Migration
+
+- Upgrade `@tanstack/db` to 0.6.x if you're on 0.5.
+- Indexes you created only to work around #53 can stay, but they're no longer needed.
+- If you relied on any of the old results (for example, NULLs matching `not_equals`, or `%` as a wildcard), they were bugs and have changed.
+
 ## core 0.10.3 — 2026-12-09
 
 Release R3: Svelte 5 regressions and grouped-view state. Core only; both adapters are unchanged and work with core 0.10.3.

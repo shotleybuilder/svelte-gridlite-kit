@@ -87,6 +87,18 @@ export default defineConfig({
 {/if}
 ```
 
+### How the TanStack DB adapter evaluates queries
+
+TanStack DB keeps the filtered rows live (one predicate per query, updated incrementally as the collection changes). Sorting, grouping, aggregates, HAVING and pagination run on that result with the same rules as the SQL the PGLite adapter runs, and `packages/conformance` checks both adapters against the same descriptors. In practice:
+
+- Filter values are converted to the column's type: `"95000"` matches a number column, `"true"` a boolean one. A value that doesn't convert (e.g. `"abc"` on a number column) is an error, as in Postgres.
+- NULL follows SQL: `not_equals`, `not_contains` and `jsonb_not_has_key` never match NULL cells, and ascending sorts put NULLs last.
+- `contains` and friends match `%` and `_` literally. Global search covers every column, compared as text.
+- Text sorts by code unit, like PGLite's default `C` collation (`"Zed"` before `"alice"`).
+- Rows never carry TanStack DB's virtual properties (`$synced`, `$key`, ...).
+
+Because filtering runs as a client-side predicate, a collection in on-demand sync mode loads its full data set rather than pushing filters to the server.
+
 ### What Happens Automatically (PGLite)
 
 - Column names and types detected from `information_schema`
@@ -114,6 +126,8 @@ const db = new PGlite('idb://my-app', { extensions: { live } });
 ```bash
 pnpm add @shotleybuilder/svelte-gridlite-kit @shotleybuilder/gridlite-adapter-tanstack-db @tanstack/db
 ```
+
+Requires `@tanstack/db` 0.6.x. A stock collection works as is: no `autoIndex` or indexes are needed for sorting or pagination (adapter 0.10.0+; earlier versions threw "Ordered snapshot was requested but no index was found" on any page that wasn't full). `zod` (v3 or v4) is optional, only for `schema`.
 
 ### SvelteKit Config
 

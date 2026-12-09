@@ -66,7 +66,8 @@ When grouping is active, pagination applies to **group count**, not row count:
 
 - Search input appears in the toolbar
 - 300ms debounce on input
-- Searches across **all text columns** using `ILIKE`
+- Searches **every column**, compared as text (`col::text ILIKE`), so numbers, booleans and dates match too
+- `%` and `_` in the search term match literally
 - Resets to page 0 on search
 - Clear button appears when search is active
 
@@ -80,10 +81,10 @@ grid.setGlobalFilter('');  // Clear search
 ### SQL Implementation
 
 ```sql
--- Searches all text columns with OR
-WHERE ("name" ILIKE '%' || $1 || '%'
-   OR "email" ILIKE '%' || $1 || '%'
-   OR "department" ILIKE '%' || $1 || '%')
+-- Searches every column (cast to text) with OR
+WHERE ("name"::text ILIKE '%' || $1 || '%' ESCAPE '\'
+   OR "salary"::text ILIKE '%' || $1 || '%' ESCAPE '\'
+   OR "department"::text ILIKE '%' || $1 || '%' ESCAPE '\')
 ```
 
 ### Combined with Filters

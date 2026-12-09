@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `packages/core` | `@shotleybuilder/svelte-gridlite-kit` | Core grid component + query builder (no db dependency at runtime) |
 | `packages/pglite` | `@shotleybuilder/gridlite-adapter-pglite` | PGLite adapter implementing `QueryAdapter` |
 | `packages/tanstack-db` | `@shotleybuilder/gridlite-adapter-tanstack-db` | TanStack DB adapter implementing `QueryAdapter` |
+| `packages/conformance` | (private) | Cross-adapter conformance suite: the same descriptors through PGLite (reference) and TanStack DB |
 | `packages/demo` | (private) | Demo app with example pages |
 
 ## Development Commands
@@ -48,7 +49,8 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 pnpm test:run                  # Run all tests across all packages
 pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (339 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (73 tests)
-pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (78 tests)
+pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (50 tests)
+pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB conformance (101 tests)
 ```
 
 ### Linting & Formatting
@@ -125,8 +127,11 @@ packages/
 │   ├── live.ts                      # LiveQueryHandle wrapper around createLiveQueryCollection
 │   ├── schema.ts                    # Derive ColumnMetadata from Zod schema
 │   ├── storage.ts                   # StorageProvider + InMemoryStorage + LocalStorageProvider
-│   ├── query-translator.ts          # Descriptor → TanStack DB query builder chain
-│   └── operator-map.ts              # FilterOperator → TanStack DB operator functions
+│   └── engine.ts                    # SQL semantics as pure functions: filter predicate, sort, group, HAVING, paginate
+├── conformance/src/                 # (private) PGLite vs TanStack DB on one fixture
+│   ├── fixture.ts                   # Dataset with NULLs, '', JSON, dates, booleans
+│   ├── cases.ts                     # Descriptor table
+│   └── conformance.test.ts          # Runs every case through both adapters; KNOWN_DIFFERENCES allowlist
 └── demo/src/routes/                 # Demo app (private)
 ```
 
@@ -154,8 +159,8 @@ packages/
 - Created via `createPGLiteAdapter({ db, table })` or `createPGLiteAdapter({ db, query })`
 
 **TanStackDBAdapter** (tanstack-db) — TanStack DB implementation of QueryAdapter
-- Translates structured descriptors into TanStack DB query builder chains
-- Uses `createLiveQueryCollection` (framework-agnostic) for reactive queries
+- A TanStack DB live query (`fn.where` with a compiled predicate) keeps the filtered rows live; `engine.ts` sorts, groups, applies HAVING and paginates with SQL semantics
+- Uses `createLiveQueryCollection` (framework-agnostic); no indexes required
 - Pluggable `StorageProvider` for state persistence (InMemoryStorage or LocalStorageProvider)
 - Created via `createTanStackDBAdapter({ collection, columns })` or with `schema` (Zod) for auto column derivation
 
@@ -223,7 +228,8 @@ features={{
 - **Core tests** (`packages/core/`): Query builder, pure functions — ~311 tests (`unit` project, Node)
 - **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 28 tests (`component` project, jsdom; see `vitest.workspace.ts`)
 - **PGLite tests** (`packages/pglite/`): Adapter, live queries, schema, migrations, views — ~73 tests
-- **TanStack DB tests** (`packages/tanstack-db/`): Adapter, operators, query translation, storage — ~78 tests
+- **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~50 tests
+- **Conformance** (`packages/conformance/`): every descriptor through PGLite and TanStack DB; results must match unless listed in `KNOWN_DIFFERENCES` — 101 tests. Add a case here when changing either adapter's query semantics
 - PGLite can be instantiated in-memory for tests (no IndexedDB needed)
 - TanStack DB uses `localOnlyCollectionOptions` with `initialData` for pure in-memory tests
 - Query builder tests should verify parameterized output, not just results

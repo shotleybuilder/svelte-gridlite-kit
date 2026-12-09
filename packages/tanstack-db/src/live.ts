@@ -1,32 +1,38 @@
 /**
- * live.ts — Bridges TanStack DB live query collections to GridLite's
- * LiveQueryHandle / LiveQueryState contract.
+ * live.ts — Bridges TanStack DB live queries to GridLite's LiveQueryHandle.
  *
- * Uses createLiveQueryCollection (framework-agnostic, no Svelte context needed)
- * and subscribeChanges() for reactivity.
+ * TanStack DB keeps the *filtered* row set live: a live query collection with
+ * one `fn.where` predicate (compiled by engine.ts), maintained incrementally
+ * as the source collection changes. Each emission is then passed through a
+ * pure `derive` step (sort, group, HAVING, paginate) to produce the rows.
+ *
+ * Paging in `derive` rather than with TanStack DB's limit/offset avoids
+ * TanStack DB 0.6's ordered-snapshot path, which throws "no index was found"
+ * whenever a page isn't full and the collection has no matching index (#53).
  */
-
 import { createLiveQueryCollection } from "@tanstack/db";
 import type { Collection } from "@tanstack/db";
 import type {
   LiveQueryHandle,
   LiveQueryState,
-  QueryDescriptor,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
-import type { ColumnMetadata } from "@shotleybuilder/svelte-gridlite-kit/types";
+import { cleanRow, type Predicate, type Row } from "./engine.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type QueryBuilderFn = (q: any) => any;
+type AnyCollection = Collection<any, any, any, any, any>;
 
-export interface LiveQueryConfig {
-  /** Source collection to query against */
-  sourceCollection: Collection;
-  /** Column metadata for synthesizing fields */
-  columns: ColumnMetadata[];
-  /** Function that builds a query chain from a descriptor */
-  buildQueryFn: (descriptor: QueryDescriptor) => QueryBuilderFn;
-  /** Initial query descriptor */
-  initialQuery: QueryDescriptor;
+/** A compiled query: which rows to keep, and how to shape the result. */
+export interface CompiledQuery {
+  predicate: Predicate;
+  derive: (rows: Row[]) => Row[];
+}
+
+export interface DerivedHandleOptions<D> {
+  collection: AnyCollection;
+  fields: LiveQueryState["fields"];
+  /** Compile a descriptor; may throw for invalid input, reported as state.error. */
+  compile: (descriptor: D) => CompiledQuery;
+  descriptor: D;
 }
 
 /**
@@ -41,143 +47,119 @@ export function waitForReady(collection: Collection): Promise<void> {
   return collection.toArrayWhenReady().then(() => {});
 }
 
-/**
- * Create a LiveQueryHandle from a raw query function.
- * Simpler variant for group queries that don't need update() support.
- */
-export function createLiveCollectionHandle(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  queryFn: (q: any) => any,
-  columns: ColumnMetadata[],
-): LiveQueryHandle {
-  const fields = columns.map((c) => ({ name: c.name, dataTypeID: 0 }));
-  let destroyed = false;
-  const subscribers = new Set<(state: LiveQueryState) => void>();
-  const liveCollection = createLiveQueryCollection(queryFn);
-
-  function buildState(): LiveQueryState {
-    const isReady = liveCollection.status === "ready";
-    return {
-      rows: isReady
-        ? (liveCollection.toArray as unknown[] as Record<string, unknown>[])
-        : [],
-      fields,
-      loading: !isReady,
-      error:
-        liveCollection.status === "error"
-          ? new Error("Collection error")
-          : null,
-    };
-  }
-
-  function notify() {
-    if (destroyed) return;
-    const state = buildState();
-    for (const cb of subscribers) {
-      cb(state);
-    }
-  }
-
-  const subscription = liveCollection.subscribeChanges(() => notify(), {
-    includeInitialState: true,
-  });
-
-  return {
-    subscribe(callback: (state: LiveQueryState) => void): () => void {
-      subscribers.add(callback);
-      callback(buildState());
-      return () => {
-        subscribers.delete(callback);
-      };
-    },
-
-    async refresh(): Promise<void> {
-      notify();
-    },
-
-    async update(): Promise<void> {
-      // No-op for group handles — destroy and recreate instead
-    },
-
-    async destroy(): Promise<void> {
-      destroyed = true;
-      subscription.unsubscribe();
-      subscribers.clear();
-    },
-  };
+/** All rows of the source collection that match `predicate`, once it's ready. */
+export async function snapshot(collection: AnyCollection, predicate: Predicate): Promise<Row[]> {
+  const rows = (await collection.toArrayWhenReady()) as Row[];
+  return rows.map(cleanRow).filter(predicate);
 }
 
-/**
- * Create a LiveQueryHandle that wraps a TanStack DB live query collection.
- */
-export function createLiveQueryHandle(
-  config: LiveQueryConfig,
-): LiveQueryHandle {
-  const { sourceCollection, columns, buildQueryFn } = config;
-  let currentQuery = config.initialQuery;
-  let destroyed = false;
+function errorOf(e: unknown): Error {
+  return e instanceof Error ? e : new Error(String(e));
+}
 
+export function createDerivedHandle<D>(options: DerivedHandleOptions<D>): LiveQueryHandle {
+  const { collection, fields, compile } = options;
   const subscribers = new Set<(state: LiveQueryState) => void>();
-  const fields = columns.map((c) => ({ name: c.name, dataTypeID: 0 }));
+  let destroyed = false;
+  let state: LiveQueryState = { rows: [], fields, loading: true, error: null };
 
-  // Create the initial live query collection
-  let liveCollection = createLiveQueryCollection(buildQueryFn(currentQuery));
-  let subscription = subscribeTo(liveCollection);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let live: AnyCollection | null = null;
+  let unsubscribe: (() => void) | null = null;
+  let compiled: CompiledQuery | null = null;
+  /** The live collection whose result has been delivered at least once. */
+  let delivered: AnyCollection | null = null;
 
-  function buildState(coll: Collection): LiveQueryState {
-    const isReady = coll.status === "ready";
-    return {
-      rows: isReady
-        ? (coll.toArray as unknown[] as Record<string, unknown>[])
-        : [],
-      fields,
-      loading: !isReady,
-      error: coll.status === "error" ? new Error("Collection error") : null,
-    };
+  function emit(next: LiveQueryState) {
+    if (destroyed) return;
+    state = next;
+    for (const cb of [...subscribers]) cb(state);
   }
 
-  function notify(coll: Collection) {
-    if (destroyed) return;
-    const state = buildState(coll);
-    for (const cb of subscribers) {
-      cb(state);
+  function recompute() {
+    if (!live || !compiled) return;
+    if (live.status === "error") {
+      emit({ rows: [], fields, loading: false, error: new Error("TanStack DB collection error") });
+      return;
+    }
+    if (live.status !== "ready") {
+      if (!state.loading) emit({ ...state, loading: true });
+      return;
+    }
+    try {
+      const rows = compiled.derive((live.toArray as Row[]).map(cleanRow));
+      delivered = live;
+      emit({ rows, fields, loading: false, error: null });
+    } catch (e) {
+      emit({ rows: [], fields, loading: false, error: errorOf(e) });
     }
   }
 
-  function subscribeTo(coll: Collection) {
-    return coll.subscribeChanges(() => notify(coll), {
-      includeInitialState: true,
-    });
+  function teardown() {
+    unsubscribe?.();
+    unsubscribe = null;
+    live = null;
   }
 
+  function start(descriptor: D) {
+    teardown();
+    try {
+      compiled = compile(descriptor);
+    } catch (e) {
+      compiled = null;
+      // Deliver asynchronously, like a query that failed to run
+      queueMicrotask(() => emit({ rows: [], fields, loading: false, error: errorOf(e) }));
+      return;
+    }
+    const predicate = compiled.predicate;
+    const coll = createLiveQueryCollection((q) =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (q as any).from({ source: collection }).fn.where((row: { source: Row }) => predicate(cleanRow(row.source))),
+    ) as AnyCollection;
+    live = coll;
+    const sub = coll.subscribeChanges(
+      () => {
+        if (live === coll) recompute();
+      },
+      { includeInitialState: true },
+    );
+    unsubscribe = () => sub.unsubscribe();
+    // A live query with no matching rows may never report a change; deliver
+    // the first (empty) result once it's ready. Skipped when the change
+    // subscription already delivered it: GridLite treats every later emission
+    // as a data change.
+    coll
+      .toArrayWhenReady()
+      .then(() => {
+        if (live === coll && delivered !== coll) recompute();
+      })
+      .catch((e: unknown) => {
+        if (live === coll) emit({ rows: [], fields, loading: false, error: errorOf(e) });
+      });
+  }
+
+  start(options.descriptor);
+
   return {
-    subscribe(callback: (state: LiveQueryState) => void): () => void {
+    subscribe(callback: (s: LiveQueryState) => void): () => void {
       subscribers.add(callback);
-      // Immediate delivery per Svelte store contract
-      callback(buildState(liveCollection));
+      callback(state);
       return () => {
         subscribers.delete(callback);
       };
     },
-
     async refresh(): Promise<void> {
-      notify(liveCollection);
+      recompute();
     },
-
-    async update(newQuery: QueryDescriptor): Promise<void> {
+    async update(descriptor: D): Promise<void> {
       if (destroyed) return;
-      currentQuery = newQuery;
-      // Tear down old subscription
-      subscription.unsubscribe();
-      // Create new live query collection
-      liveCollection = createLiveQueryCollection(buildQueryFn(currentQuery));
-      subscription = subscribeTo(liveCollection);
+      state = { ...state, loading: true };
+      start(descriptor);
     },
-
     async destroy(): Promise<void> {
       destroyed = true;
-      subscription.unsubscribe();
+      teardown();
       subscribers.clear();
     },
-  };
+  } as LiveQueryHandle;
 }

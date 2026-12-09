@@ -1,21 +1,12 @@
 /**
  * adapter.ts — TanStackDBAdapter
  *
- * Implements the QueryAdapter interface using TanStack DB collections
- * and query builder. Translates structured descriptors into TanStack DB
- * query builder chains.
+ * Implements the QueryAdapter interface over a TanStack DB collection.
+ * TanStack DB keeps the filtered row set live; sorting, grouping, HAVING and
+ * pagination are applied by engine.ts with the same semantics as the SQL the
+ * PGLite adapter runs (enforced by packages/conformance).
  */
 
-import {
-  createLiveQueryCollection,
-  eq,
-  isNull,
-  count,
-  sum,
-  avg,
-  min,
-  max,
-} from "@tanstack/db";
 import type { Collection } from "@tanstack/db";
 import type {
   QueryAdapter,
@@ -28,97 +19,49 @@ import type {
   GroupDetailDescriptor,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
 import type {
-  AggregateFilter,
-  AggregateFilterOperator,
   ColumnMetadata,
   ViewPreset,
 } from "@shotleybuilder/svelte-gridlite-kit/types";
 import {
-  applyFilters,
-  applyGlobalSearch,
-  applySorting,
-  applyPagination,
-  applyJsonbFilters,
-} from "./query-translator.js";
-import { createLiveQueryHandle, createLiveCollectionHandle } from "./live.js";
+  compileGroupValues,
+  compilePredicate,
+  distinctValues,
+  groupRows,
+  makeSchema,
+  numericRange,
+  paginate,
+  sortFlat,
+  type Predicate,
+  type Schema,
+} from "./engine.js";
+import { createDerivedHandle, snapshot, type CompiledQuery } from "./live.js";
 import { deriveColumnsFromZodSchema } from "./schema.js";
 import { InMemoryStorage, type StorageProvider } from "./storage.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCollection = Collection<any, any, any, any, any>;
 
-function compareAggregate(
-  actual: number,
-  op: AggregateFilterOperator,
-  expected: number,
-): boolean {
-  switch (op) {
-    case "greater_than":
-      return actual > expected;
-    case "less_than":
-      return actual < expected;
-    case "greater_or_equal":
-      return actual >= expected;
-    case "less_or_equal":
-      return actual <= expected;
-    case "equals":
-      return actual === expected;
-    case "not_equals":
-      return actual !== expected;
-  }
-}
-
-function resolveAggAlias(af: AggregateFilter): string {
-  if (af.function === "count" && (!af.column || af.column === "*")) {
-    return "_count";
-  }
-  return `${af.function}_${af.column}`;
-}
-
-function applyAggregateFilters(
-  rows: Record<string, unknown>[],
-  aggregateFilters?: AggregateFilter[],
-): Record<string, unknown>[] {
-  if (!aggregateFilters || aggregateFilters.length === 0) return rows;
-  return rows.filter((row) =>
-    aggregateFilters.every((af) => {
-      const alias = resolveAggAlias(af);
-      const val = Number(row[alias] ?? 0);
-      return compareAggregate(val, af.operator, af.value);
-    }),
-  );
-}
-
 export interface TanStackDBAdapterOptions {
   /** TanStack DB Collection to query against */
   collection: AnyCollection;
   /** Explicit column metadata (required unless schema is provided) */
   columns?: ColumnMetadata[];
-  /** Zod schema for automatic column derivation (alternative to columns) */
+  /** Zod schema (v3 or v4) for automatic column derivation (alternative to columns) */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   schema?: { shape: Record<string, any> };
   /** State persistence provider (defaults to InMemoryStorage) */
   storage?: StorageProvider;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const AGG_FNS: Record<string, (arg: any) => any> = {
-  count,
-  sum,
-  avg,
-  min,
-  max,
-};
-
 export class TanStackDBAdapter implements QueryAdapter {
   private collection: AnyCollection;
   private columns: ColumnMetadata[] = [];
   private allowedColumns: string[] = [];
+  private schema: Schema = makeSchema([]);
   private storage: StorageProvider;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private schemaOption?: { shape: Record<string, any> };
   private columnsOption?: ColumnMetadata[];
-  private initialized = false;
 
   constructor(options: TanStackDBAdapterOptions) {
     if (!options.collection) {
@@ -136,14 +79,13 @@ export class TanStackDBAdapter implements QueryAdapter {
   // ─── Lifecycle ────────────────────────────────────────────────────────────
 
   async init(): Promise<void> {
-    // Derive columns
     if (this.columnsOption) {
       this.columns = this.columnsOption;
     } else if (this.schemaOption) {
       this.columns = deriveColumnsFromZodSchema(this.schemaOption);
     }
     this.allowedColumns = this.columns.map((c) => c.name);
-    this.initialized = true;
+    this.schema = makeSchema(this.columns);
   }
 
   destroy(): void {
@@ -161,212 +103,67 @@ export class TanStackDBAdapter implements QueryAdapter {
     return this.allowedColumns;
   }
 
-  // ─── Query helpers ────────────────────────────────────────────────────────
+  // ─── Helpers ──────────────────────────────────────────────────────────────
 
-  private getSearchColumns(searchColumns?: string[]): string[] {
-    if (searchColumns && searchColumns.length > 0) return searchColumns;
-    // Default to all text columns
-    return this.columns.filter((c) => c.dataType === "text").map((c) => c.name);
+  private get fields() {
+    return this.columns.map((c) => ({ name: c.name, dataTypeID: 0 }));
   }
 
-  private getDefaultSortColumn(): string | undefined {
-    return this.allowedColumns[0];
+  private live<D>(descriptor: D, compile: (d: D) => CompiledQuery): LiveQueryHandle {
+    return createDerivedHandle({
+      collection: this.collection,
+      fields: this.fields,
+      compile,
+      descriptor,
+    });
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private buildQueryFn(query: QueryDescriptor): (q: any) => any {
-    const searchColumns = this.getSearchColumns(query.searchColumns);
-    const defaultSortCol = this.getDefaultSortColumn();
-    const hasSorting = (query.sorting?.length ?? 0) > 0;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (q: any) => {
-      let chain = q.from({ source: this.collection });
-      chain = applyFilters(chain, query.filters, query.filterLogic);
-      chain = applyJsonbFilters(chain, query.filters);
-      chain = applyGlobalSearch(chain, query.globalSearch, searchColumns);
-      chain = applySorting(chain, query.sorting);
-      chain = applyPagination(
-        chain,
-        query.page,
-        query.pageSize,
-        hasSorting,
-        defaultSortCol,
-      );
-      return chain;
-    };
+  private predicate(q: CountDescriptor): Predicate {
+    return compilePredicate(q, this.schema);
   }
 
   // ─── Query Execution ──────────────────────────────────────────────────────
 
   createLiveQuery(query: QueryDescriptor): LiveQueryHandle {
-    return createLiveQueryHandle({
-      sourceCollection: this.collection,
-      columns: this.columns,
-      buildQueryFn: (desc) => this.buildQueryFn(desc),
-      initialQuery: query,
+    return this.live(query, (q) => {
+      const predicate = this.predicate(q);
+      // Validate sort columns up front so bad input fails like it does in SQL
+      sortFlat([], q.sorting, this.schema);
+      paginate([], q.page, q.pageSize);
+      return {
+        predicate,
+        derive: (rows) => paginate(sortFlat(rows, q.sorting, this.schema), q.page, q.pageSize),
+      };
     });
   }
 
   async executeCount(query: CountDescriptor): Promise<number> {
-    const searchColumns = this.getSearchColumns(query.searchColumns);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) => {
-      let chain = q.from({ source: this.collection });
-      chain = applyFilters(chain, query.filters, query.filterLogic);
-      chain = applyJsonbFilters(chain, query.filters);
-      chain = applyGlobalSearch(chain, query.globalSearch, searchColumns);
-      return chain;
-    };
-
-    const result = createLiveQueryCollection(queryFn);
-    const rows = await result.toArrayWhenReady();
-    return rows.length;
+    return (await snapshot(this.collection, this.predicate(query))).length;
   }
 
   createLiveGroupSummary(query: GroupSummaryDescriptor): LiveQueryHandle {
-    const searchColumns = this.getSearchColumns(query.searchColumns);
-    const defaultSortCol = this.getDefaultSortColumn();
-    const hasSorting = (query.sorting?.length ?? 0) > 0;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) => {
-      let chain = q.from({ source: this.collection });
-      chain = applyFilters(chain, query.filters, query.filterLogic);
-      chain = applyJsonbFilters(chain, query.filters);
-      chain = applyGlobalSearch(chain, query.globalSearch, searchColumns);
-
-      // Group by
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      chain = chain.groupBy((ctx: any) =>
-        query.grouping.map((g) => ctx.source[g.column]),
-      );
-
-      // Select: group columns + _count + aggregations
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      chain = chain.select((ctx: any) => {
-        const selected: Record<string, unknown> = {};
-        for (const g of query.grouping) {
-          selected[g.column] = ctx.source[g.column];
-        }
-        selected._count = count(ctx.source[this.allowedColumns[0]]);
-        for (const g of query.grouping) {
-          for (const agg of g.aggregations ?? []) {
-            if (!agg.column) continue;
-            const alias = agg.alias ?? `${agg.function}_${agg.column}`;
-            const fn = AGG_FNS[agg.function];
-            if (fn) {
-              selected[alias] = fn(ctx.source[agg.column]);
-            }
-          }
-        }
-        return selected;
-      });
-
-      chain = applySorting(chain, query.sorting);
-      chain = applyPagination(
-        chain,
-        query.page,
-        query.pageSize,
-        hasSorting,
-        defaultSortCol,
-      );
-      return chain;
-    };
-
-    const handle = createLiveCollectionHandle(queryFn, this.columns);
-
-    // Wrap with aggregate filter if needed (HAVING equivalent)
-    if (query.aggregateFilters && query.aggregateFilters.length > 0) {
-      const aggFilters = query.aggregateFilters;
-      return {
-        subscribe(callback) {
-          return handle.subscribe((state) => {
-            callback({
-              ...state,
-              rows: state.loading
-                ? state.rows
-                : applyAggregateFilters(state.rows, aggFilters),
-            });
-          });
-        },
-        refresh: () => handle.refresh(),
-        update: (q) => handle.update(q),
-        destroy: () => handle.destroy(),
-      };
-    }
-
-    return handle;
+    return this.live(query, (q) => {
+      const predicate = this.predicate(q);
+      groupRows([], q, this.schema); // validate
+      return { predicate, derive: (rows) => groupRows(rows, q, this.schema) };
+    });
   }
 
   async executeGroupCount(query: GroupCountDescriptor): Promise<number> {
-    const searchColumns = this.getSearchColumns(query.searchColumns);
-    const hasAggFilters =
-      query.aggregateFilters && query.aggregateFilters.length > 0;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) => {
-      let chain = q.from({ source: this.collection });
-      chain = applyFilters(chain, query.filters, query.filterLogic);
-      chain = applyJsonbFilters(chain, query.filters);
-      chain = applyGlobalSearch(chain, query.globalSearch, searchColumns);
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      chain = chain.groupBy((ctx: any) =>
-        query.grouping.map((g) => ctx.source[g.column]),
-      );
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      chain = chain.select((ctx: any) => {
-        const selected: Record<string, unknown> = {};
-        for (const g of query.grouping) {
-          selected[g.column] = ctx.source[g.column];
-        }
-        // Include _count when aggregate filters need it
-        if (hasAggFilters) {
-          selected._count = count(ctx.source[this.allowedColumns[0]]);
-        }
-        return selected;
-      });
-
-      return chain;
-    };
-
-    const result = createLiveQueryCollection(queryFn);
-    const rows = await result.toArrayWhenReady();
-    const filtered = applyAggregateFilters(
-      rows as Record<string, unknown>[],
-      query.aggregateFilters,
-    );
-    return filtered.length;
+    const rows = await snapshot(this.collection, this.predicate(query));
+    return groupRows(rows, { grouping: query.grouping, aggregateFilters: query.aggregateFilters }, this.schema).length;
   }
 
   createLiveGroupDetail(query: GroupDetailDescriptor): LiveQueryHandle {
-    const searchColumns = this.getSearchColumns(query.searchColumns);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) => {
-      let chain = q.from({ source: this.collection });
-      chain = applyFilters(chain, query.filters, query.filterLogic);
-      chain = applyJsonbFilters(chain, query.filters);
-      chain = applyGlobalSearch(chain, query.globalSearch, searchColumns);
-
-      // Add group value constraints
-      for (const gv of query.groupValues) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        chain = chain.where((ctx: any) =>
-          gv.value === null
-            ? isNull(ctx.source[gv.column])
-            : eq(ctx.source[gv.column], gv.value),
-        );
-      }
-
-      chain = applySorting(chain, query.sorting);
-      return chain;
-    };
-
-    return createLiveCollectionHandle(queryFn, this.columns);
+    return this.live(query, (q) => {
+      const filter = this.predicate(q);
+      const inGroup = compileGroupValues(q.groupValues, this.schema);
+      sortFlat([], q.sorting, this.schema);
+      return {
+        predicate: (row) => inGroup(row) && filter(row),
+        derive: (rows) => sortFlat(rows, q.sorting, this.schema),
+      };
+    });
   }
 
   // ─── Filter Suggestions ───────────────────────────────────────────────────
@@ -375,25 +172,7 @@ export class TanStackDBAdapter implements QueryAdapter {
     if (!this.allowedColumns.includes(column)) {
       throw new Error(`Column "${column}" is not in the allowed columns list`);
     }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) =>
-      q
-        .from({ source: this.collection })
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .select((ctx: any) => ({ val: ctx.source[column] }))
-        .distinct();
-
-    const result = createLiveQueryCollection(queryFn);
-    const rows = (await result.toArrayWhenReady()) as unknown as Array<{
-      val: unknown;
-    }>;
-    return rows
-      .map((r) => r.val)
-      .filter((v) => v != null)
-      .map(String)
-      .sort()
-      .slice(0, 200);
+    return distinctValues(await snapshot(this.collection, () => true), column, this.schema);
   }
 
   async getNumericRange(
@@ -402,28 +181,7 @@ export class TanStackDBAdapter implements QueryAdapter {
     if (!this.allowedColumns.includes(column)) {
       throw new Error(`Column "${column}" is not in the allowed columns list`);
     }
-
-    const colMeta = this.columns.find((c) => c.name === column);
-    if (colMeta?.dataType !== "number") return null;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const queryFn = (q: any) =>
-      q
-        .from({ source: this.collection })
-        .groupBy(() => [])
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .select((ctx: any) => ({
-          min_val: min(ctx.source[column]),
-          max_val: max(ctx.source[column]),
-        }));
-
-    const result = createLiveQueryCollection(queryFn);
-    const rows = (await result.toArrayWhenReady()) as unknown as Array<{
-      min_val: number;
-      max_val: number;
-    }>;
-    if (rows.length === 0) return null;
-    return { min: Number(rows[0].min_val), max: Number(rows[0].max_val) };
+    return numericRange(await snapshot(this.collection, () => true), column, this.schema);
   }
 
   // ─── State Persistence (delegated to StorageProvider) ─────────────────────

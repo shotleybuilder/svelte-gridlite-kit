@@ -135,7 +135,7 @@ grid.setFilters([
 ```
 
 - SQL: `WHERE "name" IN ($1, $2, $3)` (parameterized)
-- TanStack DB: Uses `Set<string>` for O(1) per-row membership checks
+- TanStack DB: same rules as SQL, including under OR logic; values are converted to the column type, and NULL cells never match
 - Empty array produces no matches (`FALSE`)
 
 ## How It Works (SQL)
