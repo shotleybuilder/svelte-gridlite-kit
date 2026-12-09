@@ -1601,6 +1601,193 @@
 
 <svelte:window onclick={closeViewMenus} />
 
+<!-- Toolbar controls, shared by every toolbar layout (#60, #1) -->
+{#snippet columnsControl()}
+	{#if features.columnVisibility}
+		<div class="gridlite-toolbar-columns gridlite-view-control">
+			<button
+				class="gridlite-view-control-btn"
+				class:active={showColumnPicker}
+				onclick={(e) => { e.stopPropagation();
+					showColumnPicker = !showColumnPicker;
+					showRowHeightMenu = false;
+					showColumnSpacingMenu = false;
+				}}
+				type="button"
+				title="Columns"
+			>
+				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+				</svg>
+				<span class="gridlite-btn-label">Columns</span>
+				{#if hiddenColumnCount > 0}
+					<span class="gridlite-columns-badge">{hiddenColumnCount}</span>
+				{/if}
+			</button>
+			<ColumnPicker
+				{columns}
+				columnConfigs={mergedColumnConfigs}
+				{columnVisibility}
+				{columnOrder}
+				isOpen={showColumnPicker}
+				defaultVisibleColumns={config?.defaultVisibleColumns}
+				onVisibilityChange={setColumnVisibility}
+				onToggleAll={toggleAllColumns}
+				onOrderChange={handleColumnOrderChange}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet filterControl()}
+	{#if features.filtering}
+		<div class="gridlite-toolbar-filter">
+			<FilterBar
+				{adapter}
+				{columns}
+				columnConfigs={mergedColumnConfigs}
+				conditions={filters}
+				onConditionsChange={handleFiltersChange}
+				logic={filterLogic}
+				onLogicChange={handleLogicChange}
+				isExpanded={filterExpanded}
+				onExpandedChange={(expanded) => (filterExpanded = expanded)}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet groupControl()}
+	{#if features.grouping}
+		<div class="gridlite-toolbar-group">
+			<GroupBar
+				{columns}
+				columnConfigs={mergedColumnConfigs}
+				{grouping}
+				onGroupingChange={handleGroupingChange}
+				isExpanded={groupExpanded}
+				onExpandedChange={(expanded) => (groupExpanded = expanded)}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet sortControl()}
+	{#if features.sorting}
+		<div class="gridlite-toolbar-sort">
+			<SortBar
+				{columns}
+				columnConfigs={mergedColumnConfigs}
+				{sorting}
+				onSortingChange={handleSortingChange}
+				isExpanded={sortExpanded}
+				onExpandedChange={(expanded) => (sortExpanded = expanded)}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet viewControls()}
+	<div class="gridlite-toolbar-view gridlite-view-controls">
+		<div class="gridlite-view-control">
+			<button
+				class="gridlite-view-control-btn"
+				class:active={showRowHeightMenu}
+				onclick={(e) => { e.stopPropagation();
+					showRowHeightMenu = !showRowHeightMenu;
+					showColumnSpacingMenu = false;
+					showColumnPicker = false;
+				}}
+				type="button"
+				title="Row height"
+			>
+				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+				</svg>
+			</button>
+			{#if showRowHeightMenu}
+				<div class="gridlite-view-dropdown">
+					<div class="gridlite-view-dropdown-title">Row Height</div>
+					{#each rowHeightOptions as rh}
+						<button
+							class="gridlite-view-dropdown-item"
+							class:selected={rowHeight === rh}
+							onclick={() => {
+								rowHeight = rh;
+								showRowHeightMenu = false;
+							}}
+							type="button"
+						>
+							{rh === 'extra_tall' ? 'Extra Tall' : rh.charAt(0).toUpperCase() + rh.slice(1)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		<div class="gridlite-view-control">
+			<button
+				class="gridlite-view-control-btn"
+				class:active={showColumnSpacingMenu}
+				onclick={(e) => { e.stopPropagation();
+					showColumnSpacingMenu = !showColumnSpacingMenu;
+					showRowHeightMenu = false;
+					showColumnPicker = false;
+				}}
+				type="button"
+				title="Column spacing"
+			>
+				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 9h16M4 15h16" />
+				</svg>
+			</button>
+			{#if showColumnSpacingMenu}
+				<div class="gridlite-view-dropdown">
+					<div class="gridlite-view-dropdown-title">Column Spacing</div>
+					{#each columnSpacingOptions as sp}
+						<button
+							class="gridlite-view-dropdown-item"
+							class:selected={columnSpacing === sp}
+							onclick={() => {
+								columnSpacing = sp;
+								showColumnSpacingMenu = false;
+							}}
+							type="button"
+						>
+							{sp.charAt(0).toUpperCase() + sp.slice(1)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet searchControl()}
+	{#if features.globalSearch}
+		<div class="gridlite-toolbar-search">
+			<div class="gridlite-search">
+				<svg class="gridlite-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+				</svg>
+				<input
+					class="gridlite-search-input"
+					type="text"
+					placeholder="Search all columns..."
+					value={globalFilter}
+					oninput={handleGlobalSearchInput}
+				/>
+				{#if globalFilter}
+					<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search">
+						<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+						</svg>
+					</button>
+				{/if}
+			</div>
+		</div>
+	{/if}
+{/snippet}
+
 <!-- One cell template for flat and grouped rows (#60) -->
 {#snippet dataCells(row: Record<string, unknown>, cols: ColumnMetadata[])}
 	{#each cols as col (col.name)}
@@ -1629,312 +1816,25 @@
 		     grid (and focused inputs) mounted (#44) -->
 		<div class="gridlite-loading">Loading...</div>
 	{:else}
-		{#if toolbarLayout !== 'aggrid'}
-			<div class="gridlite-toolbar">
-				<!-- Custom toolbar content (start) -->
+		{#if toolbarLayout === 'aggrid'}
+			<!-- aggrid: minimal top bar; columns and filters live in the sidebar -->
+			<div class="gridlite-toolbar gridlite-toolbar-aggrid-top">
 				{@render toolbarStart?.()}
-
-				<!-- Column Visibility (data control) -->
-				{#if features.columnVisibility}
-					<div class="gridlite-toolbar-columns gridlite-view-control">
-						<button
-							class="gridlite-view-control-btn"
-							class:active={showColumnPicker}
-							onclick={(e) => { e.stopPropagation();
-								showColumnPicker = !showColumnPicker;
-								showRowHeightMenu = false;
-								showColumnSpacingMenu = false;
-							}}
-							type="button"
-							title="Columns"
-						>
-							<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-							</svg>
-							<span class="gridlite-btn-label">Columns</span>
-							{#if hiddenColumnCount > 0}
-								<span class="gridlite-columns-badge">{hiddenColumnCount}</span>
-							{/if}
-						</button>
-						<ColumnPicker
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{columnVisibility}
-							{columnOrder}
-							isOpen={showColumnPicker}
-							defaultVisibleColumns={config?.defaultVisibleColumns}
-							onVisibilityChange={setColumnVisibility}
-							onToggleAll={toggleAllColumns}
-							onOrderChange={handleColumnOrderChange}
-						/>
-					</div>
-				{/if}
-
-				<!-- Filter -->
-				{#if features.filtering}
-					<div class="gridlite-toolbar-filter">
-						<FilterBar
-							{adapter}
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							conditions={filters}
-							onConditionsChange={handleFiltersChange}
-							logic={filterLogic}
-							onLogicChange={handleLogicChange}
-							isExpanded={filterExpanded}
-							onExpandedChange={(expanded) => (filterExpanded = expanded)}
-						/>
-					</div>
-				{/if}
-
-				<!-- Group -->
-				{#if features.grouping}
-					<div class="gridlite-toolbar-group">
-						<GroupBar
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{grouping}
-							onGroupingChange={handleGroupingChange}
-							isExpanded={groupExpanded}
-							onExpandedChange={(expanded) => (groupExpanded = expanded)}
-						/>
-					</div>
-				{/if}
-
-				<!-- Sort -->
-				{#if features.sorting}
-					<div class="gridlite-toolbar-sort">
-						<SortBar
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{sorting}
-							onSortingChange={handleSortingChange}
-							isExpanded={sortExpanded}
-							onExpandedChange={(expanded) => (sortExpanded = expanded)}
-						/>
-					</div>
-				{/if}
-
-				<!-- View Controls (Row Height + Column Spacing) -->
-				<div class="gridlite-toolbar-view gridlite-view-controls">
-					<div class="gridlite-view-control">
-						<button
-							class="gridlite-view-control-btn"
-							class:active={showRowHeightMenu}
-							onclick={(e) => { e.stopPropagation();
-								showRowHeightMenu = !showRowHeightMenu;
-								showColumnSpacingMenu = false;
-								showColumnPicker = false;
-							}}
-							type="button"
-							title="Row height"
-						>
-							<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-							</svg>
-						</button>
-						{#if showRowHeightMenu}
-							<div class="gridlite-view-dropdown">
-								<div class="gridlite-view-dropdown-title">Row Height</div>
-								{#each rowHeightOptions as rh}
-									<button
-										class="gridlite-view-dropdown-item"
-										class:selected={rowHeight === rh}
-										onclick={() => {
-											rowHeight = rh;
-											showRowHeightMenu = false;
-										}}
-										type="button"
-									>
-										{rh === 'extra_tall' ? 'Extra Tall' : rh.charAt(0).toUpperCase() + rh.slice(1)}
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-					<div class="gridlite-view-control">
-						<button
-							class="gridlite-view-control-btn"
-							class:active={showColumnSpacingMenu}
-							onclick={(e) => { e.stopPropagation();
-								showColumnSpacingMenu = !showColumnSpacingMenu;
-								showRowHeightMenu = false;
-								showColumnPicker = false;
-							}}
-							type="button"
-							title="Column spacing"
-						>
-							<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 9h16M4 15h16" />
-							</svg>
-						</button>
-						{#if showColumnSpacingMenu}
-							<div class="gridlite-view-dropdown">
-								<div class="gridlite-view-dropdown-title">Column Spacing</div>
-								{#each columnSpacingOptions as sp}
-									<button
-										class="gridlite-view-dropdown-item"
-										class:selected={columnSpacing === sp}
-										onclick={() => {
-											columnSpacing = sp;
-											showColumnSpacingMenu = false;
-										}}
-										type="button"
-									>
-										{sp.charAt(0).toUpperCase() + sp.slice(1)}
-									</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				</div>
-
-				<!-- Search -->
-				{#if features.globalSearch}
-					<div class="gridlite-toolbar-search">
-						<div class="gridlite-search">
-							<svg class="gridlite-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-							</svg>
-							<input
-								class="gridlite-search-input"
-								type="text"
-								placeholder="Search all columns..."
-								value={globalFilter}
-								oninput={handleGlobalSearchInput}
-							/>
-							{#if globalFilter}
-								<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search">
-									<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-									</svg>
-								</button>
-							{/if}
-						</div>
-					</div>
-				{/if}
-
-				<!-- Custom toolbar content (end) -->
+				{@render searchControl()}
+				{@render sortControl()}
+				{@render groupControl()}
+				{@render viewControls()}
 				{@render toolbarEnd?.()}
 			</div>
-		{/if}
-
-		{#if toolbarLayout === 'aggrid'}
-			<!-- AG Grid layout: sidebar on right, minimal toolbar on top -->
-			<!-- TODO(#1): aggrid layout is experimental — not production-ready. Needs debugging. -->
-			<div class="gridlite-toolbar gridlite-toolbar-aggrid-top">
-				<!-- Custom toolbar content (start) -->
+		{:else}
+			<div class="gridlite-toolbar">
 				{@render toolbarStart?.()}
-
-				{#if features.globalSearch}
-					<div class="gridlite-toolbar-search">
-						<div class="gridlite-search">
-							<svg class="gridlite-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-							</svg>
-							<input
-								class="gridlite-search-input"
-								type="text"
-								placeholder="Search all columns..."
-								value={globalFilter}
-								oninput={handleGlobalSearchInput}
-							/>
-							{#if globalFilter}
-								<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search">
-									<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-									</svg>
-								</button>
-							{/if}
-						</div>
-					</div>
-				{/if}
-				{#if features.sorting}
-					<div class="gridlite-toolbar-sort">
-						<SortBar
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{sorting}
-							onSortingChange={handleSortingChange}
-							isExpanded={sortExpanded}
-							onExpandedChange={(expanded) => (sortExpanded = expanded)}
-						/>
-					</div>
-				{/if}
-				{#if features.grouping}
-					<div class="gridlite-toolbar-group">
-						<GroupBar
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{grouping}
-							onGroupingChange={handleGroupingChange}
-							isExpanded={groupExpanded}
-							onExpandedChange={(expanded) => (groupExpanded = expanded)}
-						/>
-					</div>
-				{/if}
-				<div class="gridlite-toolbar-view gridlite-view-controls">
-					<div class="gridlite-view-control">
-						<button
-							class="gridlite-view-control-btn"
-							class:active={showRowHeightMenu}
-							onclick={(e) => { e.stopPropagation();
-								showRowHeightMenu = !showRowHeightMenu;
-								showColumnSpacingMenu = false;
-							}}
-							type="button"
-							title="Row height"
-						>
-							<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-							</svg>
-						</button>
-						{#if showRowHeightMenu}
-							<div class="gridlite-view-dropdown">
-								<div class="gridlite-view-dropdown-title">Row Height</div>
-								{#each rowHeightOptions as rh}
-									<button
-										class="gridlite-view-dropdown-item"
-										class:selected={rowHeight === rh}
-										onclick={() => { rowHeight = rh; showRowHeightMenu = false; }}
-										type="button"
-									>{rh === 'extra_tall' ? 'Extra Tall' : rh.charAt(0).toUpperCase() + rh.slice(1)}</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-					<div class="gridlite-view-control">
-						<button
-							class="gridlite-view-control-btn"
-							class:active={showColumnSpacingMenu}
-							onclick={(e) => { e.stopPropagation();
-								showColumnSpacingMenu = !showColumnSpacingMenu;
-								showRowHeightMenu = false;
-							}}
-							type="button"
-							title="Column spacing"
-						>
-							<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 9h16M4 15h16" />
-							</svg>
-						</button>
-						{#if showColumnSpacingMenu}
-							<div class="gridlite-view-dropdown">
-								<div class="gridlite-view-dropdown-title">Column Spacing</div>
-								{#each columnSpacingOptions as sp}
-									<button
-										class="gridlite-view-dropdown-item"
-										class:selected={columnSpacing === sp}
-										onclick={() => { columnSpacing = sp; showColumnSpacingMenu = false; }}
-										type="button"
-									>{sp.charAt(0).toUpperCase() + sp.slice(1)}</button>
-								{/each}
-							</div>
-						{/if}
-					</div>
-				</div>
-
-				<!-- Custom toolbar content (end) -->
+				{@render columnsControl()}
+				{@render filterControl()}
+				{@render groupControl()}
+				{@render sortControl()}
+				{@render viewControls()}
+				{@render searchControl()}
 				{@render toolbarEnd?.()}
 			</div>
 		{/if}
@@ -1948,6 +1848,9 @@
 		{/if}
 
 		<div class="gridlite-body" class:gridlite-aggrid-body={toolbarLayout === 'aggrid'}>
+		<!-- Table, row-cap notice and pagination stack in one column, so in the
+		     aggrid layout the sidebar sits beside all three (#1) -->
+		<div class="gridlite-main">
 		<div class="gridlite-table-wrap">
 		<table
 			class={`gridlite-table ${classNames.table ?? ''}`}
@@ -2187,10 +2090,11 @@
 			</div>
 		{/if}
 
+		</div>
+
 		{#if toolbarLayout === 'aggrid'}
-			<!-- AG Grid sidebar: columns + filters on right -->
-			<!-- TODO(#1): aggrid sidebar is experimental — not production-ready. Needs debugging. -->
-			<aside class="gridlite-aggrid-sidebar">
+			<!-- aggrid sidebar: columns and filters on the right -->
+			<aside class="gridlite-aggrid-sidebar" aria-label="Columns and filters">
 				{#if features.columnVisibility}
 					<div class="gridlite-aggrid-sidebar-section">
 						<div class="gridlite-aggrid-sidebar-header">Columns</div>
@@ -2218,8 +2122,7 @@
 							onConditionsChange={handleFiltersChange}
 							logic={filterLogic}
 							onLogicChange={handleLogicChange}
-							isExpanded={true}
-							onExpandedChange={() => {}}
+							inline
 						/>
 					</div>
 				{/if}

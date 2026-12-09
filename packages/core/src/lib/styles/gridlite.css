@@ -208,8 +208,7 @@
 }
 
 /* ─── Layout: AG Grid ────────────────────────────────────────────────────── */
-/* TODO(#1): aggrid layout is experimental — not production-ready. Needs debugging. */
-/* Minimal top bar + sidebar on right */
+/* Minimal top bar + sidebar on the right (#1) */
 
 .gridlite-layout-aggrid .gridlite-toolbar-aggrid-top {
   justify-content: flex-start;
@@ -217,19 +216,23 @@
 
 .gridlite-aggrid-body {
   display: flex;
-  gap: 0;
+  align-items: flex-start;
   min-height: 400px;
 }
 
-.gridlite-aggrid-body > .gridlite-table-wrap {
+/* Table, notice and pagination: takes the remaining width */
+.gridlite-aggrid-body > .gridlite-main {
   flex: 1;
   min-width: 0;
+}
+
+.gridlite-aggrid-body .gridlite-table-wrap {
   overflow-x: auto;
 }
 
 .gridlite-aggrid-body > .gridlite-aggrid-sidebar {
-  flex-shrink: 0;
-  width: 260px;
+  flex: 0 0 260px;
+  align-self: stretch;
   border-left: 1px solid #dee2e6;
   background: #f8f9fa;
   overflow-y: auto;
@@ -251,7 +254,7 @@
   border-bottom: 1px solid #dee2e6;
 }
 
-/* Override ColumnPicker positioning when inside aggrid sidebar */
+/* ColumnPicker is always open in the sidebar: in the flow, not a popover */
 .gridlite-aggrid-sidebar .gridlite-column-picker {
   position: static;
   min-width: unset;
@@ -259,19 +262,6 @@
   border-radius: 0;
   box-shadow: none;
   background: transparent;
-}
-
-/* Override FilterBar styling when inside aggrid sidebar */
-.gridlite-aggrid-sidebar .gridlite-filter-bar {
-  border: none;
-  border-radius: 0;
-  margin-bottom: 0;
-  background: transparent;
-}
-
-/* Pagination also inside the aggrid body */
-.gridlite-layout-aggrid .gridlite-aggrid-body ~ .gridlite-pagination {
-  /* pagination stays below the body flex container */
 }
 
 /* ─── Global Search ──────────────────────────────────────────────────────── */

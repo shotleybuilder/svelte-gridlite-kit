@@ -94,3 +94,46 @@ describe("#60 keyed rows", () => {
     expect(container.querySelector("thead")?.textContent).toContain("Name!");
   });
 });
+
+describe("#1 aggrid layout", () => {
+  it("sidebar beside a main column holding the table and pagination; inline filter panel", async () => {
+    const adapter = new FakeAdapter({ rows: many(30) });
+    const { container } = render(GridLite, {
+      adapter,
+      config: { id: "r6", pagination: { pageSize: 10 } } as GridConfig,
+      features: { filtering: true, columnVisibility: true, sorting: true },
+      toolbarLayout: "aggrid",
+    });
+    await settle(20);
+    const body = container.querySelector(".gridlite-aggrid-body")!;
+    const kids = [...body.children].map((e) => e.className.split(" ")[0]);
+    expect(kids).toEqual(["gridlite-main", "gridlite-aggrid-sidebar"]);
+    const main = body.querySelector(".gridlite-main")!;
+    expect(main.querySelector(".gridlite-table-wrap")).not.toBeNull();
+    expect(main.querySelector(".gridlite-pagination")).not.toBeNull();
+
+    const sidebar = body.querySelector(".gridlite-aggrid-sidebar")!;
+    expect(sidebar.querySelector(".filter-panel.inline")).not.toBeNull();
+    expect(sidebar.querySelector(".filter-toggle-btn")).toBeNull();
+    expect(sidebar.querySelector(".add-condition-btn")).not.toBeNull();
+
+    // Top bar: no column picker or filter toggle (they're in the sidebar)
+    const top = container.querySelector(".gridlite-toolbar-aggrid-top")!;
+    expect(top.querySelector('button[title="Columns"]')).toBeNull();
+    expect(top.querySelector(".filter-toggle-btn")).toBeNull();
+  });
+
+  it("other layouts keep the toolbar controls and a popover filter", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = render(GridLite, {
+      adapter,
+      config: { id: "r6" } as GridConfig,
+      features: { filtering: true, columnVisibility: true },
+    });
+    await settle(20);
+    const bar = container.querySelector(".gridlite-toolbar")!;
+    expect(bar.querySelector('button[title="Columns"]')).not.toBeNull();
+    expect(bar.querySelector(".filter-toggle-btn")).not.toBeNull();
+    expect(container.querySelector(".gridlite-aggrid-sidebar")).toBeNull();
+  });
+});

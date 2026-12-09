@@ -29,7 +29,8 @@
 		logic = 'and',
 		onLogicChange,
 		isExpanded = false,
-		onExpandedChange = undefined
+		onExpandedChange = undefined,
+		inline = false
 	}: {
 		adapter: QueryAdapter;
 		columns: ColumnMetadata[];
@@ -40,6 +41,8 @@
 		onLogicChange: (logic: FilterLogic) => void;
 		isExpanded?: boolean;
 		onExpandedChange?: ((expanded: boolean) => void) | undefined;
+		/** Always open, in the page flow (no toggle, no popover); for sidebars (#1). */
+		inline?: boolean;
 	} = $props();
 
 	// ─── Value suggestions (shared logic, #50) ────────────────────────────────
@@ -144,7 +147,8 @@
 	let filterCount = $derived(countValidLeaves(conditions));
 </script>
 
-<div class="filter-bar">
+<div class="filter-bar" class:inline>
+	{#if !inline}
 	<button class="filter-toggle-btn" onclick={() => setExpanded(!isExpanded)}>
 		<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 			<path
@@ -162,9 +166,10 @@
 			<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
 		</svg>
 	</button>
+	{/if}
 
-	{#if isExpanded}
-		<div class="filter-panel">
+	{#if isExpanded || inline}
+		<div class="filter-panel" class:inline>
 			{#if hasConditions}
 				<div class="filter-header">
 					<button class="clear-all-btn" onclick={clearAllConditions}> Clear all </button>
@@ -324,6 +329,45 @@
 		border: 1px solid #e5e7eb;
 		border-radius: 0.5rem;
 		box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+	}
+
+	/* Inline (sidebar) mode: in the flow, fits a narrow container (#1) */
+	.filter-panel.inline {
+		position: static;
+		min-width: 0;
+		max-width: none;
+		padding: 0.75rem;
+		border: none;
+		border-radius: 0;
+		box-shadow: none;
+		background: transparent;
+	}
+
+	.filter-bar.inline :global(.filter-condition) {
+		flex-wrap: wrap;
+	}
+
+	/* Narrow sidebar: label above the condition; field, operator and value
+	   each get a full row, with the value-mode toggle and remove button
+	   beside the value */
+	.filter-panel.inline .condition-row {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.25rem;
+	}
+
+	.filter-bar.inline :global(.field-picker-wrapper),
+	.filter-bar.inline :global(.operator-select) {
+		flex: 1 1 100%;
+		width: auto;
+	}
+
+	.filter-bar.inline :global(.value-input-wrapper) {
+		flex: 1 1 0;
+	}
+
+	.filter-panel.inline .filter-actions {
+		flex-wrap: wrap;
 	}
 
 	.filter-header {
