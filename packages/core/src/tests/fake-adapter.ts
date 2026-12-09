@@ -227,11 +227,21 @@ export class FakeAdapter implements QueryAdapter {
 
   // ── Internals ───────────────────────────────────────────────────────────
 
-  private track(kind: HandleKind, descriptor: unknown, compute: () => Row[]): FakeHandle {
+  /**
+   * Returns a plain object, like the real adapters do: Svelte's $state
+   * proxies plain objects (not class instances), so a FakeHandle instance
+   * would hide identity bugs such as `store !== handle` (0.11.1).
+   */
+  private track(kind: HandleKind, descriptor: unknown, compute: () => Row[]): LiveQueryHandle {
     const handle = new FakeHandle(kind, descriptor, compute);
     this.handles.push(handle);
     if (!this.manualLive) queueMicrotask(() => handle.resolve());
-    return handle;
+    return {
+      subscribe: (cb) => handle.subscribe(cb),
+      refresh: () => handle.refresh(),
+      update: () => handle.update(),
+      destroy: () => handle.destroy(),
+    };
   }
 
   filterRows(q: {

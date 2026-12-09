@@ -1,5 +1,19 @@
 # Changelog
 
+## core 0.11.1 — 2026-12-09
+
+### Fixed
+
+- **The grid stayed on "Loading..." with the PGLite and TanStack DB adapters**, and grouped views never showed their groups. Since 0.10.2, GridLite ignored results from a replaced live query with a check like `store !== handle`. The handle was kept in `$state`, and Svelte wraps plain objects in `$state` in a proxy. Both built-in adapters return their handles as plain objects, so the proxy never equalled the handle and every result was dropped as stale. The handles are now kept in `$state.raw`. Affected: core 0.10.2, 0.10.3 and 0.11.0.
+
+### Tests
+
+- The component tests' fake adapter now returns plain-object handles, like the real adapters. 24 of the 36 component tests fail on 0.11.0 with this change, so this class of bug is caught from now on.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.11.0 → 0.11.1. The adapters are unchanged; their `^0.11.0` peer includes 0.11.1.
+
 ## core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 — 2026-12-09
 
 Release R5: the adapter contract, persistence and filter semantics. This is the one breaking-change window in the roadmap: everything that changes the `QueryAdapter` contract, the stored schema or result sets ships together, so you migrate once. The three packages must be upgraded together (the adapters' core peer is now `^0.11.0`). Read **Migration** below.

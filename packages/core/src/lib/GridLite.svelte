@@ -198,7 +198,9 @@
 	let groupLoading: Set<string> = $state(new Set());
 
 	// Live group subscription handles
-	let groupSummaryHandle: LiveHandle | null = $state(null);
+	// $state.raw: handles are compared by identity (`store !== handle`), and
+	// $state would wrap plain-object handles in a proxy that never equals them.
+	let groupSummaryHandle: LiveHandle | null = $state.raw(null);
 	let groupHandles: Map<string, LiveHandle> = $state(new Map());
 
 	// Row detail state
@@ -206,7 +208,7 @@
 	let rowDetailIndex = $state(-1);
 
 	// Live query handle
-	let store: LiveQueryHandle | null = $state(null);
+	let store: LiveQueryHandle | null = $state.raw(null);
 	let storeState: LiveQueryState = $state({
 		rows: [],
 		fields: [],
