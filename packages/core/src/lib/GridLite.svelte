@@ -7,7 +7,7 @@
 	 * PGLite live queries push reactive updates to the UI.
 	 */
 
-	import { onMount, onDestroy, untrack } from 'svelte';
+	import { onMount, onDestroy, untrack, tick } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import type {
 		GridConfig,
@@ -1129,9 +1129,13 @@
 		col: ColumnMetadata
 	) {
 		event.preventDefault();
+		openCellMenu(event.clientX, event.clientY, row, col);
+	}
+
+	function openCellMenu(x: number, y: number, row: Record<string, unknown>, col: ColumnMetadata) {
 		contextMenu = {
-			x: event.clientX,
-			y: event.clientY,
+			x,
+			y,
 			value: row[col.name],
 			columnName: col.name,
 			columnLabel: getColumnLabel(col),
@@ -1268,12 +1272,144 @@
 
 	// ─── Column Label Editing ─────────────────────────────────────────────────
 
+	let labelInput: HTMLInputElement | undefined = $state();
+
 	function startEditingLabel(columnName: string) {
 		const col = columns.find((c) => c.name === columnName);
 		if (!col) return;
 		editingColumnLabel = columnName;
 		editingLabelValue = getColumnLabel(col);
+		// Focus after the menu that started it has returned focus (#59)
+		tick().then(() => {
+			labelInput?.focus();
+			labelInput?.select();
+		});
 	}
+
+	// ─── Keyboard alternatives (#59) ──────────────────────────────────────────
+
+	/** Swap a column with its visible neighbour (the menu's Move left/right). */
+	function moveColumn(columnName: string, delta: -1 | 1) {
+		const visible = (isGrouped ? nonGroupedColumns : orderedColumns).map((c) => c.name);
+		const target = visible[visible.indexOf(columnName) + delta];
+		if (!target) return;
+		initColumnOrder();
+		const order = [...columnOrder];
+		const a = order.indexOf(columnName);
+		const b = order.indexOf(target);
+		if (a < 0 || b < 0) return;
+		[order[a], order[b]] = [order[b], order[a]];
+		columnOrder = order;
+		persistColumnState();
+		notifyStateChange();
+	}
+
+	function canMove(columnName: string, delta: -1 | 1): boolean {
+		if (!features.columnReordering) return false;
+		const visible = (isGrouped ? nonGroupedColumns : orderedColumns).map((c) => c.name);
+		const i = visible.indexOf(columnName);
+		return i >= 0 && i + delta >= 0 && i + delta < visible.length;
+	}
+
+	/** Resize handle as a WAI-ARIA window splitter: arrows ±10px, Shift ±50px. */
+	function handleResizeKeydown(event: KeyboardEvent, columnName: string) {
+		const step = event.shiftKey ? 50 : 10;
+		const current = getColumnWidth(columnName);
+		let next: number | null = null;
+		if (event.key === 'ArrowLeft') next = current - step;
+		else if (event.key === 'ArrowRight') next = current + step;
+		else if (event.key === 'Home') next = COL_MIN_WIDTH;
+		else if (event.key === 'End') next = COL_MAX_WIDTH;
+		if (next === null) return;
+		event.preventDefault();
+		columnSizing = {
+			...columnSizing,
+			[columnName]: Math.max(COL_MIN_WIDTH, Math.min(COL_MAX_WIDTH, next))
+		};
+		persistColumnState();
+		notifyStateChange();
+	}
+
+	/**
+	 * Data cells use a roving tabindex: one cell is in the tab order, arrow
+	 * keys move between cells, and Shift+F10 or the Menu key opens the cell
+	 * menu (the keyboard path to right-click).
+	 */
+	let activeCell: string | null = $state(null);
+	const cellId = (rowKey: string, column: string) => `${rowKey}\u0000${column}`;
+
+	function handleCellKeydown(
+		event: KeyboardEvent,
+		row: Record<string, unknown>,
+		col: ColumnMetadata
+	) {
+		const td = event.currentTarget as HTMLTableCellElement;
+		if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+			event.preventDefault();
+			event.stopPropagation();
+			const r = td.getBoundingClientRect();
+			openCellMenu(r.left + 8, r.bottom, row, col);
+			return;
+		}
+		const tr = td.parentElement as HTMLTableRowElement;
+		const dataRow = (el: Element | null, dir: 'next' | 'prev'): HTMLTableRowElement | null => {
+			let cur = el;
+			do {
+				cur = dir === 'next' ? cur!.nextElementSibling : cur!.previousElementSibling;
+			} while (cur && !cur.querySelector('[data-cell]'));
+			return cur as HTMLTableRowElement | null;
+		};
+		let target: Element | null | undefined = null;
+		switch (event.key) {
+			case 'ArrowRight':
+				target = td.nextElementSibling;
+				break;
+			case 'ArrowLeft':
+				target = td.previousElementSibling;
+				break;
+			case 'ArrowDown':
+				target = dataRow(tr, 'next')?.children[td.cellIndex];
+				break;
+			case 'ArrowUp':
+				target = dataRow(tr, 'prev')?.children[td.cellIndex];
+				break;
+			case 'Home':
+				target = tr.firstElementChild;
+				break;
+			case 'End':
+				target = tr.lastElementChild;
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		if (target instanceof HTMLElement && target.dataset.cell !== undefined) {
+			activeCell = target.dataset.cell;
+			target.focus();
+		}
+	}
+
+	/** First data cell: in the tab order until another cell is focused. */
+	let firstCellId = $derived.by(() => {
+		if (isGrouped) {
+			const first = flatGroupItems.find((i) => i.type === 'child');
+			const col = nonGroupedColumns[0];
+			return first && col ? cellId(first.key, col.name) : null;
+		}
+		const col = orderedColumns[0];
+		return flatRowKeys.length && col ? cellId(flatRowKeys[0], col.name) : null;
+	});
+
+	/** The roving cell, or the first cell if it scrolled away or was removed. */
+	let tabCell = $derived.by(() => {
+		if (activeCell === null) return firstCellId;
+		const [rowKey] = activeCell.split('\u0000');
+		const present = isGrouped
+			? flatGroupItems.some((i) => i.key === rowKey)
+			: flatRowKeys.includes(rowKey);
+		return present ? activeCell : firstCellId;
+	});
 
 	function commitLabelEdit() {
 		if (!editingColumnLabel) return;
@@ -1414,9 +1550,11 @@
 
 	// ─── Column Reorder handlers ──────────────────────────────────────────────
 
+	/** Seed columnOrder from the order on screen (honouring defaultColumnOrder), hidden columns last. */
 	function initColumnOrder() {
 		if (columnOrder.length === 0 && columns.length > 0) {
-			columnOrder = columns.map((c) => c.name);
+			const shown = orderedColumns.map((c) => c.name);
+			columnOrder = [...shown, ...columns.map((c) => c.name).filter((n) => !shown.includes(n))];
 		}
 	}
 
@@ -1619,6 +1757,9 @@
 				}}
 				type="button"
 				title="Columns"
+				aria-label="Columns"
+				aria-haspopup="true"
+				aria-expanded={showColumnPicker}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
@@ -1704,6 +1845,9 @@
 				}}
 				type="button"
 				title="Row height"
+				aria-label="Row height"
+				aria-haspopup="true"
+				aria-expanded={showRowHeightMenu}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -1739,6 +1883,9 @@
 				}}
 				type="button"
 				title="Column spacing"
+				aria-label="Column spacing"
+				aria-haspopup="true"
+				aria-expanded={showColumnSpacingMenu}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 9h16M4 15h16" />
@@ -1781,7 +1928,7 @@
 					oninput={handleGlobalSearchInput}
 				/>
 				{#if globalFilter}
-					<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search">
+					<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search" aria-label="Clear search">
 						<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
 						</svg>
@@ -1793,12 +1940,17 @@
 {/snippet}
 
 <!-- One cell template for flat and grouped rows (#60) -->
-{#snippet dataCells(row: Record<string, unknown>, cols: ColumnMetadata[])}
+{#snippet dataCells(row: Record<string, unknown>, cols: ColumnMetadata[], rowKey: string)}
 	{#each cols as col (col.name)}
 		{@const format = columnConfigs.get(col.name)?.format}
+		{@const id = cellId(rowKey, col.name)}
 		<td
 			class={`gridlite-td ${classNames.td ?? ''}`}
+			data-cell={id}
+			tabindex={id === tabCell ? 0 : -1}
+			onfocus={() => (activeCell = id)}
 			oncontextmenu={(e) => handleCellContextMenu(e, row, col)}
+			onkeydown={(e) => handleCellKeydown(e, row, col)}
 		>
 			{#if cell}
 				{@render cell({ value: row[col.name], row, column: col.name })}
@@ -1862,8 +2014,10 @@
 		>
 			<thead class={`gridlite-thead ${classNames.thead ?? ''}`}>
 				<tr class={classNames.tr ?? ''}>
-					{#each (isGrouped ? nonGroupedColumns : orderedColumns) as col}
+					{#each (isGrouped ? nonGroupedColumns : orderedColumns) as col (col.name)}
+						{@const sortDir = sorting.find((s) => s.column === col.name)?.direction}
 						<th
+							aria-sort={sortDir === 'asc' ? 'ascending' : sortDir === 'desc' ? 'descending' : undefined}
 							class={`gridlite-th ${classNames.th ?? ''}`}
 							class:dragging={draggedColumnId === col.name}
 							class:drag-over={dragOverColumnId === col.name && draggedColumnId !== col.name}
@@ -1875,7 +2029,7 @@
 								<!-- svelte-ignore a11y_no_static_element_interactions -->
 								<div
 									class="gridlite-th-content"
-									draggable={features.columnReordering ?? false}
+									draggable={(features.columnReordering ?? false) && editingColumnLabel !== col.name}
 									ondragstart={(e) => handleDragStart(e, col.name)}
 									ondragend={handleDragEnd}
 									style={features.columnReordering ? 'cursor: grab;' : ''}
@@ -1883,8 +2037,10 @@
 									{#if editingColumnLabel === col.name}
 										<!-- svelte-ignore a11y_autofocus -->
 										<input
+											bind:this={labelInput}
 											class="gridlite-th-label-input"
 											type="text"
+											aria-label={`Rename column ${col.name}`}
 											bind:value={editingLabelValue}
 											onblur={commitLabelEdit}
 											onkeydown={handleLabelKeydown}
@@ -1906,6 +2062,9 @@
 										onclick={(e) => { e.stopPropagation();
 											columnMenuOpen = columnMenuOpen === col.name ? null : col.name; }}
 										title="Column options"
+										aria-label={`${getColumnLabel(col)} column options`}
+										aria-haspopup="menu"
+										aria-expanded={columnMenuOpen === col.name}
 										type="button"
 									>
 										<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1924,15 +2083,28 @@
 										onGroup={handleColumnMenuGroup}
 										onHide={handleColumnMenuHide}
 										onClose={() => (columnMenuOpen = null)}
+										label={getColumnLabel(col)}
+										onRename={startEditingLabel}
+										onMoveLeft={canMove(col.name, -1) ? (name) => moveColumn(name, -1) : undefined}
+										onMoveRight={canMove(col.name, 1) ? (name) => moveColumn(name, 1) : undefined}
 									/>
 								</div>
 								{#if features.columnResizing}
-									<!-- svelte-ignore a11y_no_static_element_interactions -->
+									<!-- A focusable separator is the WAI-ARIA window splitter pattern -->
+									<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 									<div
 										class="gridlite-resize-handle"
 										class:resizing={resizingColumn === col.name}
+										role="separator"
+										aria-orientation="vertical"
+										aria-label={`Resize ${getColumnLabel(col)} column`}
+										aria-valuenow={getColumnWidth(col.name)}
+										aria-valuemin={COL_MIN_WIDTH}
+										aria-valuemax={COL_MAX_WIDTH}
+										tabindex="0"
 										onmousedown={(e) => handleResizeStart(e, col.name)}
 										ontouchstart={(e) => handleResizeStart(e, col.name)}
+										onkeydown={(e) => handleResizeKeydown(e, col.name)}
 									></div>
 								{/if}
 							</div>
@@ -2013,7 +2185,7 @@
 										}
 									}}
 								>
-									{@render dataCells(row, nonGroupedColumns)}
+									{@render dataCells(row, nonGroupedColumns, item.key)}
 								</tr>
 							{/if}
 						{/each}
@@ -2046,7 +2218,7 @@
 									}
 								}}
 							>
-								{@render dataCells(row, orderedColumns)}
+								{@render dataCells(row, orderedColumns, flatRowKeys[rowIndex])}
 							</tr>
 						{/each}
 					{/if}

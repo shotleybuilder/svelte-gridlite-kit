@@ -2,7 +2,7 @@
  * R6: performance (#60), aggrid layout (#1), theming (#43), accessibility (#59).
  */
 import { describe, it, expect } from "vitest";
-import { render } from "@testing-library/svelte";
+import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
 import GridLite from "../lib/GridLite.svelte";
 import { FakeAdapter, type Row } from "./fake-adapter.js";
@@ -171,5 +171,157 @@ describe("#43 theme", () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("#59 accessibility", () => {
+  const headers = (c: HTMLElement) =>
+    [...c.querySelectorAll<HTMLElement>(".gridlite-th-label")].map((e) => e.textContent!.trim());
+  const menuBtn = (c: HTMLElement, i = 0) => c.querySelectorAll<HTMLButtonElement>(".gridlite-th-menu-btn")[i];
+  const key = (el: Element, k: string, extra: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(el, { key: k, bubbles: true, ...extra });
+
+  it("aria-sort on the sorted header only", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, { defaultSorting: [{ column: "name", direction: "desc" }] }, { sorting: true });
+    await settle(20);
+    const ths = [...container.querySelectorAll("th.gridlite-th")];
+    expect(ths.map((t) => t.getAttribute("aria-sort"))).toEqual([null, "descending"]);
+  });
+
+  it("column menu: focus moves in, arrows move, Escape closes and returns focus", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, {}, { sorting: true });
+    await settle(20);
+    const btn = menuBtn(container);
+    expect(btn.getAttribute("aria-haspopup")).toBe("menu");
+    expect(btn.getAttribute("aria-label")).toMatch(/column options/);
+    btn.focus();
+    await fireEvent.click(btn);
+    await settle();
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    const menu = container.querySelector('[role="menu"]')!;
+    const items = [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+    expect(document.activeElement).toBe(items[0]);
+    await key(menu, "ArrowDown");
+    expect(document.activeElement).toBe(items[1]);
+    await key(menu, "ArrowUp");
+    await key(menu, "ArrowUp");
+    expect(document.activeElement).toBe(items[items.length - 1]);
+    await key(menu, "Escape");
+    await settle();
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+    expect(document.activeElement).toBe(btn);
+    expect(btn.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Rename from the menu focuses the label input", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter);
+    await settle(20);
+    await fireEvent.click(menuBtn(container));
+    await settle();
+    const rename = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Rename"))!;
+    await fireEvent.click(rename);
+    await settle();
+    const input = container.querySelector<HTMLInputElement>(".gridlite-th-label-input")!;
+    expect(input).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-label")).toBe("Rename column id");
+  });
+
+  it("Move right/left reorders columns; offered only with columnReordering", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, {}, { columnReordering: true });
+    await settle(20);
+    expect(headers(container)).toEqual(["id", "name"]);
+    await fireEvent.click(menuBtn(container));
+    await settle();
+    const labels = () => [...container.querySelectorAll('[role="menuitem"] span:not([aria-hidden])')].map((b) => b.textContent!.trim());
+    expect(labels()).toContain("Move right");
+    expect(labels()).not.toContain("Move left");
+    const right = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Move right"))!;
+    await fireEvent.click(right);
+    await settle();
+    expect(headers(container)).toEqual(["name", "id"]);
+
+    const plain = mount(new FakeAdapter({ rows: many(3) }));
+    await settle(20);
+    await fireEvent.click(menuBtn(plain.container));
+    await settle();
+    const plainLabels = [...plain.container.querySelectorAll('[role="menuitem"] span:not([aria-hidden])')].map((b) => b.textContent!.trim());
+    expect(plainLabels.some((l) => l.startsWith("Move"))).toBe(false);
+  });
+
+  it("Move starts from defaultColumnOrder, not schema order", async () => {
+    const adapter = new FakeAdapter({ rows: [{ a: 1, b: 2, c: 3 }] });
+    const { container } = mount(adapter, { defaultColumnOrder: ["c", "a", "b"] }, { columnReordering: true });
+    await settle(20);
+    expect(headers(container)).toEqual(["c", "a", "b"]);
+    await fireEvent.click(menuBtn(container, 1)); // "a"
+    await settle();
+    const right = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Move right"))!;
+    await fireEvent.click(right);
+    await settle();
+    expect(headers(container)).toEqual(["c", "b", "a"]);
+  });
+
+  it("resize handle is a focusable splitter driven by arrow keys", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, {}, { columnResizing: true });
+    await settle(20);
+    const handle = container.querySelector<HTMLElement>(".gridlite-resize-handle")!;
+    expect(handle.getAttribute("role")).toBe("separator");
+    expect(handle.tabIndex).toBe(0);
+    const before = Number(handle.getAttribute("aria-valuenow"));
+    await key(handle, "ArrowRight");
+    await settle();
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBe(before + 10);
+    await key(handle, "ArrowLeft", { shiftKey: true });
+    await settle();
+    expect(Number(handle.getAttribute("aria-valuenow"))).toBe(before - 40);
+    await key(handle, "Home");
+    await settle();
+    expect(handle.getAttribute("aria-valuenow")).toBe(handle.getAttribute("aria-valuemin"));
+  });
+
+  it("cells: one tab stop, arrow keys move, Shift+F10 opens the cell menu, Escape returns", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, {}, { filtering: true });
+    await settle(20);
+    const cells = () => [...container.querySelectorAll<HTMLElement>("td[data-cell]")];
+    expect(cells().filter((c) => c.tabIndex === 0)).toHaveLength(1);
+    const first = cells()[0];
+    first.focus();
+    await key(first, "ArrowRight");
+    await settle();
+    expect(document.activeElement).toBe(cells()[1]);
+    await key(cells()[1], "ArrowDown");
+    await settle();
+    const target = cells()[3];
+    expect(document.activeElement).toBe(target);
+    expect(cells().filter((c) => c.tabIndex === 0)).toEqual([target]);
+
+    await key(target, "F10", { shiftKey: true });
+    await settle();
+    const menu = document.querySelector<HTMLElement>(".cell-context-menu")!;
+    expect(menu).not.toBeNull();
+    expect(menu.getAttribute("aria-label")).toBe("Filter by name");
+    expect(document.activeElement).toBe(menu.querySelector('[role="menuitem"]'));
+    await key(menu, "Escape");
+    await settle();
+    expect(document.querySelector(".cell-context-menu")).toBeNull();
+    expect(document.activeElement).toBe(target);
+  });
+
+  it("icon-only view buttons are labelled and report their popup state", async () => {
+    const adapter = new FakeAdapter({ rows: many(3) });
+    const { container } = mount(adapter, {}, { columnVisibility: true });
+    await settle(20);
+    for (const label of ["Columns", "Row height", "Column spacing"]) {
+      const b = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+      expect(b, label).not.toBeNull();
+      expect(b.getAttribute("aria-expanded")).toBe("false");
+    }
   });
 });

@@ -8,6 +8,7 @@
 	 */
 
 	import { onMount } from 'svelte';
+	import { openMenuFocus, handleMenuKeydown } from '../utils/menu.js';
 
 	let {
 		x,
@@ -83,11 +84,6 @@
 		onClose();
 	}
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			onClose();
-		}
-	}
 
 	function handleClickOutside(event: MouseEvent) {
 		if (menuRef && !menuRef.contains(event.target as Node)) {
@@ -97,12 +93,12 @@
 
 	onMount(() => {
 		document.addEventListener('click', handleClickOutside);
-		document.addEventListener('keydown', handleKeydown);
-		menuRef?.focus();
+		// Focus the first item; return focus to the cell on close (#59)
+		const restoreFocus = openMenuFocus(menuRef);
 
 		return () => {
 			document.removeEventListener('click', handleClickOutside);
-			document.removeEventListener('keydown', handleKeydown);
+			restoreFocus();
 		};
 	});
 </script>
@@ -113,12 +109,14 @@
 	style="top: {adjustedPosition.y}px; left: {adjustedPosition.x}px;"
 	role="menu"
 	tabindex="-1"
+	aria-label={`Filter by ${columnLabel}`}
+	onkeydown={(e) => handleMenuKeydown(e, menuRef, onClose)}
 >
 	<div class="menu-header">
 		<span class="column-name">{columnLabel}</span>
 	</div>
 
-	<button class="menu-item" onclick={handleFilterEquals} role="menuitem">
+	<button class="menu-item" onclick={handleFilterEquals} role="menuitem" type="button">
 		<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 			<path
 				stroke-linecap="round"
@@ -130,7 +128,7 @@
 		<span>Filter by "<strong>{displayValue}</strong>"</span>
 	</button>
 
-	<button class="menu-item" onclick={handleFilterNotEquals} role="menuitem">
+	<button class="menu-item" onclick={handleFilterNotEquals} role="menuitem" type="button">
 		<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 			<path
 				stroke-linecap="round"
@@ -143,9 +141,9 @@
 	</button>
 
 	{#if isNumeric}
-		<div class="menu-divider"></div>
+		<div class="menu-divider" role="separator"></div>
 
-		<button class="menu-item" onclick={handleFilterGreaterThan} role="menuitem">
+		<button class="menu-item" onclick={handleFilterGreaterThan} role="menuitem" type="button">
 			<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 				<path
 					stroke-linecap="round"
@@ -157,7 +155,7 @@
 			<span>Greater than <strong>{displayValue}</strong></span>
 		</button>
 
-		<button class="menu-item" onclick={handleFilterLessThan} role="menuitem">
+		<button class="menu-item" onclick={handleFilterLessThan} role="menuitem" type="button">
 			<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 				<path
 					stroke-linecap="round"
@@ -212,6 +210,12 @@
 		border: none;
 		cursor: pointer;
 		transition: background-color 0.1s;
+	}
+
+	.menu-item:focus-visible {
+		outline: 2px solid var(--gl-focus-ring, rgba(76, 110, 245, 0.25));
+		outline-offset: -2px;
+		background: var(--gl-bg-muted, #f1f3f5);
 	}
 
 	.menu-item:hover {
