@@ -201,7 +201,7 @@
 
 	.row-detail-modal {
 		position: relative;
-		background: white;
+		background: var(--gl-bg, #fff);
 		border-radius: 0.75rem;
 		box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 		max-width: 48rem;
@@ -217,7 +217,7 @@
 		align-items: center;
 		justify-content: space-between;
 		padding: 0.75rem 1rem;
-		border-bottom: 1px solid #e5e7eb;
+		border-bottom: 1px solid var(--gl-border, #dee2e6);
 		flex-shrink: 0;
 	}
 
@@ -232,16 +232,16 @@
 		align-items: center;
 		justify-content: center;
 		padding: 0.375rem;
-		background: white;
-		border: 1px solid #d1d5db;
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border-strong, #d1d5db);
 		border-radius: 0.375rem;
 		cursor: pointer;
-		color: #374151;
+		color: var(--gl-text-secondary, #495057);
 		transition: background 0.15s;
 	}
 
 	.nav-btn:hover:not(:disabled) {
-		background: #f9fafb;
+		background: var(--gl-bg-subtle, #f8f9fa);
 	}
 
 	.nav-btn:disabled {
@@ -258,13 +258,13 @@
 		border: none;
 		border-radius: 0.375rem;
 		cursor: pointer;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		transition: all 0.15s;
 	}
 
 	.close-btn:hover {
-		background: #f3f4f6;
-		color: #374151;
+		background: var(--gl-bg-muted, #f1f3f5);
+		color: var(--gl-text-secondary, #495057);
 	}
 
 	.row-detail-body {

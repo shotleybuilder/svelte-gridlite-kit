@@ -52,6 +52,7 @@
 		rowHeight = $bindable('medium'),
 		columnSpacing = $bindable('normal'),
 		toolbarLayout = 'airtable',
+		theme = undefined,
 		onRowClick = undefined,
 		onStateChange = undefined,
 		toolbarStart = undefined,
@@ -68,6 +69,8 @@
 		/** Bindable: the view menu changes it. */
 		columnSpacing?: ColumnSpacing;
 		toolbarLayout?: ToolbarLayout;
+		/** Built-in palette. Unset: inherit --gl-* tokens (light by default) (#43). */
+		theme?: 'light' | 'dark' | undefined;
 		onRowClick?: ((row: Record<string, unknown>) => void) | undefined;
 		onStateChange?: ((state: GridState) => void) | undefined;
 		/** Custom controls at the start of the toolbar. */
@@ -225,6 +228,7 @@
 		`gridlite-row-${rowHeight}`,
 		`gridlite-spacing-${columnSpacing}`,
 		`gridlite-layout-${toolbarLayout}`,
+		theme ? `gridlite-${theme}` : '',
 		classNames.container ?? ''
 	].filter(Boolean).join(' '));
 

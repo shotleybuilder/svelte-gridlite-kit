@@ -280,17 +280,17 @@
 		padding: 0.5rem 1rem;
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #374151;
-		background: white;
-		border: 1px solid #d1d5db;
+		color: var(--gl-text-secondary, #495057);
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border-strong, #d1d5db);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		transition: all 0.2s;
 	}
 
 	.filter-toggle-btn:hover {
-		background: #f9fafb;
-		border-color: #9ca3af;
+		background: var(--gl-bg-subtle, #f8f9fa);
+		border-color: var(--gl-border-strong, #d1d5db);
 	}
 
 	.filter-badge {
@@ -302,8 +302,8 @@
 		padding: 0 0.375rem;
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: white;
-		background: #4f46e5;
+		color: var(--gl-on-accent, #fff);
+		background: var(--gl-accent, #4c6ef5);
 		border-radius: 0.75rem;
 	}
 
@@ -325,8 +325,8 @@
 		min-width: 600px;
 		max-width: calc(100vw - 2rem);
 		padding: 1rem;
-		background: white;
-		border: 1px solid #e5e7eb;
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border, #dee2e6);
 		border-radius: 0.5rem;
 		box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 	}
@@ -385,7 +385,7 @@
 		padding: 0.375rem 0.5rem;
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: #374151;
+		color: var(--gl-text-secondary, #495057);
 		text-align: left;
 		height: fit-content;
 		margin-top: 0.5rem;
@@ -394,7 +394,7 @@
 
 	.clear-all-btn {
 		font-size: 0.75rem;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		background: none;
 		border: none;
 		cursor: pointer;
@@ -404,8 +404,8 @@
 	}
 
 	.clear-all-btn:hover {
-		color: #dc2626;
-		background: #fee2e2;
+		color: var(--gl-danger, #dc2626);
+		background: var(--gl-danger-soft, #fee2e2);
 	}
 
 	.filter-conditions {
@@ -426,10 +426,10 @@
 		padding: 0.375rem 0.5rem;
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		text-transform: lowercase;
-		background: white;
-		border: 1px solid #d1d5db;
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border-strong, #d1d5db);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		min-width: 60px;
@@ -438,14 +438,14 @@
 	}
 
 	.logic-select:hover {
-		background: #f9fafb;
-		border-color: #9ca3af;
+		background: var(--gl-bg-subtle, #f8f9fa);
+		border-color: var(--gl-border-strong, #d1d5db);
 	}
 
 	.logic-select:focus {
 		outline: none;
-		border-color: #4f46e5;
-		box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+		border-color: var(--gl-accent, #4c6ef5);
+		box-shadow: 0 0 0 3px var(--gl-focus-ring, rgba(76, 110, 245, 0.25));
 	}
 
 	.condition-wrapper {
@@ -467,16 +467,16 @@
 		padding: 0.5rem 0.75rem;
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #4f46e5;
-		background: white;
-		border: 1px dashed #4f46e5;
+		color: var(--gl-accent, #4c6ef5);
+		background: var(--gl-bg, #fff);
+		border: 1px dashed var(--gl-accent, #4c6ef5);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		transition: all 0.2s;
 	}
 
 	.add-condition-btn:hover {
-		background: #eef2ff;
+		background: var(--gl-accent-soft, #edf2ff);
 		border-style: solid;
 	}
 
@@ -487,16 +487,16 @@
 		padding: 0.5rem 0.75rem;
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #7c3aed;
-		background: white;
-		border: 1px dashed #c4b5fd;
+		color: var(--gl-accent, #4c6ef5);
+		background: var(--gl-bg, #fff);
+		border: 1px dashed var(--gl-accent-border, #bac8ff);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		transition: all 0.2s;
 	}
 
 	.add-group-btn:hover {
-		background: #f5f3ff;
+		background: var(--gl-accent-soft, #edf2ff);
 		border-style: solid;
 	}
 

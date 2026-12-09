@@ -118,14 +118,72 @@ Key classes for custom styling:
 .gridlite-loading { }
 ```
 
-## Theming Example
+## Theming (since 0.12)
 
-Override CSS variables or classes:
+Every colour in GridLite (the stylesheet and every component) reads a `--gl-*` custom property. The light palette is the `var()` fallback, so with nothing set the grid looks as before.
+
+### Built-in dark palette (opt-in)
+
+```svelte
+<GridLite {adapter} theme="dark" />
+```
+
+Or put the class or attribute on the grid or any ancestor, e.g. the element your app toggles for dark mode:
+
+```html
+<html class="gridlite-dark">            <!-- or data-gridlite-theme="dark" -->
+```
+
+`theme="light"` / `.gridlite-light` forces the light palette inside a dark ancestor. GridLite never reads `prefers-color-scheme`: a light-only app stays light on a dark-mode OS.
+
+### Map to your design tokens
+
+Set the variables on any ancestor; they inherit:
 
 ```css
-/* Dark theme override */
-.my-grid .gridlite-table { background: #1a1a2e; color: #e0e0e0; }
-.my-grid .gridlite-th { background: #16213e; border-color: #2a2a4a; }
-.my-grid .gridlite-td { border-color: #2a2a4a; }
-.my-grid .gridlite-tr:hover { background: #1a1a3e; }
+:root {
+  --gl-bg: var(--app-surface);
+  --gl-text: var(--app-text);
+  --gl-border: var(--app-border);
+  --gl-accent: var(--app-primary);
+}
+html.dark {
+  --gl-bg: var(--app-surface-dark);
+  /* … */
+}
+```
+
+### Tokens
+
+| Token | Light default | Used for |
+|---|---|---|
+| `--gl-bg` | `#fff` | Rows, inputs, menus, popovers |
+| `--gl-bg-subtle` | `#f8f9fa` | Header cells, group rows, panels |
+| `--gl-bg-muted` | `#f1f3f5` | Hover |
+| `--gl-bg-emphasis` | `#e9ecef` | Pressed / active backgrounds |
+| `--gl-text` | `#1a1a1a` | Body text |
+| `--gl-text-secondary` | `#495057` | Labels, buttons |
+| `--gl-text-muted` | `#6b7280` | Hints, counts, captions |
+| `--gl-text-subtle` | `#9ca3af` | Placeholders, icons |
+| `--gl-border` | `#dee2e6` | Cell and panel borders |
+| `--gl-border-strong` | `#d1d5db` | Input and button borders |
+| `--gl-accent` | `#4c6ef5` | Focus, selected, active, primary buttons |
+| `--gl-accent-hover` | `#3b5bdb` | Accent hover / pressed |
+| `--gl-accent-soft` | `#edf2ff` | Selected / active backgrounds |
+| `--gl-accent-border` | `#bac8ff` | Borders of accent-tinted elements |
+| `--gl-on-accent` | `#fff` | Text on accent or danger backgrounds |
+| `--gl-focus-ring` | `rgba(76, 110, 245, 0.25)` | Focus rings |
+| `--gl-danger` / `-soft` / `-border` | `#dc2626` / `#fee2e2` / `#ffc9c9` | Errors, remove buttons |
+| `--gl-success` / `-soft` | `#059669` / `#d1fae5` | Positive states |
+| `--gl-warning` / `-soft` | `#f59e0b` / `#fef3c7` | Warnings |
+| `--gl-highlight` | `#fef08a` | Fuzzy-match highlight |
+
+Before 0.12 the components used several different blues and indigos for the accent; they are now all `--gl-accent`.
+
+## Custom Overrides
+
+Class-level overrides still work for anything beyond colour:
+
+```css
+.my-grid .gridlite-th { font-weight: 600; text-transform: uppercase; }
 ```

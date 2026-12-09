@@ -1,5 +1,84 @@
 /* GridLite — Base Styles */
 
+/* ─── Theme tokens (#43) ─────────────────────────────────────────────────────
+ *
+ * Every colour reads a --gl-* custom property, with the light value as the
+ * var() fallback. Nothing sets them by default, so they inherit: map them to
+ * your app's tokens on any ancestor (e.g. `:root { --gl-bg: var(--surface); }`)
+ * and the grid follows your theme.
+ *
+ * Built-in palettes are opt-in: add `gridlite-dark` (or
+ * data-gridlite-theme="dark") to the grid or any ancestor, or pass
+ * `theme="dark"` to GridLite. `gridlite-light` forces light inside a dark
+ * ancestor. Light stays the default: the OS colour scheme is not consulted.
+ */
+
+.gridlite-dark,
+[data-gridlite-theme="dark"] {
+  --gl-bg: #1a1b1e;
+  --gl-bg-subtle: #25262b;
+  --gl-bg-muted: #2c2e33;
+  --gl-bg-emphasis: #373a40;
+  --gl-text: #e9ecef;
+  --gl-text-secondary: #c1c2c5;
+  --gl-text-muted: #909296;
+  --gl-text-subtle: #6c6f75;
+  --gl-border: #373a40;
+  --gl-border-strong: #4a4d54;
+  --gl-accent: #5c7cfa;
+  --gl-accent-hover: #748ffc;
+  --gl-accent-soft: rgba(92, 124, 250, 0.16);
+  --gl-accent-border: #4263eb;
+  --gl-on-accent: #fff;
+  --gl-focus-ring: rgba(92, 124, 250, 0.35);
+  --gl-danger: #fa5252;
+  --gl-danger-soft: rgba(250, 82, 82, 0.15);
+  --gl-danger-border: rgba(250, 82, 82, 0.4);
+  --gl-success: #40c057;
+  --gl-success-soft: rgba(64, 192, 87, 0.15);
+  --gl-warning: #fab005;
+  --gl-warning-soft: rgba(250, 176, 5, 0.15);
+  --gl-highlight: rgba(250, 176, 5, 0.35);
+  color-scheme: dark;
+}
+
+.gridlite-light,
+[data-gridlite-theme="light"] {
+  --gl-bg: #fff;
+  --gl-bg-subtle: #f8f9fa;
+  --gl-bg-muted: #f1f3f5;
+  --gl-bg-emphasis: #e9ecef;
+  --gl-text: #1a1a1a;
+  --gl-text-secondary: #495057;
+  --gl-text-muted: #6b7280;
+  --gl-text-subtle: #9ca3af;
+  --gl-border: #dee2e6;
+  --gl-border-strong: #d1d5db;
+  --gl-accent: #4c6ef5;
+  --gl-accent-hover: #3b5bdb;
+  --gl-accent-soft: #edf2ff;
+  --gl-accent-border: #bac8ff;
+  --gl-on-accent: #fff;
+  --gl-focus-ring: rgba(76, 110, 245, 0.25);
+  --gl-danger: #dc2626;
+  --gl-danger-soft: #fee2e2;
+  --gl-danger-border: #ffc9c9;
+  --gl-success: #059669;
+  --gl-success-soft: #d1fae5;
+  --gl-warning: #f59e0b;
+  --gl-warning-soft: #fef3c7;
+  --gl-highlight: #fef08a;
+  color-scheme: light;
+}
+
+/* A themed grid paints its own background */
+.gridlite-dark .gridlite-container,
+.gridlite-container.gridlite-dark,
+[data-gridlite-theme] .gridlite-container,
+.gridlite-container[data-gridlite-theme] {
+  background: var(--gl-bg, #fff);
+}
+
 /* ─── Container ──────────────────────────────────────────────────────────── */
 
 .gridlite-container {
@@ -7,7 +86,7 @@
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 14px;
-  color: #1a1a1a;
+  color: var(--gl-text, #1a1a1a);
 }
 
 .gridlite-table-wrap {
@@ -32,8 +111,8 @@
 }
 
 .gridlite-th {
-  background: #f8f9fa;
-  border-bottom: 2px solid #dee2e6;
+  background: var(--gl-bg-subtle, #f8f9fa);
+  border-bottom: 2px solid var(--gl-border, #dee2e6);
   font-weight: 600;
   text-align: left;
   white-space: nowrap;
@@ -43,18 +122,18 @@
 /* ─── Body ───────────────────────────────────────────────────────────────── */
 
 .gridlite-td {
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .gridlite-tr:hover {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 .gridlite-tr:focus-within {
-  outline: 2px solid #4c6ef5;
+  outline: 2px solid var(--gl-accent, #4c6ef5);
   outline-offset: -2px;
 }
 
@@ -233,25 +312,25 @@
 .gridlite-aggrid-body > .gridlite-aggrid-sidebar {
   flex: 0 0 260px;
   align-self: stretch;
-  border-left: 1px solid #dee2e6;
-  background: #f8f9fa;
+  border-left: 1px solid var(--gl-border, #dee2e6);
+  background: var(--gl-bg-subtle, #f8f9fa);
   overflow-y: auto;
   max-height: 600px;
 }
 
 .gridlite-aggrid-sidebar-section {
-  border-bottom: 1px solid #dee2e6;
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
 }
 
 .gridlite-aggrid-sidebar-header {
   padding: 8px 12px;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  background: #f1f3f5;
-  border-bottom: 1px solid #dee2e6;
+  background: var(--gl-bg-muted, #f1f3f5);
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
 }
 
 /* ColumnPicker is always open in the sidebar: in the flow, not a popover */
@@ -278,16 +357,16 @@
   left: 8px;
   width: 16px;
   height: 16px;
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
   pointer-events: none;
 }
 
 .gridlite-search-input {
   padding: 0.5rem 28px 0.5rem 28px;
   font-size: 0.875rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--gl-border-strong, #d1d5db);
   border-radius: 0.375rem;
-  background: white;
+  background: var(--gl-bg, #fff);
   min-width: 200px;
   transition:
     border-color 0.15s,
@@ -296,12 +375,12 @@
 
 .gridlite-search-input:focus {
   outline: none;
-  border-color: #4c6ef5;
-  box-shadow: 0 0 0 3px rgba(76, 110, 245, 0.1);
+  border-color: var(--gl-accent, #4c6ef5);
+  box-shadow: 0 0 0 3px var(--gl-focus-ring, rgba(76, 110, 245, 0.25));
 }
 
 .gridlite-search-input::placeholder {
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
 }
 
 .gridlite-search-clear {
@@ -315,12 +394,12 @@
   border: none;
   border-radius: 3px;
   cursor: pointer;
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
   transition: color 0.15s;
 }
 
 .gridlite-search-clear:hover {
-  color: #374151;
+  color: var(--gl-text-secondary, #495057);
 }
 
 /* ─── Pagination ─────────────────────────────────────────────────────────── */
@@ -331,7 +410,7 @@
   justify-content: space-between;
   padding: 8px 0;
   font-size: 13px;
-  color: #495057;
+  color: var(--gl-text-secondary, #495057);
 }
 
 .gridlite-pagination-controls {
@@ -342,15 +421,15 @@
 
 .gridlite-pagination button {
   padding: 4px 12px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--gl-border, #dee2e6);
   border-radius: 4px;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   cursor: pointer;
   font-size: 13px;
 }
 
 .gridlite-pagination button:hover:not(:disabled) {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 .gridlite-pagination button:disabled {
@@ -360,10 +439,10 @@
 
 .gridlite-page-size-select {
   padding: 4px 8px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--gl-border, #dee2e6);
   border-radius: 4px;
   font-size: 13px;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   margin-right: 8px;
 }
 
@@ -386,11 +465,11 @@
   padding: 0.5rem 1rem;
   font-size: 0.875rem;
   font-weight: 500;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--gl-border-strong, #d1d5db);
   border-radius: 0.375rem;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   cursor: pointer;
-  color: #374151;
+  color: var(--gl-text-secondary, #495057);
   white-space: nowrap;
   transition:
     border-color 0.15s,
@@ -398,14 +477,14 @@
 }
 
 .gridlite-view-control-btn:hover {
-  background: #f8f9fa;
-  border-color: #adb5bd;
+  background: var(--gl-bg-subtle, #f8f9fa);
+  border-color: var(--gl-border-strong, #d1d5db);
 }
 
 .gridlite-view-control-btn.active {
-  border-color: #4c6ef5;
-  color: #4c6ef5;
-  background: #edf2ff;
+  border-color: var(--gl-accent, #4c6ef5);
+  color: var(--gl-accent, #4c6ef5);
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 .gridlite-view-dropdown {
@@ -413,8 +492,8 @@
   top: calc(100% + 4px);
   right: 0;
   min-width: 160px;
-  background: #fff;
-  border: 1px solid #dee2e6;
+  background: var(--gl-bg, #fff);
+  border: 1px solid var(--gl-border, #dee2e6);
   border-radius: 0.375rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 50;
@@ -425,7 +504,7 @@
   padding: 6px 12px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -439,18 +518,18 @@
   border: none;
   background: none;
   cursor: pointer;
-  color: #1a1a1a;
+  color: var(--gl-text, #1a1a1a);
   transition: background 0.1s;
 }
 
 .gridlite-view-dropdown-item:hover {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 .gridlite-view-dropdown-item.selected {
-  color: #4c6ef5;
+  color: var(--gl-accent, #4c6ef5);
   font-weight: 600;
-  background: #edf2ff;
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 /* Column Hidden Badge */
@@ -464,8 +543,8 @@
   padding: 0 0.375rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: white;
-  background: #6366f1;
+  color: var(--gl-on-accent, #fff);
+  background: var(--gl-accent, #4c6ef5);
   border-radius: 0.75rem;
 }
 
@@ -476,8 +555,8 @@
   top: calc(100% + 4px);
   right: 0;
   min-width: 260px;
-  background: #fff;
-  border: 1px solid #dee2e6;
+  background: var(--gl-bg, #fff);
+  border: 1px solid var(--gl-border, #dee2e6);
   border-radius: 0.375rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   z-index: 50;
@@ -491,7 +570,7 @@
   align-items: center;
   position: relative;
   padding: 8px 10px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
 }
 
 .gridlite-column-picker-search-icon {
@@ -499,7 +578,7 @@
   left: 18px;
   width: 14px;
   height: 14px;
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
   pointer-events: none;
 }
 
@@ -507,20 +586,20 @@
   width: 100%;
   padding: 5px 24px 5px 26px;
   font-size: 0.8125rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--gl-border-strong, #d1d5db);
   border-radius: 4px;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   transition: border-color 0.15s;
 }
 
 .gridlite-column-picker-search-input:focus {
   outline: none;
-  border-color: #4c6ef5;
-  box-shadow: 0 0 0 2px rgba(76, 110, 245, 0.1);
+  border-color: var(--gl-accent, #4c6ef5);
+  box-shadow: 0 0 0 2px var(--gl-focus-ring, rgba(76, 110, 245, 0.25));
 }
 
 .gridlite-column-picker-search-input::placeholder {
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
 }
 
 .gridlite-column-picker-search-clear {
@@ -533,13 +612,13 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #9ca3af;
+  color: var(--gl-text-subtle, #9ca3af);
   border-radius: 3px;
   transition: color 0.15s;
 }
 
 .gridlite-column-picker-search-clear:hover {
-  color: #374151;
+  color: var(--gl-text-secondary, #495057);
 }
 
 /* Actions */
@@ -548,22 +627,22 @@
   display: flex;
   gap: 8px;
   padding: 6px 10px;
-  border-bottom: 1px solid #e9ecef;
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
 }
 
 .gridlite-column-picker-actions button {
   padding: 3px 8px;
   font-size: 0.75rem;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--gl-border-strong, #d1d5db);
   border-radius: 4px;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   cursor: pointer;
-  color: #495057;
+  color: var(--gl-text-secondary, #495057);
   transition: background 0.1s;
 }
 
 .gridlite-column-picker-actions button:hover {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 /* List */
@@ -581,7 +660,7 @@
 }
 
 .gridlite-column-picker-section + .gridlite-column-picker-section {
-  border-top: 1px solid #e9ecef;
+  border-top: 1px solid var(--gl-border, #dee2e6);
 }
 
 .gridlite-column-picker-section-header {
@@ -591,7 +670,7 @@
   padding: 6px 10px;
   font-size: 0.6875rem;
   font-weight: 600;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -605,8 +684,8 @@
   padding: 0 4px;
   font-size: 0.625rem;
   font-weight: 500;
-  color: #6c757d;
-  background: #e9ecef;
+  color: var(--gl-text-muted, #6b7280);
+  background: var(--gl-bg-emphasis, #e9ecef);
   border-radius: 8px;
 }
 
@@ -619,21 +698,21 @@
   padding: 5px 10px;
   font-size: 0.8125rem;
   cursor: pointer;
-  color: #1a1a1a;
+  color: var(--gl-text, #1a1a1a);
   transition: background 0.1s;
 }
 
 .gridlite-column-picker-item:hover {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 .gridlite-column-picker-item-hidden {
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
 }
 
 .gridlite-column-picker-item input[type="checkbox"] {
   margin: 0;
-  accent-color: #4c6ef5;
+  accent-color: var(--gl-accent, #4c6ef5);
   flex-shrink: 0;
 }
 
@@ -653,7 +732,7 @@
   justify-content: center;
   width: 14px;
   flex-shrink: 0;
-  color: #ced4da;
+  color: var(--gl-border-strong, #d1d5db);
   cursor: grab;
   border-radius: 2px;
   padding: 2px 0;
@@ -665,21 +744,21 @@
 }
 
 .gridlite-column-picker-item:hover .gridlite-column-picker-drag-handle {
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
 }
 
 /* Selection */
 
 .gridlite-column-picker-item.selected {
-  background: #edf2ff;
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 .gridlite-column-picker-item.selected:hover {
-  background: #dbe4ff;
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 .gridlite-column-picker-item.focused {
-  outline: 2px solid #4c6ef5;
+  outline: 2px solid var(--gl-accent, #4c6ef5);
   outline-offset: -2px;
 }
 
@@ -692,11 +771,11 @@
 /* Drop indicator lines */
 
 .gridlite-column-picker-item.drop-before {
-  box-shadow: inset 0 2px 0 0 #4c6ef5;
+  box-shadow: inset 0 2px 0 0 var(--gl-accent, #4c6ef5);
 }
 
 .gridlite-column-picker-item.drop-after {
-  box-shadow: inset 0 -2px 0 0 #4c6ef5;
+  box-shadow: inset 0 -2px 0 0 var(--gl-accent, #4c6ef5);
 }
 
 /* Selection count badge */
@@ -704,7 +783,7 @@
 .gridlite-column-picker-selection-count {
   margin-left: auto;
   font-size: 0.6875rem;
-  color: #4c6ef5;
+  color: var(--gl-accent, #4c6ef5);
   font-weight: 500;
 }
 
@@ -717,8 +796,8 @@
   padding: 4px 10px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #fff;
-  background: #4c6ef5;
+  color: var(--gl-on-accent, #fff);
+  background: var(--gl-accent, #4c6ef5);
   border-radius: 4px;
   white-space: nowrap;
   pointer-events: none;
@@ -730,7 +809,7 @@
 .gridlite-column-picker-empty {
   padding: 8px 10px;
   font-size: 0.75rem;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   font-style: italic;
 }
 
@@ -738,8 +817,8 @@
 
 .gridlite-filter-bar {
   padding: 8px;
-  background: #f8f9fa;
-  border: 1px solid #dee2e6;
+  background: var(--gl-bg-subtle, #f8f9fa);
+  border: 1px solid var(--gl-border, #dee2e6);
   border-radius: 6px;
   margin-bottom: 8px;
 }
@@ -775,10 +854,10 @@
   font-size: inherit;
   padding: 0 2px;
   margin: -1px 0;
-  border: 1px solid #3b82f6;
+  border: 1px solid var(--gl-accent, #4c6ef5);
   border-radius: 3px;
   outline: none;
-  background: #fff;
+  background: var(--gl-bg, #fff);
   min-width: 40px;
 }
 
@@ -792,7 +871,7 @@
   border: none;
   border-radius: 3px;
   cursor: pointer;
-  color: #adb5bd;
+  color: var(--gl-text-subtle, #9ca3af);
   opacity: 0;
   transition:
     opacity 0.15s,
@@ -805,8 +884,8 @@
 }
 
 .gridlite-th-menu-btn:hover {
-  color: #495057;
-  background: #e9ecef;
+  color: var(--gl-text-secondary, #495057);
+  background: var(--gl-bg-emphasis, #e9ecef);
 }
 
 /* ─── Column Reorder Drag Feedback ───────────────────────────────────────── */
@@ -816,7 +895,7 @@
 }
 
 .gridlite-th.drag-over {
-  border-left: 2px solid #4c6ef5;
+  border-left: 2px solid var(--gl-accent, #4c6ef5);
 }
 
 /* ─── Column Resize Handle ───────────────────────────────────────────────── */
@@ -836,7 +915,7 @@
 }
 
 .gridlite-resize-handle:hover {
-  background: rgba(76, 110, 245, 0.1);
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 .gridlite-resize-handle:hover::after,
@@ -848,11 +927,11 @@
   transform: translateX(-50%);
   height: 100%;
   width: 2px;
-  background: #4c6ef5;
+  background: var(--gl-accent, #4c6ef5);
 }
 
 .gridlite-resize-handle.resizing {
-  background: rgba(76, 110, 245, 0.08);
+  background: var(--gl-accent-soft, #edf2ff);
 }
 
 /* ─── Row Detail (default layout) ────────────────────────────────────────── */
@@ -864,7 +943,7 @@
 .gridlite-row-detail-field {
   display: flex;
   padding: 8px 0;
-  border-bottom: 1px solid #f1f3f5;
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
 }
 
 .gridlite-row-detail-field:last-child {
@@ -875,13 +954,13 @@
   width: 140px;
   flex-shrink: 0;
   font-weight: 600;
-  color: #495057;
+  color: var(--gl-text-secondary, #495057);
   font-size: 0.8125rem;
 }
 
 .gridlite-row-detail-field dd {
   margin: 0;
-  color: #1a1a1a;
+  color: var(--gl-text, #1a1a1a);
 }
 
 /* ─── Grouped View ───────────────────────────────────────────────────────── */
@@ -891,12 +970,12 @@
 }
 
 .gridlite-group-row:hover {
-  background: #f1f3f5;
+  background: var(--gl-bg-muted, #f1f3f5);
 }
 
 .gridlite-group-td {
-  background: #f8f9fa;
-  border-bottom: 1px solid #dee2e6;
+  background: var(--gl-bg-subtle, #f8f9fa);
+  border-bottom: 1px solid var(--gl-border, #dee2e6);
   padding: 0 !important;
 }
 
@@ -924,7 +1003,7 @@
 
 .gridlite-group-chevron {
   flex-shrink: 0;
-  color: #6c757d;
+  color: var(--gl-text-muted, #6b7280);
   transition: transform 0.15s ease;
   transform: rotate(0deg);
 }
@@ -934,7 +1013,7 @@
 }
 
 .gridlite-group-label {
-  color: #1a1a1a;
+  color: var(--gl-text, #1a1a1a);
 }
 
 .gridlite-group-count {
@@ -946,8 +1025,8 @@
   padding: 0 6px;
   font-size: 0.75rem;
   font-weight: 500;
-  color: #6c757d;
-  background: #e9ecef;
+  color: var(--gl-text-muted, #6b7280);
+  background: var(--gl-bg-emphasis, #e9ecef);
   border-radius: 10px;
 }
 
@@ -957,24 +1036,24 @@
   padding: 2px 8px;
   font-size: 0.75rem;
   font-weight: 400;
-  color: #495057;
-  background: #e8f4fd;
+  color: var(--gl-text-secondary, #495057);
+  background: var(--gl-accent-soft, #edf2ff);
   border-radius: 4px;
 }
 
 .gridlite-group-loading {
   font-size: 0.75rem;
   font-weight: 400;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   font-style: italic;
 }
 
 .gridlite-group-child {
-  background: #fff;
+  background: var(--gl-bg, #fff);
 }
 
 .gridlite-group-child:hover {
-  background: #f8f9fa;
+  background: var(--gl-bg-subtle, #f8f9fa);
 }
 
 /* ─── Empty State ────────────────────────────────────────────────────────── */
@@ -982,7 +1061,7 @@
 .gridlite-empty {
   text-align: center;
   padding: 24px;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
   font-style: italic;
 }
 
@@ -991,17 +1070,17 @@
 .gridlite-loading {
   text-align: center;
   padding: 24px;
-  color: #868e96;
+  color: var(--gl-text-muted, #6b7280);
 }
 
 /* Query error banner: shown above the table, toolbar stays usable */
 .gridlite-error {
   margin: 8px 0;
   padding: 8px 12px;
-  border: 1px solid #ffc9c9;
+  border: 1px solid var(--gl-danger-border, #ffc9c9);
   border-radius: 4px;
-  background: #fff5f5;
-  color: #c92a2a;
+  background: var(--gl-danger-soft, #fee2e2);
+  color: var(--gl-danger, #dc2626);
   font-size: 13px;
 }
 
@@ -1015,6 +1094,6 @@
 .gridlite-row-cap {
 	padding: 0.5rem 0.75rem;
 	font-size: 0.8125rem;
-	color: #868e96;
-	border-top: 1px solid #dee2e6;
+	color: var(--gl-text-muted, #6b7280);
+	border-top: 1px solid var(--gl-border, #dee2e6);
 }

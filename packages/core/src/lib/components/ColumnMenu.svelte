@@ -201,7 +201,7 @@
 		right: 0;
 		margin-top: 0.25rem;
 		min-width: 12rem;
-		background: white;
+		background: var(--gl-bg, #fff);
 		border: 1px solid rgba(0, 0, 0, 0.1);
 		border-radius: 0.375rem;
 		box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
@@ -222,46 +222,46 @@
 		cursor: pointer;
 		border-radius: 0.25rem;
 		transition: background-color 0.15s;
-		color: #374151;
+		color: var(--gl-text-secondary, #495057);
 		position: relative;
 	}
 
 	.menu-item:hover {
-		background-color: #f3f4f6;
+		background-color: var(--gl-bg-muted, #f1f3f5);
 	}
 
 	.menu-item.active {
-		background-color: #eff6ff;
-		color: #1e40af;
+		background-color: var(--gl-accent-soft, #edf2ff);
+		color: var(--gl-accent-hover, #3b5bdb);
 	}
 
 	.menu-item.active:hover {
-		background-color: #dbeafe;
+		background-color: var(--gl-accent-soft, #edf2ff);
 	}
 
 	.menu-icon {
 		flex-shrink: 0;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 	}
 
 	.menu-item:hover .menu-icon {
-		color: #374151;
+		color: var(--gl-text-secondary, #495057);
 	}
 
 	.menu-item.active .menu-icon {
-		color: #3b82f6;
+		color: var(--gl-accent, #4c6ef5);
 	}
 
 	.check-icon {
 		margin-left: auto;
-		color: #3b82f6;
+		color: var(--gl-accent, #4c6ef5);
 		font-weight: bold;
 		font-size: 1rem;
 	}
 
 	.menu-divider {
 		height: 1px;
-		background-color: #e5e7eb;
+		background-color: var(--gl-bg-emphasis, #e9ecef);
 		margin: 0.25rem 0;
 	}
 </style>

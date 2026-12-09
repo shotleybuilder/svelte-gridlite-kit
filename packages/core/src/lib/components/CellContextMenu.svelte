@@ -176,8 +176,8 @@
 		position: fixed;
 		z-index: 1000;
 		min-width: 200px;
-		background: white;
-		border: 1px solid #e5e7eb;
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border, #dee2e6);
 		border-radius: 0.5rem;
 		box-shadow:
 			0 10px 15px -3px rgba(0, 0, 0, 0.1),
@@ -188,14 +188,14 @@
 
 	.menu-header {
 		padding: 0.5rem 0.75rem;
-		border-bottom: 1px solid #e5e7eb;
+		border-bottom: 1px solid var(--gl-border, #dee2e6);
 		margin-bottom: 0.25rem;
 	}
 
 	.column-name {
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		text-transform: uppercase;
 		letter-spacing: 0.025em;
 	}
@@ -215,12 +215,12 @@
 	}
 
 	.menu-item:hover {
-		background: #f3f4f6;
+		background: var(--gl-bg-muted, #f1f3f5);
 	}
 
 	.menu-item:focus {
 		outline: none;
-		background: #e5e7eb;
+		background: var(--gl-bg-emphasis, #e9ecef);
 	}
 
 	.menu-item span {
@@ -231,19 +231,19 @@
 	}
 
 	.menu-item strong {
-		color: #1f2937;
+		color: var(--gl-text, #1a1a1a);
 	}
 
 	.menu-icon {
 		width: 1rem;
 		height: 1rem;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		flex-shrink: 0;
 	}
 
 	.menu-divider {
 		height: 1px;
-		background: #e5e7eb;
+		background: var(--gl-bg-emphasis, #e9ecef);
 		margin: 0.25rem 0;
 	}
 </style>

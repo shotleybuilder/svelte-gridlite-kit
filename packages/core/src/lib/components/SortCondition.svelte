@@ -96,7 +96,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		padding: 0.5rem;
-		background: #f9fafb;
+		background: var(--gl-bg-subtle, #f8f9fa);
 		border-radius: 0.375rem;
 	}
 
@@ -104,9 +104,9 @@
 	.direction-select {
 		padding: 0.375rem 0.75rem;
 		font-size: 0.875rem;
-		border: 1px solid #d1d5db;
+		border: 1px solid var(--gl-border-strong, #d1d5db);
 		border-radius: 0.375rem;
-		background: white;
+		background: var(--gl-bg, #fff);
 	}
 
 	.field-select {
@@ -120,16 +120,16 @@
 	}
 
 	.direction-select:disabled {
-		background: #f3f4f6;
-		color: #9ca3af;
+		background: var(--gl-bg-muted, #f1f3f5);
+		color: var(--gl-text-subtle, #9ca3af);
 		cursor: not-allowed;
 	}
 
 	.field-select:focus,
 	.direction-select:focus {
 		outline: none;
-		border-color: #f59e0b;
-		box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.1);
+		border-color: var(--gl-warning, #f59e0b);
+		box-shadow: 0 0 0 3px var(--gl-warning-soft, #fef3c7);
 	}
 
 	.remove-btn {
@@ -137,15 +137,15 @@
 		padding: 0.375rem;
 		background: none;
 		border: none;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		cursor: pointer;
 		border-radius: 0.25rem;
 		transition: all 0.2s;
 	}
 
 	.remove-btn:hover {
-		background: #fee2e2;
-		color: #dc2626;
+		background: var(--gl-danger-soft, #fee2e2);
+		color: var(--gl-danger, #dc2626);
 	}
 
 	.icon {

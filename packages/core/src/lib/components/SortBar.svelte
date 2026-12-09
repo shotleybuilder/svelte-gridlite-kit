@@ -141,17 +141,17 @@
 		padding: 0.5rem 1rem;
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #374151;
-		background: white;
-		border: 1px solid #d1d5db;
+		color: var(--gl-text-secondary, #495057);
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border-strong, #d1d5db);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		transition: all 0.2s;
 	}
 
 	.sort-toggle-btn:hover {
-		background: #f9fafb;
-		border-color: #9ca3af;
+		background: var(--gl-bg-subtle, #f8f9fa);
+		border-color: var(--gl-border-strong, #d1d5db);
 	}
 
 	.sort-badge {
@@ -163,8 +163,8 @@
 		padding: 0 0.375rem;
 		font-size: 0.75rem;
 		font-weight: 600;
-		color: white;
-		background: #f59e0b;
+		color: var(--gl-on-accent, #fff);
+		background: var(--gl-warning, #f59e0b);
 		border-radius: 0.75rem;
 	}
 
@@ -185,8 +185,8 @@
 		z-index: 20;
 		min-width: 400px;
 		padding: 1rem;
-		background: white;
-		border: 1px solid #e5e7eb;
+		background: var(--gl-bg, #fff);
+		border: 1px solid var(--gl-border, #dee2e6);
 		border-radius: 0.5rem;
 		box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 	}
@@ -201,12 +201,12 @@
 	.sort-label {
 		font-size: 0.875rem;
 		font-weight: 600;
-		color: #374151;
+		color: var(--gl-text-secondary, #495057);
 	}
 
 	.clear-all-btn {
 		font-size: 0.75rem;
-		color: #6b7280;
+		color: var(--gl-text-muted, #6b7280);
 		background: none;
 		border: none;
 		cursor: pointer;
@@ -216,8 +216,8 @@
 	}
 
 	.clear-all-btn:hover {
-		color: #dc2626;
-		background: #fee2e2;
+		color: var(--gl-danger, #dc2626);
+		background: var(--gl-danger-soft, #fee2e2);
 	}
 
 	.sort-levels {
@@ -234,16 +234,16 @@
 		padding: 0.5rem 0.75rem;
 		font-size: 0.875rem;
 		font-weight: 500;
-		color: #f59e0b;
-		background: white;
-		border: 1px dashed #f59e0b;
+		color: var(--gl-warning, #f59e0b);
+		background: var(--gl-bg, #fff);
+		border: 1px dashed var(--gl-warning, #f59e0b);
 		border-radius: 0.375rem;
 		cursor: pointer;
 		transition: all 0.2s;
 	}
 
 	.add-sort-btn:hover:not(:disabled) {
-		background: #fef3c7;
+		background: var(--gl-warning-soft, #fef3c7);
 		border-style: solid;
 	}
 

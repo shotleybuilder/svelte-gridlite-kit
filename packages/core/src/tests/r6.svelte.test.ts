@@ -137,3 +137,39 @@ describe("#1 aggrid layout", () => {
     expect(container.querySelector(".gridlite-aggrid-sidebar")).toBeNull();
   });
 });
+
+describe("#43 theme", () => {
+  it("theme prop adds the palette class; unset adds none", async () => {
+    const adapter = new FakeAdapter({ rows: many(2) });
+    const dark = render(GridLite, { adapter, config: { id: "r6" } as GridConfig, theme: "dark" });
+    await settle();
+    expect(dark.container.querySelector(".gridlite-container")!.classList.contains("gridlite-dark")).toBe(true);
+    dark.unmount();
+    const plain = render(GridLite, { adapter: new FakeAdapter({ rows: many(2) }), config: { id: "r6" } as GridConfig });
+    await settle();
+    const cls = plain.container.querySelector(".gridlite-container")!.className;
+    expect(cls).not.toMatch(/gridlite-(dark|light)\b/);
+  });
+
+  it("no hard-coded colours remain in component styles (all via --gl-* tokens)", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    // vitest runs from packages/core; import.meta.url isn't a file URL under jsdom
+    const dir = resolve("src/lib/components");
+    const files = [
+      ...readdirSync(dir).filter((f) => f.endsWith(".svelte")).map((f) => resolve(dir, f)),
+      resolve("src/lib/GridLite.svelte"),
+    ];
+    const offenders: string[] = [];
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      for (const style of src.match(/<style[^>]*>[\s\S]*?<\/style>/g) ?? []) {
+        for (const line of style.split("\n")) {
+          const bare = line.replace(/var\(--gl-[a-z-]+, [^)]*\)+/g, "");
+          if (/#[0-9a-f]{3,8}\b|:\s*white\b/i.test(bare)) offenders.push(`${f.split("/").pop()}: ${line.trim()}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
