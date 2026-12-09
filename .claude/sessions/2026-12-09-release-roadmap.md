@@ -12,9 +12,9 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 
 ## Todo
 
-- ⬜ Decide NULL semantics for negative operators (`!=`, `not_contains`); this blocks R4 and R5 (see Decisions)
-- ⬜ Decide whether R4 (TanStack parity) runs in parallel with R2/R3
-- ⬜ Create GitHub milestones R1–R6 and assign issues (optional)
+- ✅ Decide NULL semantics for negative operators: include NULLs, in R5 (#62)
+- ✅ Decide R4 sequencing: strictly sequential, R1 → R6
+- ✅ Create GitHub milestones R1–R6 and assign all 25 open issues
 - ⬜ R1 core 0.10.1 + pglite 0.8.1: security and hang fixes
 - ⬜ R2 core 0.10.2: grid query lifecycle
 - ⬜ R3 core 0.10.3: Svelte 5 regressions and grouped state
@@ -44,11 +44,11 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 
 | Release | Packages | Issues | Session(s) | Bump |
 |---|---|---|---|---|
-| **R1** Security & hangs | core 0.10.1, pglite 0.8.1 | #45, #46, #47 (non-semantic parts), #36 | `issue-36`, `issues-45-46-47` | patch |
+| **R1** Security & hangs | core 0.10.1, pglite 0.8.1 | #45, #46, #47, #36 | `issue-36`, `issues-45-46-47` | patch |
 | **R2** Grid lifecycle | core 0.10.2 | #40, #44, #49, #61 (camelCase aliases) | `issues-44-49` | patch |
 | **R3** Svelte 5 regressions | core 0.10.3 | #50, #42, #51 | `issues-42-50-51` | patch |
 | **R4** TanStack parity | tanstack-db 0.10.0 | #56, #53, #54, #55 | `issues-53-54-55-56` | minor |
-| **R5** Contract & persistence | core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 | #48, #58, #52, #57, #47 (semantic parts), remove #61 hyphen aliases | `issues-48-58`, `issues-52-57` | minor |
+| **R5** Contract & persistence | core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 | #48, #58, #52, #57, #62, #63 | `issues-48-58`, `issues-52-57` | minor |
 | **R6** Theming, a11y, perf | core 0.12.0 | #43, #59, #60, #1 | none yet; create when R5 ships | minor |
 
 ### R1: Security & hangs (patch)
@@ -65,7 +65,7 @@ The most important items: an injection path (#45), wrong results (#46) and a tab
   - HAVING value validation;
   - aggregate alias de-duplication.
 
-  The NULL semantics change and removing `grouping` from `QueryOptions` move to R5.
+  The NULL semantics change and removing `grouping` from `QueryOptions` were split out to #62 (R5).
 - **#36** Live store `destroy()` awaits setup. The fix is already verified. Un-skip the 8 live tests.
 
 Changelog note: LIKE escaping changes the results of searches containing `%` or `_`. Call this out as a bug fix.
@@ -91,7 +91,7 @@ Depends on R2: it uses the same harness and touches the same `rebuildGroupedQuer
 
 ### R4: TanStack DB parity (minor)
 
-This is a separate package, so it can run in parallel with R2/R3 if wanted.
+Runs after R3; releases are strictly sequential (see Decisions).
 
 - **Why minor:** the peer range tightens to `@tanstack/db >=0.6.0 <0.7`, query results change (they become correct), and an index is now required or auto-created.
 - **#56** Build the conformance suite first. It's the acceptance test for the rest of this release.
@@ -99,7 +99,7 @@ This is a separate package, so it can run in parallel with R2/R3 if wanted.
 - **#54** Value coercion; OR with `in`; `isValidLeaf`; search columns; Zod 4.
 - **#55** Group sort via `$selected`; HAVING before pagination; `_count`.
 
-**Blocked on:** the NULL-semantics decision. The conformance suite must encode one answer.
+**NULL semantics:** the conformance suite encodes the *current* behaviour (NULLs dropped by negative operators, the same on both adapters) and marks those cases for flipping in R5 (#62).
 
 ### R5: Contract & persistence (minor ×3, coordinated)
 
@@ -116,12 +116,12 @@ The single breaking-change window. Everything that changes the `QueryAdapter` co
   - CLAUDE.md updates.
 - **#57** pglite migration 4: views primary key becomes `(grid_id, id)`; `gridId` added to `loadView`/`deleteView`; transactions; TanStack storage key encoding.
 - **#52** Persist all column state; react to `adapter` prop changes.
-- **#47, semantic parts:**
-  - NULL semantics for negative operators;
+- **#62** (split from #47):
+  - negative operators include NULLs (`IS DISTINCT FROM`), on both adapters, with the conformance suite flipped;
   - remove `grouping` from `QueryOptions`;
   - `in` reachable from the UI;
   - boolean `not_equals`.
-- **#61** Remove the deprecated hyphenated snippet props (deprecated in R2).
+- **#63** Remove the deprecated hyphenated snippet props (deprecated in R2 via #61).
 - **Release order:** core 0.11.0, then pglite 0.9.0, then tanstack-db 0.11.0 (peer `^0.11.0`).
 - **Changelog:** write a Migration section covering the contract, migration 4 and the snippet props.
 
@@ -137,11 +137,14 @@ The single breaking-change window. Everything that changes the `QueryAdapter` co
 
 _(Record each decision here as it's made: what, why, result.)_
 
-- **Pending: NULL semantics for negative operators.** Today PGLite and TanStack agree, and both drop NULL rows for `!=`/`not_contains`. Options:
-  - (a) Keep that, and document it as SQL semantics.
-  - (b) Switch to `IS DISTINCT FROM`, so NULLs are included; this is what grid users usually expect.
-
-  (b) is a behaviour change, so it's R5. Whichever is chosen, the R4 conformance suite encodes it.
+- **NULL semantics for negative operators: switch to including NULLs** (2026-12-09)
+  - Why: grid users expect "does not equal A" to keep blank rows; SQL's three-valued logic hides them.
+  - Result: `IS DISTINCT FROM` / `(col IS NULL OR col NOT ILIKE …)` in core and the matching TanStack semantics, shipped in R5 as a behaviour change (#62). R4's conformance suite encodes the current behaviour and flips in R5.
+- **Release order: strictly sequential, R1 → R6** (2026-12-09)
+  - Why: the user is the only known consumer of the packages, so there is no external pressure to ship TanStack parity (R4) early.
+  - Result: R4 starts after R3 ships.
+- **GitHub milestones R1–R6 created** (2026-12-09)
+  - Every open issue is assigned. #47 and #61 were split so each milestone has a clean scope: #62 and #63 hold their R5 parts.
 
 ## Toward 1.0
 
