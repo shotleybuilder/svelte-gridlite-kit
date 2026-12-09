@@ -401,7 +401,7 @@ describe("view persistence", () => {
       columnOrder: ["name", "salary"],
     });
 
-    const loaded = await adapter.loadView("view-1");
+    const loaded = await adapter.loadView("test-grid", "view-1");
     expect(loaded).not.toBeNull();
     expect(loaded!.name).toBe("Active Engineers");
     expect(loaded!.filters).toHaveLength(1);
@@ -427,9 +427,9 @@ describe("view persistence", () => {
     await adapter.init();
 
     await adapter.saveView("test-grid", { id: "v1", name: "Delete Me" });
-    await adapter.deleteView("v1");
+    await adapter.deleteView("test-grid", "v1");
 
-    const loaded = await adapter.loadView("v1");
+    const loaded = await adapter.loadView("test-grid", "v1");
     expect(loaded).toBeNull();
   });
 
@@ -450,7 +450,7 @@ describe("view persistence", () => {
     const adapter = new PGLiteAdapter({ db, table: "employees" });
     await adapter.init();
 
-    expect(await adapter.loadView("nope")).toBeNull();
+    expect(await adapter.loadView("test-grid", "nope")).toBeNull();
     expect(await adapter.loadViews("nope")).toEqual([]);
     expect(await adapter.loadDefaultView("nope")).toBeNull();
   });

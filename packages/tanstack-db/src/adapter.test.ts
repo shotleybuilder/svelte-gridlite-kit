@@ -419,7 +419,7 @@ describe("view persistence", () => {
     const { adapter } = await createTestAdapter();
     const view = makeView("v1", "Default View");
     await adapter.saveView("grid1", view);
-    const loaded = await adapter.loadView("v1");
+    const loaded = await adapter.loadView("grid1", "v1");
     expect(loaded).toEqual(view);
   });
 
@@ -435,8 +435,8 @@ describe("view persistence", () => {
   it("deletes a view", async () => {
     const { adapter } = await createTestAdapter();
     await adapter.saveView("grid1", makeView("v1", "Test"));
-    await adapter.deleteView("v1");
-    expect(await adapter.loadView("v1")).toBeNull();
+    await adapter.deleteView("grid1", "v1");
+    expect(await adapter.loadView("grid1", "v1")).toBeNull();
   });
 
   it("sets and loads default view", async () => {
@@ -449,7 +449,7 @@ describe("view persistence", () => {
 
   it("returns null for nonexistent data", async () => {
     const { adapter } = await createTestAdapter();
-    expect(await adapter.loadView("nope")).toBeNull();
+    expect(await adapter.loadView("grid1", "nope")).toBeNull();
     expect(await adapter.loadDefaultView("nope")).toBeNull();
   });
 });

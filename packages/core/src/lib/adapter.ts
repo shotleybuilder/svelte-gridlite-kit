@@ -194,14 +194,14 @@ export interface QueryAdapter {
   /** Save (upsert) a view configuration for a grid instance. */
   saveView(gridId: string, view: ViewPreset): Promise<void>;
 
-  /** Load a single view by ID. Returns null if not found. */
-  loadView(viewId: string): Promise<ViewPreset | null>;
+  /** Load a grid's view by ID. Returns null if not found. View ids are scoped to their grid. */
+  loadView(gridId: string, viewId: string): Promise<ViewPreset | null>;
 
   /** Load all views for a grid instance, sorted by name. */
   loadViews(gridId: string): Promise<ViewPreset[]>;
 
-  /** Delete a view by ID (cascades to associated column state). */
-  deleteView(viewId: string): Promise<void>;
+  /** Delete a grid's view by ID, and that view's column state. Other grids are untouched. */
+  deleteView(gridId: string, viewId: string): Promise<void>;
 
   /** Load the default view for a grid instance (if one is set). */
   loadDefaultView(gridId: string): Promise<ViewPreset | null>;

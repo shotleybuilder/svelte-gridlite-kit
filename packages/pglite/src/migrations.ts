@@ -78,6 +78,15 @@ const MIGRATIONS: Migration[] = [
 			ALTER TABLE _gridlite_views ADD COLUMN IF NOT EXISTS aggregate_filters JSONB DEFAULT '[]';
 		`,
   },
+  {
+    version: 4,
+    description:
+      "Key views by (grid_id, id) so grids can use the same view ids (#57)",
+    sql: `
+			ALTER TABLE _gridlite_views DROP CONSTRAINT IF EXISTS _gridlite_views_pkey;
+			ALTER TABLE _gridlite_views ADD PRIMARY KEY (grid_id, id);
+		`,
+  },
 ];
 
 // ─── Migration Runner ───────────────────────────────────────────────────────
@@ -87,18 +96,16 @@ const MIGRATIONS: Migration[] = [
  * Returns 0 if the meta table doesn't exist yet.
  */
 async function getCurrentVersion(db: PGlite): Promise<number> {
-  try {
-    const result = await db.query<{ value: string }>(
-      `SELECT value FROM _gridlite_meta WHERE key = 'migration_version'`,
-    );
-    if (result.rows.length > 0) {
-      return parseInt(result.rows[0].value, 10);
-    }
-    return 0;
-  } catch {
-    // Table doesn't exist yet
-    return 0;
-  }
+  // Check for the table rather than catching the error: inside a transaction,
+  // a failed query aborts the whole transaction.
+  const exists = await db.query<{ t: string | null }>(
+    `SELECT to_regclass('_gridlite_meta')::text AS t`,
+  );
+  if (!exists.rows[0]?.t) return 0;
+  const result = await db.query<{ value: string }>(
+    `SELECT value FROM _gridlite_meta WHERE key = 'migration_version'`,
+  );
+  return result.rows.length > 0 ? parseInt(result.rows[0].value, 10) : 0;
 }
 
 /**
@@ -129,12 +136,21 @@ export async function runMigrations(db: PGlite): Promise<number> {
     return currentVersion;
   }
 
+  // Each migration and its version bump commit together, and re-check the
+  // version inside the transaction, so two adapters initialising at once
+  // (PGLite serialises transactions) don't apply a migration twice (#57).
+  let version = currentVersion;
   for (const migration of pending) {
-    await db.exec(migration.sql);
-    await setVersion(db, migration.version);
+    version = await db.transaction(async (tx) => {
+      const now = await getCurrentVersion(tx as unknown as PGlite);
+      if (now >= migration.version) return now;
+      await tx.exec(migration.sql);
+      await setVersion(tx as unknown as PGlite, migration.version);
+      return migration.version;
+    });
   }
 
-  return pending[pending.length - 1].version;
+  return version;
 }
 
 /**

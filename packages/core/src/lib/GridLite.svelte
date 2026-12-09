@@ -49,8 +49,8 @@
 		config = undefined,
 		features = {},
 		classNames = {},
-		rowHeight = 'medium',
-		columnSpacing = 'normal',
+		rowHeight = $bindable('medium'),
+		columnSpacing = $bindable('normal'),
 		toolbarLayout = 'airtable',
 		onRowClick = undefined,
 		onStateChange = undefined,
@@ -63,7 +63,9 @@
 		config?: GridConfig | undefined;
 		features?: GridFeatures;
 		classNames?: Partial<ClassNameMap>;
+		/** Bindable: the view menu changes it. */
 		rowHeight?: RowHeight;
+		/** Bindable: the view menu changes it. */
 		columnSpacing?: ColumnSpacing;
 		toolbarLayout?: ToolbarLayout;
 		onRowClick?: ((row: Record<string, unknown>) => void) | undefined;
@@ -312,18 +314,30 @@
 
 	// ─── Query Building & Subscription ────────────────────────────────────────
 
+	/** The adapter the current init() ran against; a change re-initialises (#52). */
+	let initedAdapter: QueryAdapter | null = null;
+	let initGen = 0;
+
 	async function init() {
+		const target = adapter;
+		initedAdapter = target;
+		const gen = ++initGen;
+		const stale = () => gen !== initGen || isDestroyed;
 		try {
 			// Initialize the adapter (runs migrations, introspects schema, etc.)
-			await adapter.init();
+			await target.init();
+			if (stale()) return;
 
 			// Columns are discovered by the adapter in both table and query mode (#48)
-			columns = await adapter.introspect();
-			allowedColumns = adapter.getAllowedColumns();
+			const discovered = await target.introspect();
+			if (stale()) return;
+			columns = discovered;
+			allowedColumns = target.getAllowedColumns();
 
 			// Load persisted column state (labels, visibility, order, widths)
 			if (config?.id) {
-				const savedState = await adapter.loadColumnState(config.id);
+				const savedState = await target.loadColumnState(config.id);
+				if (stale()) return;
 				if (savedState.length > 0) {
 					const labels: Record<string, string> = {};
 					const visibility: Record<string, boolean> = {};
@@ -361,9 +375,62 @@
 			initialized = true;
 			await rebuildQuery();
 		} catch (err) {
+			if (stale()) return;
 			error = err instanceof Error ? err.message : String(err);
 		}
 	}
+
+	/**
+	 * Swap to a new adapter (#52): save any pending layout to the old one, drop
+	 * the old queries and the old layout, then initialise against the new one.
+	 * Filters, sorting, grouping and search are kept; columns they name that the
+	 * new source doesn't have show up as a query error.
+	 */
+	async function reinit() {
+		flushColumnState();
+		queryGen++;
+		const oldStore = store;
+		store = null;
+		oldStore?.destroy();
+		await destroyAllGroupHandles();
+		initialized = false;
+		hasLoaded = false;
+		error = null;
+		groupError = null;
+		storeState = { rows: [], fields: [], loading: true, error: null };
+		columns = [];
+		allowedColumns = [];
+		customLabels = {};
+		columnVisibility = {};
+		columnOrder = untrack(() => config?.defaultColumnOrder ?? []);
+		columnSizing = untrack(() => config?.defaultColumnSizing ?? {});
+		expandedGroups = new Set();
+		groupData = [];
+		page = 0;
+		totalRows = 0;
+		await init();
+	}
+
+	$effect(() => {
+		const next = adapter;
+		untrack(() => {
+			if (initedAdapter && next !== initedAdapter) reinit();
+		});
+	});
+
+	// features.pagination switches between paged and unpaged queries (#52)
+	let lastPagination: boolean | undefined;
+	$effect(() => {
+		const usePagination = features.pagination !== false;
+		untrack(() => {
+			if (lastPagination !== undefined && usePagination !== lastPagination) {
+				page = 0;
+				rebuildQuery();
+				notifyStateChange();
+			}
+			lastPagination = usePagination;
+		});
+	});
 
 	/**
 	 * Rebuild the live query from current state.
@@ -901,6 +968,13 @@
 		if (options.columnVisibility !== undefined) columnVisibility = options.columnVisibility;
 		if (options.columnOrder !== undefined) columnOrder = options.columnOrder;
 		if (options.columnSizing !== undefined) columnSizing = options.columnSizing;
+		if (
+			options.columnVisibility !== undefined ||
+			options.columnOrder !== undefined ||
+			options.columnSizing !== undefined
+		) {
+			persistColumnState();
+		}
 		rebuildQuery();
 		notifyStateChange();
 	}
@@ -1140,11 +1214,13 @@
 	function toggleColumnVisibility(columnName: string) {
 		const current = isColumnVisible(columnName);
 		columnVisibility = { ...columnVisibility, [columnName]: !current };
+		persistColumnState();
 		notifyStateChange();
 	}
 
 	function setColumnVisibility(columnName: string, visible: boolean) {
 		columnVisibility = { ...columnVisibility, [columnName]: visible };
+		persistColumnState();
 		notifyStateChange();
 	}
 
@@ -1154,11 +1230,13 @@
 			newVisibility[col.name] = show;
 		}
 		columnVisibility = newVisibility;
+		persistColumnState();
 		notifyStateChange();
 	}
 
 	function handleColumnOrderChange(newOrder: string[]) {
 		columnOrder = newOrder;
+		persistColumnState();
 		notifyStateChange();
 	}
 
@@ -1197,7 +1275,7 @@
 
 		editingColumnLabel = null;
 		editingLabelValue = '';
-		persistColumnLabels();
+		persistColumnState();
 		notifyStateChange();
 	}
 
@@ -1215,20 +1293,48 @@
 		}
 	}
 
-	async function persistColumnLabels() {
-		if (!config?.id) return;
-		try {
-			const colState = columns.map((col, i) => ({
-				name: col.name,
-				visible: isColumnVisible(col.name),
-				width: columnSizing[col.name] ?? null,
-				position: columnOrder.indexOf(col.name) >= 0 ? columnOrder.indexOf(col.name) : i,
-				label: customLabels[col.name] ?? null
-			}));
-			await adapter.saveColumnState(config.id, colState);
-		} catch (err) {
-			console.error('Failed to persist column labels:', err);
-		}
+	// ─── Column State Persistence (#52) ───────────────────────────────────────
+	//
+	// Every column mutation (visibility, order, width, label, applyConfig) saves
+	// the whole layout, debounced so a drag-resize or a burst of toggles is one
+	// write. A pending save is flushed on destroy and before an adapter swap,
+	// and always goes to the adapter and grid id it was scheduled for.
+
+	const PERSIST_DELAY = 300;
+	let persistTimer: ReturnType<typeof setTimeout> | undefined;
+	let pendingPersist: (() => Promise<void>) | null = null;
+
+	function persistColumnState() {
+		if (!config?.id || !initialized) return;
+		const gridId = config.id;
+		const target = adapter;
+		pendingPersist = async () => {
+			try {
+				await target.saveColumnState(gridId, snapshotColumnState());
+			} catch (err) {
+				console.error('GridLite: failed to save column state:', err);
+			}
+		};
+		clearTimeout(persistTimer);
+		persistTimer = setTimeout(flushColumnState, PERSIST_DELAY);
+	}
+
+	/** Run a pending save now. */
+	function flushColumnState() {
+		clearTimeout(persistTimer);
+		const run = pendingPersist;
+		pendingPersist = null;
+		run?.();
+	}
+
+	function snapshotColumnState() {
+		return columns.map((col, i) => ({
+			name: col.name,
+			visible: isColumnVisible(col.name),
+			width: columnSizing[col.name] ?? null,
+			position: columnOrder.indexOf(col.name) >= 0 ? columnOrder.indexOf(col.name) : i,
+			label: customLabels[col.name] ?? null
+		}));
 	}
 
 	function isColumnVisible(columnName: string): boolean {
@@ -1279,6 +1385,7 @@
 	}
 
 	function handleResizeEnd() {
+		if (resizingColumn) persistColumnState();
 		resizingColumn = null;
 		window.removeEventListener('mousemove', handleResizeMove);
 		window.removeEventListener('mouseup', handleResizeEnd);
@@ -1333,6 +1440,7 @@
 			const [moved] = newColumnOrder.splice(oldIndex, 1);
 			newColumnOrder.splice(newIndex, 0, moved);
 			columnOrder = newColumnOrder;
+			persistColumnState();
 			notifyStateChange();
 		}
 
@@ -1433,6 +1541,8 @@
 		if (resizingColumn) {
 			handleResizeEnd();
 		}
+		// Don't lose a layout change made just before unmount (#52)
+		flushColumnState();
 		const oldStore = store;
 		store = null;
 		oldStore?.destroy();

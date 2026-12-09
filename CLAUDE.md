@@ -47,9 +47,9 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 ### Testing
 ```bash
 pnpm test:run                  # Run all tests across all packages
-pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (345 tests)
-pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (83 tests)
-pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (52 tests)
+pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (352 tests)
+pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (89 tests)
+pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (60 tests)
 pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB conformance (103 tests)
 ```
 
@@ -95,7 +95,7 @@ GridLite receives the `adapter` prop and passes it **descriptors** (plain object
 | Value suggestions | `SELECT DISTINCT` |
 | Numeric range hints | `SELECT MIN(), MAX()` |
 | Column type detection | Schema introspection (`information_schema`) |
-| Config persistence | PGLite tables with IndexedDB backing |
+| Config persistence | PGLite tables with IndexedDB backing; views keyed by `(grid_id, id)`, multi-statement saves in a transaction |
 | Column labels | User-editable, persisted in `_gridlite_column_state` |
 | Global search | `ILIKE` or full-text search |
 
@@ -228,9 +228,9 @@ features={{
 
 - Test framework: Vitest
 - **Core tests** (`packages/core/`): Query builder, pure functions — ~316 tests (`unit` project, Node)
-- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 29 tests (`component` project, jsdom; see `vitest.workspace.ts`)
-- **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~83 tests
-- **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~52 tests
+- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 36 tests (`component` project, jsdom; see `vitest.workspace.ts`)
+- **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~89 tests
+- **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~60 tests
 - **Conformance** (`packages/conformance/`): every descriptor through PGLite and TanStack DB; results must match unless listed in `KNOWN_DIFFERENCES` — 103 tests. Add a case here when changing either adapter's query semantics
 - PGLite can be instantiated in-memory for tests (no IndexedDB needed)
 - TanStack DB uses `localOnlyCollectionOptions` with `initialData` for pure in-memory tests
@@ -255,7 +255,7 @@ features={{
 4. Add test for the SQL output
 
 ### Adding a New View State
-1. Add column to config table schema in `packages/pglite/src/migrations.ts`
+1. Add a migration to `packages/pglite/src/migrations.ts` (each runs in a transaction with its version bump; don't use try/catch inside one, since a failed statement aborts the transaction)
 2. Add load/save logic in `packages/pglite/src/views.ts`
 3. Wire into GridLite.svelte state management
 4. Add migration for existing databases

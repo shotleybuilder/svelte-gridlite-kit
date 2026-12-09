@@ -131,19 +131,25 @@ await adapter.saveView('my-grid-id', {
 const views = await adapter.loadViews('my-grid-id');
 
 // Load a specific view
-const view = await adapter.loadView('my-view');
+const view = await adapter.loadView('my-grid-id', 'my-view');
 
 // Delete a view
-await adapter.deleteView('my-view');
+await adapter.deleteView('my-grid-id', 'my-view');
 
 // Default view
 await adapter.setDefaultView('my-grid-id', 'my-view');
 const def = await adapter.loadDefaultView('my-grid-id');
 ```
 
+View ids are scoped to their grid (since 0.11): two grids can both have a view called `default`, and deleting one grid's view never touches another grid.
+
 > **Advanced:** The PGLite adapter also exports standalone functions (`saveView(db, gridId, view)`, etc.) from `@shotleybuilder/gridlite-adapter-pglite` for direct PGLite access.
 
 ## Column State Persistence
+
+With `config.id` set, GridLite saves the column layout automatically (since 0.11): visibility, order, width and custom labels, whenever any of them changes (column picker, drag to reorder, resize, header rename, `applyConfig`). Saves are debounced (300 ms) and flushed on unmount, and the layout is restored on the next mount. Without `config.id`, nothing is saved.
+
+The adapter methods below are for reading or writing that state yourself:
 
 ```typescript
 // Save column widths, order, visibility, labels

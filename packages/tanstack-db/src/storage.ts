@@ -17,30 +17,40 @@ export interface StorageProvider {
     viewId?: string,
   ): Promise<void>;
   saveView(gridId: string, view: ViewPreset): Promise<void>;
-  loadView(viewId: string): Promise<ViewPreset | null>;
+  /** View ids are scoped to their grid (#57). */
+  loadView(gridId: string, viewId: string): Promise<ViewPreset | null>;
   loadViews(gridId: string): Promise<ViewPreset[]>;
-  deleteView(viewId: string): Promise<void>;
+  /** Deletes the grid's view, its column state and (if it was) the grid's default. */
+  deleteView(gridId: string, viewId: string): Promise<void>;
   loadDefaultView(gridId: string): Promise<ViewPreset | null>;
   setDefaultView(gridId: string, viewId: string): Promise<void>;
 }
 
+const byName = (a: ViewPreset, b: ViewPreset) => a.name.localeCompare(b.name);
+
 // ─── InMemoryStorage ──────────────────────────────────────────────────────────
 
-export class InMemoryStorage implements StorageProvider {
-  private columnState = new Map<string, ColumnStateEntry[]>();
-  private views = new Map<string, ViewPreset>();
-  private viewsByGrid = new Map<string, Set<string>>();
-  private defaults = new Map<string, string>();
+interface GridStore {
+  /** Column state; the key is the view id, or "" for the grid's own state. */
+  columnState: Map<string, ColumnStateEntry[]>;
+  views: Map<string, ViewPreset>;
+  defaultView: string | null;
+}
 
-  private colKey(gridId: string, viewId?: string): string {
-    return viewId ? `${gridId}::${viewId}` : gridId;
+export class InMemoryStorage implements StorageProvider {
+  private grids = new Map<string, GridStore>();
+
+  private grid(gridId: string): GridStore {
+    let g = this.grids.get(gridId);
+    if (!g) {
+      g = { columnState: new Map(), views: new Map(), defaultView: null };
+      this.grids.set(gridId, g);
+    }
+    return g;
   }
 
-  async loadColumnState(
-    gridId: string,
-    viewId?: string,
-  ): Promise<ColumnStateEntry[]> {
-    return this.columnState.get(this.colKey(gridId, viewId)) ?? [];
+  async loadColumnState(gridId: string, viewId?: string): Promise<ColumnStateEntry[]> {
+    return this.grids.get(gridId)?.columnState.get(viewId ?? "") ?? [];
   }
 
   async saveColumnState(
@@ -48,67 +58,47 @@ export class InMemoryStorage implements StorageProvider {
     columns: ColumnStateEntry[],
     viewId?: string,
   ): Promise<void> {
-    this.columnState.set(this.colKey(gridId, viewId), columns);
+    this.grid(gridId).columnState.set(viewId ?? "", columns);
   }
 
   async saveView(gridId: string, view: ViewPreset): Promise<void> {
-    this.views.set(view.id, view);
-    const set = this.viewsByGrid.get(gridId) ?? new Set();
-    set.add(view.id);
-    this.viewsByGrid.set(gridId, set);
+    this.grid(gridId).views.set(view.id, view);
   }
 
-  async loadView(viewId: string): Promise<ViewPreset | null> {
-    return this.views.get(viewId) ?? null;
+  async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
+    return this.grids.get(gridId)?.views.get(viewId) ?? null;
   }
 
   async loadViews(gridId: string): Promise<ViewPreset[]> {
-    const ids = this.viewsByGrid.get(gridId);
-    if (!ids) return [];
-    const views: ViewPreset[] = [];
-    for (const id of ids) {
-      const v = this.views.get(id);
-      if (v) views.push(v);
-    }
-    return views.sort((a, b) => a.name.localeCompare(b.name));
+    return [...(this.grids.get(gridId)?.views.values() ?? [])].sort(byName);
   }
 
-  async deleteView(viewId: string): Promise<void> {
-    const view = this.views.get(viewId);
-    this.views.delete(viewId);
-    // Remove from grid index
-    for (const [, set] of this.viewsByGrid) {
-      set.delete(viewId);
-    }
-    // Remove associated column state
-    if (view) {
-      // Delete view-scoped column state for all grids
-      for (const key of this.columnState.keys()) {
-        if (key.endsWith(`::${viewId}`)) {
-          this.columnState.delete(key);
-        }
-      }
-    }
-    this.columnState.delete(viewId);
-    // Remove default if this was the default
-    for (const [gridId, defaultId] of this.defaults) {
-      if (defaultId === viewId) this.defaults.delete(gridId);
-    }
+  async deleteView(gridId: string, viewId: string): Promise<void> {
+    const g = this.grids.get(gridId);
+    if (!g) return;
+    g.views.delete(viewId);
+    if (viewId !== "") g.columnState.delete(viewId);
+    if (g.defaultView === viewId) g.defaultView = null;
   }
 
   async loadDefaultView(gridId: string): Promise<ViewPreset | null> {
-    const viewId = this.defaults.get(gridId);
-    if (!viewId) return null;
-    return this.views.get(viewId) ?? null;
+    const g = this.grids.get(gridId);
+    return g?.defaultView ? (g.views.get(g.defaultView) ?? null) : null;
   }
 
   async setDefaultView(gridId: string, viewId: string): Promise<void> {
-    this.defaults.set(gridId, viewId);
+    this.grid(gridId).defaultView = viewId;
   }
 }
 
 // ─── LocalStorageProvider ─────────────────────────────────────────────────────
 
+/**
+ * Keys are `<prefix>:<kind>:<part>[:<part>]`, with each part URI-encoded so a
+ * `:` in a grid or view id can't make two keys collide (#57). Ids made of
+ * letters, digits, `-`, `_` and `.` encode to themselves, so column state
+ * saved by 0.10 is still found.
+ */
 export class LocalStorageProvider implements StorageProvider {
   private prefix: string;
 
@@ -116,8 +106,14 @@ export class LocalStorageProvider implements StorageProvider {
     this.prefix = prefix;
   }
 
-  private key(...parts: string[]): string {
-    return [this.prefix, ...parts].join(":");
+  private key(kind: string, ...parts: string[]): string {
+    return [this.prefix, kind, ...parts.map(encodeURIComponent)].join(":");
+  }
+
+  private colKey(gridId: string, viewId?: string): string {
+    return viewId === undefined
+      ? this.key("colstate", gridId)
+      : this.key("colstate", gridId, viewId);
   }
 
   private getJSON<T>(key: string): T | null {
@@ -133,14 +129,15 @@ export class LocalStorageProvider implements StorageProvider {
     localStorage.setItem(key, JSON.stringify(value));
   }
 
-  async loadColumnState(
-    gridId: string,
-    viewId?: string,
-  ): Promise<ColumnStateEntry[]> {
-    const k = viewId
-      ? this.key("colstate", gridId, viewId)
-      : this.key("colstate", gridId);
-    return this.getJSON<ColumnStateEntry[]>(k) ?? [];
+  /** The grid's view ids; a corrupt index reads as empty instead of throwing (#57). */
+  private viewIds(gridId: string): string[] {
+    const ids = this.getJSON<unknown>(this.key("viewindex", gridId));
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+  }
+
+  async loadColumnState(gridId: string, viewId?: string): Promise<ColumnStateEntry[]> {
+    const state = this.getJSON<unknown>(this.colKey(gridId, viewId));
+    return Array.isArray(state) ? (state as ColumnStateEntry[]) : [];
   }
 
   async saveColumnState(
@@ -148,71 +145,51 @@ export class LocalStorageProvider implements StorageProvider {
     columns: ColumnStateEntry[],
     viewId?: string,
   ): Promise<void> {
-    const k = viewId
-      ? this.key("colstate", gridId, viewId)
-      : this.key("colstate", gridId);
-    this.setJSON(k, columns);
+    this.setJSON(this.colKey(gridId, viewId), columns);
   }
 
   async saveView(gridId: string, view: ViewPreset): Promise<void> {
-    this.setJSON(this.key("view", view.id), view);
-    // Track view IDs per grid
-    const indexKey = this.key("viewindex", gridId);
-    const ids: string[] = this.getJSON(indexKey) ?? [];
-    if (!ids.includes(view.id)) {
-      ids.push(view.id);
-      this.setJSON(indexKey, ids);
-    }
+    this.setJSON(this.key("view", gridId, view.id), view);
+    const ids = this.viewIds(gridId);
+    if (!ids.includes(view.id)) this.setJSON(this.key("viewindex", gridId), [...ids, view.id]);
   }
 
-  async loadView(viewId: string): Promise<ViewPreset | null> {
-    return this.getJSON<ViewPreset>(this.key("view", viewId));
+  async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
+    const view = this.getJSON<ViewPreset>(this.key("view", gridId, viewId));
+    if (view) return view;
+    // 0.10 stored views by id alone (`<prefix>:view:<id>`); read those for
+    // views this grid's index lists, and move them under the grid.
+    if (!this.viewIds(gridId).includes(viewId)) return null;
+    const legacy = this.getJSON<ViewPreset>(`${this.prefix}:view:${viewId}`);
+    if (legacy) this.setJSON(this.key("view", gridId, viewId), legacy);
+    return legacy;
   }
 
   async loadViews(gridId: string): Promise<ViewPreset[]> {
-    const ids: string[] = this.getJSON(this.key("viewindex", gridId)) ?? [];
     const views: ViewPreset[] = [];
-    for (const id of ids) {
-      const v = this.getJSON<ViewPreset>(this.key("view", id));
+    for (const id of this.viewIds(gridId)) {
+      const v = await this.loadView(gridId, id);
       if (v) views.push(v);
     }
-    return views.sort((a, b) => a.name.localeCompare(b.name));
+    return views.sort(byName);
   }
 
-  async deleteView(viewId: string): Promise<void> {
-    localStorage.removeItem(this.key("view", viewId));
-    // Remove from all grid indexes
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(this.key("viewindex"))) {
-        const ids: string[] = this.getJSON(k) ?? [];
-        const filtered = ids.filter((id) => id !== viewId);
-        if (filtered.length !== ids.length) {
-          this.setJSON(k, filtered);
-        }
-      }
+  async deleteView(gridId: string, viewId: string): Promise<void> {
+    // Exact keys only: no prefix or suffix matching (#57)
+    localStorage.removeItem(this.key("view", gridId, viewId));
+    const ids = this.viewIds(gridId);
+    if (ids.includes(viewId)) {
+      this.setJSON(this.key("viewindex", gridId), ids.filter((id) => id !== viewId));
     }
-    // Remove associated column state keys
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(this.key("colstate")) && k.endsWith(viewId)) {
-        localStorage.removeItem(k);
-      }
-    }
-    // Remove default if this was the default
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k?.startsWith(this.key("default"))) {
-        const val = localStorage.getItem(k);
-        if (val === viewId) localStorage.removeItem(k);
-      }
+    localStorage.removeItem(this.colKey(gridId, viewId));
+    if (localStorage.getItem(this.key("default", gridId)) === viewId) {
+      localStorage.removeItem(this.key("default", gridId));
     }
   }
 
   async loadDefaultView(gridId: string): Promise<ViewPreset | null> {
     const viewId = localStorage.getItem(this.key("default", gridId));
-    if (!viewId) return null;
-    return this.getJSON<ViewPreset>(this.key("view", viewId));
+    return viewId ? this.loadView(gridId, viewId) : null;
   }
 
   async setDefaultView(gridId: string, viewId: string): Promise<void> {

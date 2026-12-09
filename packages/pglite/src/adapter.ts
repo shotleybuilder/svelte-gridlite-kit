@@ -299,16 +299,16 @@ export class PGLiteAdapter implements QueryAdapter {
     await saveViewToDb(this.db, gridId, view);
   }
 
-  async loadView(viewId: string): Promise<ViewPreset | null> {
-    return loadViewFromDb(this.db, viewId);
+  async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
+    return loadViewFromDb(this.db, gridId, viewId);
   }
 
   async loadViews(gridId: string): Promise<ViewPreset[]> {
     return loadViewsFromDb(this.db, gridId);
   }
 
-  async deleteView(viewId: string): Promise<void> {
-    await deleteViewFromDb(this.db, viewId);
+  async deleteView(gridId: string, viewId: string): Promise<void> {
+    await deleteViewFromDb(this.db, gridId, viewId);
   }
 
   async loadDefaultView(gridId: string): Promise<ViewPreset | null> {

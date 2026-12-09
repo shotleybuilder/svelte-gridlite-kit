@@ -61,7 +61,7 @@ export async function saveView(
     `INSERT INTO _gridlite_views
 			(id, grid_id, name, description, filters, filter_logic, sorting, grouping, aggregate_filters, column_visibility, column_order, is_default, updated_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, false, CURRENT_TIMESTAMP)
-		 ON CONFLICT (id) DO UPDATE SET
+		 ON CONFLICT (grid_id, id) DO UPDATE SET
 			name = $3,
 			description = $4,
 			filters = $5,
@@ -89,15 +89,16 @@ export async function saveView(
 }
 
 /**
- * Load a single view by ID.
+ * Load a single view of a grid by ID.
  */
 export async function loadView(
   db: PGlite,
+  gridId: string,
   viewId: string,
 ): Promise<ViewPreset | null> {
   const result = await db.query<ViewRow>(
-    `SELECT * FROM _gridlite_views WHERE id = $1`,
-    [viewId],
+    `SELECT * FROM _gridlite_views WHERE grid_id = $1 AND id = $2`,
+    [gridId, viewId],
   );
 
   if (result.rows.length === 0) return null;
@@ -143,27 +144,31 @@ export async function setDefaultView(
   gridId: string,
   viewId: string,
 ): Promise<void> {
-  // Clear existing default
+  // One statement: the old default is cleared and the new one set together
   await db.query(
-    `UPDATE _gridlite_views SET is_default = false WHERE grid_id = $1`,
-    [gridId],
-  );
-  // Set new default
-  await db.query(
-    `UPDATE _gridlite_views SET is_default = true WHERE id = $1 AND grid_id = $2`,
-    [viewId, gridId],
+    `UPDATE _gridlite_views SET is_default = (id = $2) WHERE grid_id = $1`,
+    [gridId, viewId],
   );
 }
 
 /**
- * Delete a view by ID.
+ * Delete a view of a grid, and that view's column state.
  */
-export async function deleteView(db: PGlite, viewId: string): Promise<void> {
-  // Also clean up associated column state
-  await db.query(`DELETE FROM _gridlite_column_state WHERE view_id = $1`, [
-    viewId,
-  ]);
-  await db.query(`DELETE FROM _gridlite_views WHERE id = $1`, [viewId]);
+export async function deleteView(
+  db: PGlite,
+  gridId: string,
+  viewId: string,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx.query(
+      `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
+      [gridId, viewId],
+    );
+    await tx.query(`DELETE FROM _gridlite_views WHERE grid_id = $1 AND id = $2`, [
+      gridId,
+      viewId,
+    ]);
+  });
 }
 
 // ─── Column State CRUD ──────────────────────────────────────────────────────
@@ -184,28 +189,32 @@ export async function saveColumnState(
   }[],
   viewId: string = "__default__",
 ): Promise<void> {
-  // Clear existing state for this grid+view
-  await db.query(
-    `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
-    [gridId, viewId],
-  );
-
-  // Insert new state
-  for (const col of columns) {
-    await db.query(
-      `INSERT INTO _gridlite_column_state (grid_id, view_id, column_name, visible, width, position, label)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        gridId,
-        viewId,
-        col.name,
-        col.visible ?? true,
-        col.width ?? null,
-        col.position ?? null,
-        col.label ?? null,
-      ],
+  // Replace the grid+view's state in one transaction, so concurrent saves
+  // can't interleave their DELETE and INSERTs (#57); the last save wins.
+  await db.transaction(async (tx) => {
+    await tx.query(
+      `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
+      [gridId, viewId],
     );
-  }
+    for (const col of columns) {
+      await tx.query(
+        `INSERT INTO _gridlite_column_state (grid_id, view_id, column_name, visible, width, position, label)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7)
+				 ON CONFLICT (grid_id, view_id, column_name) DO UPDATE SET
+					visible = EXCLUDED.visible, width = EXCLUDED.width,
+					position = EXCLUDED.position, label = EXCLUDED.label`,
+        [
+          gridId,
+          viewId,
+          col.name,
+          col.visible ?? true,
+          col.width ?? null,
+          col.position ?? null,
+          col.label ?? null,
+        ],
+      );
+    }
+  });
 }
 
 /**

@@ -1,6 +1,6 @@
 ---
 name: gridlite-recipes
-description: "GridLite common integration patterns: custom cell formatters, rich cell rendering via snippets, toolbar snippets, row detail modal, raw query mode, programmatic refresh. Use for copy-paste examples."
+description: "GridLite common integration patterns: custom cell formatters, rich cell rendering via snippets, toolbar snippets, row detail modal, raw query mode, tables outside public. Use for copy-paste examples."
 user-invocable: true
 ---
 

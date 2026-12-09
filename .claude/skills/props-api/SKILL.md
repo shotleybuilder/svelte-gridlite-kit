@@ -10,12 +10,12 @@ user-invocable: true
 
 | Prop | Type | Default | Description |
 |---|---|---|---|
-| `adapter` | `QueryAdapter` | required | Database adapter (PGLite or TanStack DB) |
+| `adapter` | `QueryAdapter` | required | Database adapter (PGLite or TanStack DB). Swapping it after mount re-initialises the grid against the new adapter (since 0.11); filters, sorting and grouping are kept, and the column layout is reloaded. |
 | `config` | `GridConfig` | — | Grid configuration object |
 | `features` | `GridFeatures` | `{}` | Feature toggle flags |
 | `classNames` | `Partial<ClassNameMap>` | `{}` | Custom CSS class overrides |
-| `rowHeight` | `RowHeight` | `'medium'` | Row height variant |
-| `columnSpacing` | `ColumnSpacing` | `'normal'` | Column spacing variant |
+| `rowHeight` | `RowHeight` | `'medium'` | Row height variant. Bindable (`bind:rowHeight`): the view menu changes it. |
+| `columnSpacing` | `ColumnSpacing` | `'normal'` | Column spacing variant. Bindable (`bind:columnSpacing`). |
 | `toolbarLayout` | `ToolbarLayout` | `'airtable'` | Toolbar arrangement preset |
 | `onRowClick` | `(row) => void` | — | Row click callback |
 | `onStateChange` | `(state) => void` | — | State change callback |

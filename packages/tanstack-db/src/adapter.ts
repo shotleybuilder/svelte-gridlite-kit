@@ -210,16 +210,16 @@ export class TanStackDBAdapter implements QueryAdapter {
     await this.storage.saveView(gridId, view);
   }
 
-  async loadView(viewId: string): Promise<ViewPreset | null> {
-    return this.storage.loadView(viewId);
+  async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
+    return this.storage.loadView(gridId, viewId);
   }
 
   async loadViews(gridId: string): Promise<ViewPreset[]> {
     return this.storage.loadViews(gridId);
   }
 
-  async deleteView(viewId: string): Promise<void> {
-    await this.storage.deleteView(viewId);
+  async deleteView(gridId: string, viewId: string): Promise<void> {
+    await this.storage.deleteView(gridId, viewId);
   }
 
   async loadDefaultView(gridId: string): Promise<ViewPreset | null> {

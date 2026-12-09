@@ -29,7 +29,8 @@
 	let initError: string | null = $state(null);
 
 	// --- Component Reference ---
-	// `bind:this` gives access to GridLite methods like refresh(), setFilters(), etc.
+	// `bind:this` gives access to GridLite methods like setFilters(), setSorting() and applyConfig().
+	// Live queries update the grid when the data changes; there is no refresh() to call.
 	let gridRef: GridLite;
 
 	// --- Feature Toggles ---

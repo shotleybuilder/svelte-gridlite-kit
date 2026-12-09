@@ -1,5 +1,64 @@
 # Changelog
 
+## core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 — 2026-12-09
+
+Release R5: the adapter contract, persistence and filter semantics. This is the one breaking-change window in the roadmap: everything that changes the `QueryAdapter` contract, the stored schema or result sets ships together, so you migrate once. The three packages must be upgraded together (the adapters' core peer is now `^0.11.0`). Read **Migration** below.
+
+### Changed: filter results
+
+- **Negative operators include NULL rows** (#62). "Does not equal", "does not contain" and "does not have key" now match rows where the cell is NULL, which is what grid users expect. Core compiles them to `IS DISTINCT FROM` and `(col IS NULL OR …)`. The TanStack DB adapter does the same, and the conformance suite checks the two agree.
+
+### Added
+
+- **"is any of" (`in`) in the FilterBar** (#62) for text, number and select columns. Type a comma-separated list; an empty list counts as unfilled and is skipped.
+- **"does not equal" for boolean columns** (#62).
+- **Column layout is saved automatically** (#52). With `config.id` set, visibility, order, width and labels are saved whenever any of them changes: the column picker, drag to reorder, resize, a header rename, or `applyConfig`. Saves are debounced (300 ms) and flushed on unmount. Before, the layout was restored on load but saved only when a header was renamed.
+- **The `adapter` prop can change after mount** (#52). GridLite drops the old queries, saves any pending layout to the old adapter, and initialises against the new one. Filters, sorting and grouping are kept.
+- **Toggling `features.pagination` after mount** rebuilds the query (#52).
+- **`rowHeight` and `columnSpacing` are bindable** (#52), so the view menu's changes can flow back to the parent.
+- **pglite: raw `query` mode is introspected** (#48). `init()` runs the query with `LIMIT 0` to learn its columns, so global search, the column allowlist, value suggestions, numeric ranges and column types all work in query mode. Before, search silently did nothing and any identifier-shaped column name was accepted.
+- **pglite: `schema` option** (#58), for tables outside `public`: `createPGLiteAdapter({ db, table: 'orders', schema: 'sales' })`. `table: 'sales.orders'` also works.
+- **Contract types** exported from core: `LiveHandle`, `GroupLiveQueryHandle` and `LiveQueryField`.
+
+### Fixed
+
+- **pglite: `init()` rejects when no columns are found** (#58), with a message naming the table and schema, instead of showing an empty grid that fails later with a confusing error. The same applies to tanstack-db (no `columns` or `schema`).
+- **pglite: concurrent `saveColumnState` calls failed** with a unique-constraint error (#57). Column state saves, `deleteView` and migrations now run in transactions, and `setDefaultView` is a single statement.
+- **pglite: views collided across grids** (#57). Saving view `default` from one grid overwrote another grid's `default`. Migration 4 keys views by `(grid_id, id)`.
+- **tanstack-db storage deleted the wrong entries** (#57). `LocalStorageProvider.deleteView('1')` also removed view `11`'s column state and grid `orders-1`'s, and `InMemoryStorage.deleteView` wiped the base state of a grid with the same id. Deletes now touch exact keys only, and every view is scoped to its grid.
+- **tanstack-db: `LocalStorageProvider` keys collided** (#57): grid `a:b` and grid `a` with view `b` shared a key. Key parts are now URI-encoded. Ids made of letters, digits, `-`, `_` and `.` encode to themselves, so existing column state is still found, and views saved by 0.10 are read and moved under their grid on first load.
+- **tanstack-db: a corrupt view index threw** (`ids.includes is not a function`) (#57); it now reads as empty.
+- **pglite: distinct values for a jsonb column holding arrays or scalars** returned `[]` (#58). Only object rows are read for keys now.
+- **`pnpm check` and `pnpm test:run` failed on a fresh clone** until core was packaged (#58). Both now prepare core first.
+
+### Removed
+
+- **The hyphenated snippet props** `toolbar-start`, `toolbar-end` and `row-detail` (#63), deprecated since 0.10.2.
+- **`QueryOptions.grouping`** in core's `buildQuery` (#62). It produced invalid SQL, and `buildCountQuery` ignored it. Grouped queries use `buildGroupSummaryQuery`, `buildGroupCountQuery` and `buildGroupDetailQuery`.
+- **pglite: `PGLiteAdapter.setColumnsFromResult`** (#48). It wasn't part of the contract and nothing called it; `init()` does this now.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.10.3 → 0.11.0
+- `@shotleybuilder/gridlite-adapter-pglite` 0.8.1 → 0.9.0: peers `@electric-sql/pglite >=0.5.0 <0.7.0` (was `>=0.2.0`; tested on 0.5 and 0.6.3) and core `^0.11.0`
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.10.0 → 0.11.0: peer core `^0.11.0`
+
+### Migration
+
+- **Upgrade all three packages together.**
+- **Snippet props:** replace `toolbar-start={…}`, `toolbar-end={…}` and `row-detail={…}` with `toolbarStart`, `toolbarEnd` and `rowDetail`, or declare them inline: `{#snippet toolbarEnd()}…{/snippet}`.
+- **Filter results change:** "does not equal", "does not contain" and "does not have key" now include rows with an empty (NULL) cell. To exclude them, add an "is not empty" condition with AND.
+- **View methods take the grid id:** `loadView(viewId)` → `loadView(gridId, viewId)` and `deleteView(viewId)` → `deleteView(gridId, viewId)`, on adapters, on pglite's standalone `loadView(db, gridId, viewId)` / `deleteView(db, gridId, viewId)`, and on custom tanstack-db `StorageProvider`s. TypeScript flags every call site.
+- **pglite migration 4** runs automatically on `init()`. It changes `_gridlite_views`' primary key to `(grid_id, id)` and keeps existing views. If two grids already saved the same view id, the second save overwrote the first before this release, so there is nothing to merge.
+- **Custom adapters** (implementing `QueryAdapter` yourself):
+  - `LiveQueryState.fields` is `{ name, dataType }[]`, using GridLite's `ColumnDataType`, instead of `{ name, dataTypeID }` with a Postgres OID.
+  - `createLiveGroupSummary` and `createLiveGroupDetail` return `LiveHandle` (no `update`).
+  - `init()` should reject when it finds no columns, and `getAllowedColumns()` returns the full list after it.
+  - When `searchColumns` is omitted, search every allowed column, compared as text.
+  - `loadView` and `deleteView` take `gridId` first.
+- **pglite `table` with a dot** (`'sales.orders'`) is now read as schema-qualified, and can't be combined with the `schema` option.
+- **`buildQuery({ grouping })`** callers: use the group builders.
+
 ## tanstack-db 0.10.0 — 2026-12-09
 
 Release R4: TanStack DB adapter parity with PGLite. The adapter now returns the same results as the PGLite adapter for the same grid state, which a new cross-adapter conformance suite (100 cases) enforces. This is a minor release: the `@tanstack/db` peer range tightens, and many query results change, because they were wrong before. Core and pglite are unchanged.

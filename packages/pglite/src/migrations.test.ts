@@ -147,3 +147,30 @@ describe('getLatestVersion', () => {
 		expect(getLatestVersion()).toBeGreaterThan(0);
 	});
 });
+
+describe('migration 4 (#57)', () => {
+	it('upgrades a version-3 database, keeping its views', async () => {
+		const db = await PGlite.create();
+		// Build a v3 database: run the migrations, then roll the views key back
+		await runMigrations(db);
+		await db.exec(`
+			ALTER TABLE _gridlite_views DROP CONSTRAINT _gridlite_views_pkey;
+			ALTER TABLE _gridlite_views ADD PRIMARY KEY (id);
+			UPDATE _gridlite_meta SET value = '3' WHERE key = 'migration_version';
+			INSERT INTO _gridlite_views (id, grid_id, name) VALUES ('v', 'g', 'kept');
+		`);
+		expect(await runMigrations(db)).toBe(4);
+		const pk = await db.query<{ def: string }>(
+			`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint WHERE conname = '_gridlite_views_pkey'`
+		);
+		expect(pk.rows[0].def).toBe('PRIMARY KEY (grid_id, id)');
+		const rows = await db.query(`SELECT name FROM _gridlite_views`);
+		expect(rows.rows).toEqual([{ name: 'kept' }]);
+	});
+
+	it('concurrent runMigrations calls apply each migration once', async () => {
+		const db = await PGlite.create();
+		const versions = await Promise.all([runMigrations(db), runMigrations(db), runMigrations(db)]);
+		expect(versions).toEqual([4, 4, 4]);
+	});
+});

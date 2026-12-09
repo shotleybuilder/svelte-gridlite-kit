@@ -39,7 +39,7 @@ describe("view CRUD", () => {
     };
 
     await saveView(db, "grid-1", view);
-    const loaded = await loadView(db, "view-1");
+    const loaded = await loadView(db, "grid-1", "view-1");
 
     expect(loaded).not.toBeNull();
     expect(loaded!.id).toBe("view-1");
@@ -70,7 +70,7 @@ describe("view CRUD", () => {
       description: "Now with description",
     });
 
-    const loaded = await loadView(db, "view-1");
+    const loaded = await loadView(db, "grid-1", "view-1");
     expect(loaded!.name).toBe("Updated");
     expect(loaded!.description).toBe("Now with description");
 
@@ -91,7 +91,7 @@ describe("view CRUD", () => {
   });
 
   it("returns null for non-existent view", async () => {
-    const loaded = await loadView(db, "nonexistent");
+    const loaded = await loadView(db, "grid-1", "nonexistent");
     expect(loaded).toBeNull();
   });
 
@@ -102,9 +102,9 @@ describe("view CRUD", () => {
 
   it("deletes a view", async () => {
     await saveView(db, "grid-1", { id: "view-1", name: "Delete Me" });
-    await deleteView(db, "view-1");
+    await deleteView(db, "grid-1", "view-1");
 
-    const loaded = await loadView(db, "view-1");
+    const loaded = await loadView(db, "grid-1", "view-1");
     expect(loaded).toBeNull();
   });
 
@@ -117,7 +117,7 @@ describe("view CRUD", () => {
       "view-1",
     );
 
-    await deleteView(db, "view-1");
+    await deleteView(db, "grid-1", "view-1");
 
     const colState = await loadColumnState(db, "grid-1", "view-1");
     expect(colState).toEqual([]);
@@ -259,5 +259,60 @@ describe("column state CRUD", () => {
   it("returns empty array for no saved state", async () => {
     const state = await loadColumnState(db, "nonexistent");
     expect(state).toEqual([]);
+  });
+});
+
+// ─── #57: transactions and grid-scoped views ────────────────────────────────
+
+describe("#57 persistence safety", () => {
+  let db: PGlite;
+  beforeEach(async () => {
+    db = await PGlite.create();
+    await runMigrations(db);
+  });
+
+  it("concurrent saveColumnState calls don't fail; the last one wins", async () => {
+    const cols = (w: number) => [
+      { name: "a", width: w, position: 0 },
+      { name: "b", width: w, position: 1 },
+    ];
+    await Promise.all([1, 2, 3, 4, 5].map((w) => saveColumnState(db, "g", cols(w))));
+    const state = await loadColumnState(db, "g");
+    expect(state).toHaveLength(2);
+    expect(new Set(state.map((c) => c.width)).size).toBe(1);
+  });
+
+  it("grids can use the same view id without overwriting each other", async () => {
+    await saveView(db, "gridA", { id: "default", name: "A's view" });
+    await saveView(db, "gridB", { id: "default", name: "B's view" });
+    expect((await loadView(db, "gridA", "default"))?.name).toBe("A's view");
+    expect((await loadView(db, "gridB", "default"))?.name).toBe("B's view");
+  });
+
+  it("deleteView only touches its own grid", async () => {
+    await saveView(db, "gridA", { id: "v", name: "A" });
+    await saveView(db, "gridB", { id: "v", name: "B" });
+    await saveColumnState(db, "gridA", [{ name: "x" }], "v");
+    await saveColumnState(db, "gridB", [{ name: "y" }], "v");
+    await deleteView(db, "gridA", "v");
+    expect(await loadView(db, "gridA", "v")).toBeNull();
+    expect((await loadView(db, "gridB", "v"))?.name).toBe("B");
+    expect(await loadColumnState(db, "gridA", "v")).toEqual([]);
+    expect((await loadColumnState(db, "gridB", "v")).map((c) => c.name)).toEqual(["y"]);
+  });
+
+  it("setDefaultView leaves exactly one default per grid", async () => {
+    await saveView(db, "g", { id: "v1", name: "1" });
+    await saveView(db, "g", { id: "v2", name: "2" });
+    await saveView(db, "other", { id: "v1", name: "o" });
+    await setDefaultView(db, "other", "v1");
+    await setDefaultView(db, "g", "v1");
+    await setDefaultView(db, "g", "v2");
+    expect((await loadDefaultView(db, "g"))?.id).toBe("v2");
+    const defaults = await db.query(`SELECT grid_id, id FROM _gridlite_views WHERE is_default ORDER BY grid_id`);
+    expect(defaults.rows).toEqual([
+      { grid_id: "g", id: "v2" },
+      { grid_id: "other", id: "v1" },
+    ]);
   });
 });
