@@ -6,6 +6,7 @@ import {
   createLiveQueryStoreFromQuery,
   type PGliteWithLive,
 } from "./live.js";
+import { buildQuery } from "@shotleybuilder/svelte-gridlite-kit/builder";
 
 describe("createLiveQueryStore", () => {
   let db: PGliteWithLive;
@@ -277,6 +278,31 @@ describe("createLiveQueryStore lifecycle", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(emissions).toBe(0);
     await db.exec(`DELETE FROM nums WHERE id = 5`);
+  });
+
+  it("escaped LIKE patterns behave the same through a live query (#47)", async () => {
+    // Live queries rewrite the SQL (which is why patterns use '%%'); make sure
+    // the ESCAPE '\' clause and escaped params survive that path.
+    await db.exec(`CREATE TABLE notes (id INT PRIMARY KEY, body TEXT)`);
+    await db.exec(
+      `INSERT INTO notes VALUES (1, '100% done'), (2, '1000 items'), (3, 'a_b'), (4, 'axb'), (5, 'C:\\dir')`,
+    );
+    const run = async (operator: "contains" | "ends_with", value: string) => {
+      const q = buildQuery({
+        table: "notes",
+        filters: [{ id: "f", field: "body", operator, value }],
+        sorting: [{ column: "id", direction: "asc" }],
+      });
+      const store = createLiveQueryStore<{ id: number }>(db, q.sql, q.params);
+      const state = await waitForLoaded(store);
+      await store.destroy();
+      expect(state.error).toBeNull();
+      return state.rows.map((r) => r.id);
+    };
+
+    expect(await run("contains", "100%")).toEqual([1]);
+    expect(await run("contains", "a_b")).toEqual([3]);
+    expect(await run("ends_with", "C:\\dir")).toEqual([5]);
   });
 
   it("destroy() then db.close() does not hang", async () => {

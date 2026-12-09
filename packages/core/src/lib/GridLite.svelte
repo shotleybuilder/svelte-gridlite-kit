@@ -542,17 +542,23 @@
 
 				const handle = adapter.createLiveGroupSummary({
 					grouping: [subGroupConfig],
+					// The user's filters keep their own AND/OR logic inside a nested group;
+					// parent constraints are ANDed alongside it, so OR filters can't leak
+					// rows from other groups (#46).
 					filters: [
-						...filters,
-						// Add parent group constraints as equals filters
-						...parentValues.map((pv) => ({
-							id: `_group_${pv.column}`,
-							field: pv.column,
-							operator: pv.value === null ? 'is_empty' as const : 'equals' as const,
-							value: pv.value
-						}))
+						...(filters.length > 0
+							? [{ id: '_user_filters', logic: filterLogic, children: filters }]
+							: []),
+						// `in [value]` rather than `equals value`: an `equals ''` leaf is skipped
+						// as an unfilled UI row, which dropped the constraint for '' groups.
+						// NULL parents still use is_empty (also matches ''); precise in R5.
+						...parentValues.map((pv) =>
+							pv.value == null
+								? { id: `_group_${pv.column}`, field: pv.column, operator: 'is_empty' as const, value: null }
+								: { id: `_group_${pv.column}`, field: pv.column, operator: 'in' as const, value: [pv.value] }
+						)
 					],
-					filterLogic,
+					filterLogic: 'and',
 					globalSearch: globalFilter || undefined,
 					sorting: groupSorting
 				});

@@ -1,10 +1,42 @@
 # Changelog
 
-## Unreleased
+## core 0.10.1, pglite 0.8.1 — 2026-12-09
+
+Release R1: security and correctness fixes from the 2026-12-09 code review. No API changes; tanstack-db is unchanged and works with core 0.10.1.
+
+### Security
+
+- **LIMIT/OFFSET are validated before reaching SQL** (#45). `buildPaginationClause` interpolated `page`/`pageSize` unchecked, so a string such as `"1; DROP TABLE t; --"` passed through `setPageSize()`, `applyConfig()` or `config.pagination` ended up in the query. Only safe integers are now accepted; anything else (strings, `NaN`, fractions, `Infinity`, out-of-range offsets) throws.
 
 ### Fixed
 
+- **OR filters combined with global search or group constraints** (#46). `a OR b` was joined with a bare `AND`, so `a OR b AND search` returned every `a` row regardless of the search, and expanding a group with OR filters showed rows from other groups. Multi-part OR filters are now parenthesised in all five query builders (one shared helper replaces five copies).
+- **Sub-groups under an empty-string parent were unfiltered** (#46). GridLite sent parent-group constraints as `equals` filters, and `equals ''` is skipped as an unfilled row, so a `''` parent's sub-group summary covered the whole table. GridLite now nests the user's filters in their own group and sends parent values as `in [value]`. Both adapters already support this shape.
+- **`buildGroupDetailQuery` with an `undefined` group value** now emits `IS NULL` instead of a `= $n` that never matched.
 - **pglite: live query store could hang `db.close()` and leak subscriptions** (#36). PGLite 0.5 delivers results before `live.query()` resolves. A store destroyed straight after loading therefore released its subscription late, racing `db.close()`, which never settled. Concurrent `update()` calls could also leave orphaned live queries that re-emitted stale rows. `createLiveQueryStore` now serialises setup, ignores superseded results, waits for in-flight setup in `destroy()`, and emits initial results once rather than twice. The 8 previously skipped live-query tests run again.
+
+### Changed (bug fixes that change results)
+
+- **LIKE metacharacters in filter values and global search match literally** (#47). `contains "100%"` no longer matches "1000", `a_b` no longer matches "axb", and a search for `_` no longer matches every row. Applies to `contains`, `not_contains`, `starts_with`, `ends_with` and global search, on PGLite. (The TanStack DB adapter still treats them as wildcards; parity is tracked in #54 for R4.)
+- **Grouped queries always end with a group-column tiebreak** (#47). `ORDER BY COUNT(*) DESC` is now `ORDER BY COUNT(*) DESC, "dept" ASC`, so groups with equal counts no longer repeat or disappear across pages. When every requested sort is ignored (a non-group column), the groups fall back to group-column order rather than no ORDER BY.
+- **Grouped views can sort by a declared aggregation** (#47), e.g. `{ column: "avg_salary" }` for `{ function: "avg", column: "salary" }`. Previously this sort was silently dropped.
+- **Aggregate filters (HAVING) skip incomplete values** (#47). `NaN`, `undefined`, `""` or a non-numeric string (a cleared input) used to produce `COUNT(*) > NULL`, which returned no groups; such filters are now ignored, as incomplete WHERE filters already were. Numeric strings are converted to numbers.
+
+### Hardened
+
+- **Column names from the schema no longer need to be simple identifiers** (#47). Columns such as `"First Name"`, `café` or `order-id` are accepted when they are in the introspected allowlist (embedded `"` is escaped). Previously any filter, sort or global search touching such a column threw. Names outside the allowlist are still held to the strict pattern.
+- **Schema-qualified tables**: `table: "public.employees"` now resolves to `"public"."employees"` in the query builder. (PGLite introspection of non-`public` schemas is tracked in #58.)
+- **Raw `query` sources** (#47): a trailing `;` is stripped, and a trailing `-- comment` can no longer swallow the closing parenthesis. A source containing `$n` placeholders now throws: there is no way to bind them, and they collided with the filter parameters.
+- **Aggregations** (#47): identical aggregations are de-duplicated, conflicting aliases (including `_count`, which is reserved) throw a clear error, and `count` over `*` now works in grouped `SELECT` as it already did in HAVING (default alias `count_all`).
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.10.0 → 0.10.1
+- `@shotleybuilder/gridlite-adapter-pglite` 0.8.0 → 0.8.1
+
+### Migration
+
+None required. If you relied on `%` or `_` acting as wildcards in filter values, that was unintended and no longer works.
 
 ## Adapters: pglite 0.8.0, tanstack-db 0.9.0 — 2026-09-27
 

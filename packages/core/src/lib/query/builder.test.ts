@@ -102,25 +102,25 @@ describe("buildWhereClause — string operators", () => {
 
   it("contains (ILIKE)", () => {
     const result = buildWhereClause([fc("name", "contains", "ali")]);
-    expect(result.sql).toBe(`WHERE "name" ILIKE '%%' || $1 || '%%'`);
+    expect(result.sql).toBe(`WHERE "name" ILIKE '%%' || $1 || '%%' ESCAPE '\\'`);
     expect(result.params).toEqual(["ali"]);
   });
 
   it("not_contains", () => {
     const result = buildWhereClause([fc("name", "not_contains", "test")]);
-    expect(result.sql).toBe(`WHERE "name" NOT ILIKE '%%' || $1 || '%%'`);
+    expect(result.sql).toBe(`WHERE "name" NOT ILIKE '%%' || $1 || '%%' ESCAPE '\\'`);
     expect(result.params).toEqual(["test"]);
   });
 
   it("starts_with", () => {
     const result = buildWhereClause([fc("name", "starts_with", "A")]);
-    expect(result.sql).toBe(`WHERE "name" ILIKE $1 || '%%'`);
+    expect(result.sql).toBe(`WHERE "name" ILIKE $1 || '%%' ESCAPE '\\'`);
     expect(result.params).toEqual(["A"]);
   });
 
   it("ends_with", () => {
     const result = buildWhereClause([fc("name", "ends_with", "son")]);
-    expect(result.sql).toBe(`WHERE "name" ILIKE '%%' || $1`);
+    expect(result.sql).toBe(`WHERE "name" ILIKE '%%' || $1 ESCAPE '\\'`);
     expect(result.params).toEqual(["son"]);
   });
 
@@ -332,7 +332,7 @@ describe("buildWhereClause — compound and edge cases", () => {
     ]);
     // is_not_empty uses no params, so next starts at $1
     expect(result.sql).toBe(
-      `WHERE ("email" IS NOT NULL AND "email"::text != '') AND "name" ILIKE '%%' || $1 || '%%' AND "age" > $2`,
+      `WHERE ("email" IS NOT NULL AND "email"::text != '') AND "name" ILIKE '%%' || $1 || '%%' ESCAPE '\\' AND "age" > $2`,
     );
     expect(result.params).toEqual(["test", 18]);
   });
@@ -618,7 +618,7 @@ describe("buildGlobalSearchClause", () => {
 
   it("searches single column", () => {
     const result = buildGlobalSearchClause("alice", ["name"]);
-    expect(result.sql).toBe("(\"name\"::text ILIKE '%%' || $1 || '%%')");
+    expect(result.sql).toBe("(\"name\"::text ILIKE '%%' || $1 || '%%' ESCAPE '\\')");
     expect(result.params).toEqual(["alice"]);
   });
 
@@ -878,8 +878,10 @@ describe("buildGroupSummaryQuery", () => {
       grouping: [{ column: "department" }],
       sorting: [{ column: "name", direction: "asc" }],
     });
-    // "name" is not a group column and not _count — should be filtered out
-    expect(result.sql).not.toContain("ORDER BY");
+    // "name" is not a group column and not _count — filtered out, falling
+    // back to group-column order so pagination stays deterministic
+    expect(result.sql).toContain('ORDER BY "department" ASC');
+    expect(result.sql).not.toContain('"name" ASC');
   });
 });
 
@@ -1081,7 +1083,7 @@ describe("buildGroupOrderByClause", () => {
       [{ column: "_count", direction: "desc" }],
       ["department"],
     );
-    expect(result).toBe("ORDER BY COUNT(*) DESC");
+    expect(result).toBe('ORDER BY COUNT(*) DESC, "department" ASC');
   });
 
   it("sort by _count ASC", () => {
@@ -1089,7 +1091,7 @@ describe("buildGroupOrderByClause", () => {
       [{ column: "_count", direction: "asc" }],
       ["department"],
     );
-    expect(result).toBe("ORDER BY COUNT(*) ASC");
+    expect(result).toBe('ORDER BY COUNT(*) ASC, "department" ASC');
   });
 
   it("sort by group column + _count", () => {
@@ -1103,12 +1105,12 @@ describe("buildGroupOrderByClause", () => {
     expect(result).toBe('ORDER BY "department" ASC, COUNT(*) DESC');
   });
 
-  it("filters out non-group non-virtual columns", () => {
+  it("filters out non-group non-virtual columns, falling back to group order", () => {
     const result = buildGroupOrderByClause(
       [{ column: "name", direction: "asc" }],
       ["department"],
     );
-    expect(result).toBe("");
+    expect(result).toBe('ORDER BY "department" ASC');
   });
 
   it("mixed valid and invalid columns", () => {
@@ -1119,7 +1121,7 @@ describe("buildGroupOrderByClause", () => {
       ],
       ["department"],
     );
-    expect(result).toBe("ORDER BY COUNT(*) DESC");
+    expect(result).toBe('ORDER BY COUNT(*) DESC, "department" ASC');
   });
 });
 
@@ -1494,7 +1496,7 @@ describe("buildWhereClauseFromNodes", () => {
       "and",
     );
     expect(result.sql).toBe(
-      `WHERE "active" = $1 AND (("email" IS NULL OR "email"::text = '') OR "name" ILIKE '%%' || $2 || '%%')`,
+      `WHERE "active" = $1 AND (("email" IS NULL OR "email"::text = '') OR "name" ILIKE '%%' || $2 || '%%' ESCAPE '\\')`,
     );
     expect(result.params).toEqual([true, "test"]);
   });

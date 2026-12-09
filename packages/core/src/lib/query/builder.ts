@@ -19,6 +19,7 @@ import type {
   GroupConfig,
   ParameterizedQuery,
   AggregateFunction,
+  AggregationConfig,
 } from "../types.js";
 import { isFilterGroup, isValidInterval } from "../types.js";
 
@@ -31,12 +32,37 @@ import { isFilterGroup, isValidInterval } from "../types.js";
  */
 export function resolveFrom(table?: string, source?: string): string {
   if (source) {
-    return `(${source}) AS _gridlite_sub`;
+    return `(${normaliseSource(source)}) AS _gridlite_sub`;
   }
   if (table) {
-    return quoteIdentifier(table);
+    // Optional schema qualification: "schema.table" -> "schema"."table"
+    const parts = table.split(".");
+    if (parts.length > 2) {
+      throw new Error(`Invalid table name: ${JSON.stringify(table)}`);
+    }
+    return parts.map((part) => quoteIdentifier(part)).join(".");
   }
   throw new Error("Either `table` or `source` must be provided");
+}
+
+/**
+ * Prepare a raw SQL source for use as a subquery.
+ * - Strips trailing semicolons/whitespace (`SELECT ...;` would be a syntax error).
+ * - Ends with a newline when the source has a `--` comment, so a trailing
+ *   comment can't swallow the closing parenthesis and alias.
+ * - Rejects `$n` placeholders: there is no way to bind source parameters, and
+ *   they would silently collide with the filter parameters numbered from $1.
+ */
+function normaliseSource(source: string): string {
+  const trimmed = source.replace(/[\s;]+$/, "");
+  // Ignore $n inside single-quoted string literals ('Price: $5').
+  const withoutLiterals = trimmed.replace(/'(?:[^']|'')*'/g, "''");
+  if (/\$\d/.test(withoutLiterals)) {
+    throw new Error(
+      "Raw query source must not contain $n parameter placeholders; inline the values or use filters",
+    );
+  }
+  return trimmed.includes("--") ? `${trimmed}\n` : trimmed;
 }
 
 // ─── Column Name Validation ─────────────────────────────────────────────────
@@ -57,14 +83,22 @@ export function quoteIdentifier(
   name: string,
   allowedColumns?: string[],
 ): string {
+  const hasAllowlist = !!allowedColumns && allowedColumns.length > 0;
+
+  // Names from the allowlist come from schema introspection, so legal Postgres
+  // identifiers like "First Name" or "café" are accepted. Quoting doubles any
+  // embedded double quote, which keeps them injection-safe.
+  if (hasAllowlist && allowedColumns!.includes(name)) {
+    if (name.length === 0 || name.includes("\0")) {
+      throw new Error(`Invalid column name: ${JSON.stringify(name)}`);
+    }
+    return `"${name.replace(/"/g, '""')}"`;
+  }
+
   if (!VALID_IDENTIFIER.test(name)) {
     throw new Error(`Invalid column name: ${JSON.stringify(name)}`);
   }
-  if (
-    allowedColumns &&
-    allowedColumns.length > 0 &&
-    !allowedColumns.includes(name)
-  ) {
+  if (hasAllowlist) {
     throw new Error(`Column not found: ${JSON.stringify(name)}`);
   }
   return `"${name}"`;
@@ -157,6 +191,20 @@ function buildComparisonSQL(
   }
 }
 
+// ─── LIKE Escaping ──────────────────────────────────────────────────────────
+
+/** ESCAPE clause paired with escapeLike(): backslash is the escape character. */
+const LIKE_ESCAPE = "ESCAPE '\\'";
+
+/**
+ * Escape LIKE metacharacters so a user's value matches literally:
+ * `100%` matches "100%", not "1000"; `a_b` doesn't match "axb".
+ * Must be used together with LIKE_ESCAPE.
+ */
+function escapeLike(value: unknown): string {
+  return String(value).replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 /**
  * Build SQL for a single filter condition.
  *
@@ -197,26 +245,26 @@ function buildConditionSQL(
 
     case "contains":
       return {
-        sql: `${quotedCol} ILIKE '%%' || ${p()} || '%%'`,
-        params: [condition.value],
+        sql: `${quotedCol} ILIKE '%%' || ${p()} || '%%' ${LIKE_ESCAPE}`,
+        params: [escapeLike(condition.value)],
       };
 
     case "not_contains":
       return {
-        sql: `${quotedCol} NOT ILIKE '%%' || ${p()} || '%%'`,
-        params: [condition.value],
+        sql: `${quotedCol} NOT ILIKE '%%' || ${p()} || '%%' ${LIKE_ESCAPE}`,
+        params: [escapeLike(condition.value)],
       };
 
     case "starts_with":
       return {
-        sql: `${quotedCol} ILIKE ${p()} || '%%'`,
-        params: [condition.value],
+        sql: `${quotedCol} ILIKE ${p()} || '%%' ${LIKE_ESCAPE}`,
+        params: [escapeLike(condition.value)],
       };
 
     case "ends_with":
       return {
-        sql: `${quotedCol} ILIKE '%%' || ${p()}`,
-        params: [condition.value],
+        sql: `${quotedCol} ILIKE '%%' || ${p()} ${LIKE_ESCAPE}`,
+        params: [escapeLike(condition.value)],
       };
 
     case "is_empty":
@@ -329,7 +377,7 @@ function buildNodeList(
   logic: FilterLogic,
   paramOffset: number,
   allowedColumns?: string[],
-): ParameterizedQuery {
+): ParameterizedQuery & { partCount: number } {
   const parts: string[] = [];
   const params: unknown[] = [];
   let paramIndex = paramOffset + 1; // PostgreSQL params are 1-indexed
@@ -361,11 +409,63 @@ function buildNodeList(
   }
 
   if (parts.length === 0) {
-    return { sql: "", params: [] };
+    return { sql: "", params: [], partCount: 0 };
   }
 
   const joiner = logic === "or" ? " OR " : " AND ";
-  return { sql: parts.join(joiner), params };
+  return { sql: parts.join(joiner), params, partCount: parts.length };
+}
+
+// ─── WHERE Composition ──────────────────────────────────────────────────────
+
+interface FilterAndSearchInputs {
+  filters: FilterNode[];
+  filterLogic: FilterLogic;
+  allowedColumns?: string[];
+  globalSearch?: string;
+  searchColumns?: string[];
+}
+
+/**
+ * Build the AND-able parts of a WHERE clause: the user's filter tree and the
+ * global search clause. A multi-part OR filter is parenthesised so that ANDing
+ * it with search (or any other constraint) can't change its meaning:
+ * `(a OR b) AND search`, never `a OR b AND search`.
+ */
+function buildFilterAndSearchParts(
+  inputs: FilterAndSearchInputs,
+  paramOffset: number = 0,
+): { parts: string[]; params: unknown[] } {
+  const { filters, filterLogic, allowedColumns, globalSearch, searchColumns } =
+    inputs;
+  const parts: string[] = [];
+  const params: unknown[] = [];
+
+  const filter = buildNodeList(filters, filterLogic, paramOffset, allowedColumns);
+  if (filter.sql) {
+    const needsParens = filterLogic === "or" && filter.partCount > 1;
+    parts.push(needsParens ? `(${filter.sql})` : filter.sql);
+    params.push(...filter.params);
+  }
+
+  const searchCols = searchColumns ?? allowedColumns ?? [];
+  const search = buildGlobalSearchClause(
+    globalSearch ?? "",
+    searchCols,
+    paramOffset + params.length,
+    allowedColumns,
+  );
+  if (search.sql) {
+    parts.push(search.sql);
+    params.push(...search.params);
+  }
+
+  return { parts, params };
+}
+
+/** Join independently-built WHERE parts with AND. Each part must already be self-contained. */
+function combineWhere(parts: string[]): string {
+  return parts.length > 0 ? `WHERE ${parts.join(" AND ")}` : "";
 }
 
 // ─── ORDER BY Clause Builder ────────────────────────────────────────────────
@@ -443,10 +543,21 @@ export function buildHavingClause(
       throw new Error("Non-count aggregate filters require a column");
     }
 
+    // Skip incomplete or non-numeric values (e.g. a cleared input), as
+    // buildWhereClause skips unfilled rows; a NULL parameter would match nothing.
+    const raw = af.value as unknown;
+    if (raw === null || raw === undefined || raw === "") continue;
+    const value = typeof raw === "number" ? raw : Number(raw);
+    if (!Number.isFinite(value)) continue;
+
     const op = mapAggregateOperator(af.operator);
     parts.push(`${aggExpr} ${op} $${paramIndex}`);
-    params.push(af.value);
+    params.push(value);
     paramIndex++;
+  }
+
+  if (parts.length === 0) {
+    return { sql: "", params: [] };
   }
 
   return {
@@ -472,34 +583,56 @@ export function buildGroupOrderByClause(
   sorting: SortConfig[],
   groupColumns: string[],
   allowedColumns?: string[],
+  aggregateAliases: string[] = [],
 ): string {
   if (sorting.length === 0) return "";
 
+  const aliasSet = new Set(aggregateAliases);
   const validColumns = new Set<string>([
     ...groupColumns,
     ...GROUP_VIRTUAL_COLUMNS,
+    ...aggregateAliases,
   ]);
 
+  const sortedGroupColumns = new Set<string>();
   const parts = sorting
     .filter((s) => validColumns.has(s.column))
     .map((s) => {
       const dir = s.direction === "desc" ? "DESC" : "ASC";
-      if (
-        GROUP_VIRTUAL_COLUMNS.includes(s.column as GroupVirtualColumn)
-      ) {
-        if (s.column === "_count") {
-          return `COUNT(*) ${dir}`;
-        }
+      if (s.column === "_count") {
+        return `COUNT(*) ${dir}`;
       }
+      if (aliasSet.has(s.column) && !groupColumns.includes(s.column)) {
+        // Output-column alias of a declared aggregation (e.g. "avg_salary")
+        return `${quoteIdentifier(s.column, aggregateAliases)} ${dir}`;
+      }
+      sortedGroupColumns.add(s.column);
       const col = quoteIdentifier(s.column, allowedColumns);
       return `${col} ${dir}`;
     });
 
-  if (parts.length === 0) return "";
+  // Group columns not already sorted act as a tiebreak, so equal counts or
+  // aggregates paginate deterministically. If every requested sort was
+  // filtered out, this falls back to group-column order.
+  for (const g of groupColumns) {
+    if (!sortedGroupColumns.has(g)) {
+      parts.push(`${quoteIdentifier(g, allowedColumns)} ASC`);
+    }
+  }
+
   return `ORDER BY ${parts.join(", ")}`;
 }
 
 // ─── GROUP BY Clause Builder ────────────────────────────────────────────────
+
+/** Output column name for an aggregation: its alias, or `<fn>_<column>` (`count_all` for COUNT(*)). */
+export function aggregationAlias(agg: AggregationConfig): string {
+  if (agg.alias) return agg.alias;
+  if (agg.function === "count" && (!agg.column || agg.column === "*")) {
+    return "count_all";
+  }
+  return `${agg.function}_${agg.column}`;
+}
 
 const VALID_AGGREGATES: AggregateFunction[] = [
   "count",
@@ -527,17 +660,28 @@ export function buildGroupByClause(
   );
 
   const aggParts: string[] = [];
+  // alias -> SQL expression; "_count" is reserved for the built-in COUNT(*)
+  const aliases = new Map<string, string>([["_count", "COUNT(*)"]]);
   for (const group of grouping) {
     if (group.aggregations) {
       for (const agg of group.aggregations) {
         if (!VALID_AGGREGATES.includes(agg.function)) {
           throw new Error(`Invalid aggregate function: ${agg.function}`);
         }
-        const aggCol = quoteIdentifier(agg.column, allowedColumns);
-        const alias = agg.alias
-          ? quoteIdentifier(agg.alias)
-          : `"${agg.function}_${agg.column}"`;
-        aggParts.push(`${agg.function.toUpperCase()}(${aggCol}) AS ${alias}`);
+        const isCountAll =
+          agg.function === "count" && (!agg.column || agg.column === "*");
+        const expr = isCountAll
+          ? "COUNT(*)"
+          : `${agg.function.toUpperCase()}(${quoteIdentifier(agg.column, allowedColumns)})`;
+        const alias = aggregationAlias(agg);
+
+        const existing = aliases.get(alias);
+        if (existing !== undefined) {
+          if (existing === expr && alias !== "_count") continue; // exact duplicate
+          throw new Error(`Duplicate aggregate alias: ${JSON.stringify(alias)}`);
+        }
+        aliases.set(alias, expr);
+        aggParts.push(`${expr} AS ${quoteIdentifier(alias)}`);
       }
     }
   }
@@ -555,12 +699,26 @@ export function buildGroupByClause(
 
 /**
  * Build LIMIT/OFFSET clause for pagination.
+ *
+ * The values are interpolated, so they are validated strictly: only safe
+ * integers reach the SQL string (no strings, NaN, fractions or Infinity).
  */
 export function buildPaginationClause(page: number, pageSize: number): string {
-  if (pageSize <= 0) throw new Error("pageSize must be positive");
-  if (page < 0) throw new Error("page must be non-negative");
+  if (!Number.isSafeInteger(pageSize) || pageSize <= 0) {
+    throw new Error(
+      `pageSize must be positive and a safe integer, got ${JSON.stringify(pageSize)}`,
+    );
+  }
+  if (!Number.isSafeInteger(page) || page < 0) {
+    throw new Error(
+      `page must be non-negative and a safe integer, got ${JSON.stringify(page)}`,
+    );
+  }
 
   const offset = page * pageSize;
+  if (!Number.isSafeInteger(offset)) {
+    throw new Error("page * pageSize exceeds the safe integer range");
+  }
   return `LIMIT ${pageSize} OFFSET ${offset}`;
 }
 
@@ -593,12 +751,12 @@ export function buildGlobalSearchClause(
 
   const parts = textColumns.map((col) => {
     const quoted = quoteIdentifier(col, allowedColumns);
-    return `${quoted}::text ILIKE '%%' || ${p} || '%%'`;
+    return `${quoted}::text ILIKE '%%' || ${p} || '%%' ${LIKE_ESCAPE}`;
   });
 
   return {
     sql: `(${parts.join(" OR ")})`,
-    params: [searchTerm],
+    params: [escapeLike(searchTerm)],
   };
 }
 
@@ -667,32 +825,16 @@ export function buildGroupSummaryQuery(
     allowedColumns,
   );
 
-  // WHERE from filters
-  const where = buildWhereClauseFromNodes(
+  // WHERE from filters + global search
+  const where = buildFilterAndSearchParts({
     filters,
     filterLogic,
-    0,
     allowedColumns,
-  );
-
-  // Global search
-  const searchCols = searchColumns ?? allowedColumns ?? [];
-  const globalSearchClause = buildGlobalSearchClause(
-    globalSearch ?? "",
-    searchCols,
-    where.params.length,
-    allowedColumns,
-  );
-
-  let allParams = [...where.params, ...globalSearchClause.params];
-  let whereSQL = "";
-  if (where.sql && globalSearchClause.sql) {
-    whereSQL = `WHERE ${where.sql.replace(/^WHERE /, "")} AND ${globalSearchClause.sql}`;
-  } else if (where.sql) {
-    whereSQL = where.sql;
-  } else if (globalSearchClause.sql) {
-    whereSQL = `WHERE ${globalSearchClause.sql}`;
-  }
+    globalSearch,
+    searchColumns,
+  });
+  const whereSQL = combineWhere(where.parts);
+  let allParams = [...where.params];
 
   // HAVING from aggregate filters
   const having = buildHavingClause(
@@ -706,7 +848,15 @@ export function buildGroupSummaryQuery(
   const groupCols = grouping.map((g) => g.column);
   let orderBy = "";
   if (sorting.length > 0) {
-    orderBy = buildGroupOrderByClause(sorting, groupCols, allowedColumns);
+    const aggregateAliases = grouping.flatMap((g) =>
+      (g.aggregations ?? []).map(aggregationAlias),
+    );
+    orderBy = buildGroupOrderByClause(
+      sorting,
+      groupCols,
+      allowedColumns,
+      aggregateAliases,
+    );
   } else {
     // Default: sort by group columns ascending
     const quotedGroupCols = groupCols.map((c) =>
@@ -761,29 +911,15 @@ export function buildGroupCountQuery(
     quoteIdentifier(g.column, allowedColumns),
   );
 
-  const where = buildWhereClauseFromNodes(
+  const where = buildFilterAndSearchParts({
     filters,
     filterLogic,
-    0,
     allowedColumns,
-  );
-  const searchCols = searchColumns ?? allowedColumns ?? [];
-  const globalSearchClause = buildGlobalSearchClause(
-    globalSearch ?? "",
-    searchCols,
-    where.params.length,
-    allowedColumns,
-  );
-
-  let allParams = [...where.params, ...globalSearchClause.params];
-  let whereSQL = "";
-  if (where.sql && globalSearchClause.sql) {
-    whereSQL = `WHERE ${where.sql.replace(/^WHERE /, "")} AND ${globalSearchClause.sql}`;
-  } else if (where.sql) {
-    whereSQL = where.sql;
-  } else if (globalSearchClause.sql) {
-    whereSQL = `WHERE ${globalSearchClause.sql}`;
-  }
+    globalSearch,
+    searchColumns,
+  });
+  const whereSQL = combineWhere(where.parts);
+  let allParams = [...where.params];
 
   // HAVING from aggregate filters
   const having = buildHavingClause(
@@ -855,50 +991,30 @@ export function buildGroupDetailQuery(
 
   const fromClause = resolveFrom(table, source);
 
-  // Base WHERE from filters
-  const where = buildWhereClauseFromNodes(
+  // Base WHERE from filters + global search
+  const where = buildFilterAndSearchParts({
     filters,
     filterLogic,
-    0,
     allowedColumns,
-  );
+    globalSearch,
+    searchColumns,
+  });
+  const allParams = [...where.params];
 
-  // Global search
-  const searchCols = searchColumns ?? allowedColumns ?? [];
-  const globalSearchClause = buildGlobalSearchClause(
-    globalSearch ?? "",
-    searchCols,
-    where.params.length,
-    allowedColumns,
-  );
-
-  let allParams = [...where.params, ...globalSearchClause.params];
-
-  // Build the combined WHERE from filters + global search
-  let baseWhereParts: string[] = [];
-  if (where.sql) {
-    baseWhereParts.push(where.sql.replace(/^WHERE /, ""));
-  }
-  if (globalSearchClause.sql) {
-    baseWhereParts.push(globalSearchClause.sql);
-  }
-
-  // Add group value constraints
+  // Add group value constraints. `== null` so undefined is treated as NULL
+  // rather than becoming a `= $n` that never matches.
   const groupConstraints: string[] = [];
   for (const gv of groupValues) {
     const col = quoteIdentifier(gv.column, allowedColumns);
-    const paramIdx = allParams.length + 1;
-    if (gv.value === null) {
+    if (gv.value == null) {
       groupConstraints.push(`${col} IS NULL`);
     } else {
-      groupConstraints.push(`${col} = $${paramIdx}`);
-      allParams = [...allParams, gv.value];
+      allParams.push(gv.value);
+      groupConstraints.push(`${col} = $${allParams.length}`);
     }
   }
 
-  const allWhereParts = [...baseWhereParts, ...groupConstraints];
-  const whereSQL =
-    allWhereParts.length > 0 ? `WHERE ${allWhereParts.join(" AND ")}` : "";
+  const whereSQL = combineWhere([...where.parts, ...groupConstraints]);
 
   const orderBy = buildOrderByClause(sorting, allowedColumns);
 
@@ -975,34 +1091,16 @@ export function buildQuery(options: QueryOptions): ParameterizedQuery {
     allowedColumns,
   );
 
-  // WHERE clause from filters
-  const where = buildWhereClauseFromNodes(
+  // WHERE clause from filters + global search
+  const where = buildFilterAndSearchParts({
     filters,
     filterLogic,
-    0,
     allowedColumns,
-  );
-
-  // Global search clause
-  const searchCols = searchColumns ?? allowedColumns ?? [];
-  const globalSearchClause = buildGlobalSearchClause(
-    globalSearch ?? "",
-    searchCols,
-    where.params.length,
-    allowedColumns,
-  );
-
-  // Combine WHERE and global search
-  const allParams = [...where.params, ...globalSearchClause.params];
-  let whereSQL = "";
-  if (where.sql && globalSearchClause.sql) {
-    // Strip "WHERE " prefix from where.sql, combine with AND
-    whereSQL = `WHERE ${where.sql.replace(/^WHERE /, "")} AND ${globalSearchClause.sql}`;
-  } else if (where.sql) {
-    whereSQL = where.sql;
-  } else if (globalSearchClause.sql) {
-    whereSQL = `WHERE ${globalSearchClause.sql}`;
-  }
+    globalSearch,
+    searchColumns,
+  });
+  const whereSQL = combineWhere(where.parts);
+  const allParams = [...where.params];
 
   // ORDER BY clause
   const orderBy = buildOrderByClause(sorting, allowedColumns);
@@ -1045,32 +1143,15 @@ export function buildCountQuery(options: QueryOptions): ParameterizedQuery {
   } = options;
 
   const fromClause = resolveFrom(table, source);
-  const where = buildWhereClauseFromNodes(
+  const where = buildFilterAndSearchParts({
     filters,
     filterLogic,
-    0,
     allowedColumns,
-  );
-
-  // Global search clause
-  const searchCols = searchColumns ?? allowedColumns ?? [];
-  const globalSearchClause = buildGlobalSearchClause(
-    globalSearch ?? "",
-    searchCols,
-    where.params.length,
-    allowedColumns,
-  );
-
-  // Combine WHERE and global search
-  const allParams = [...where.params, ...globalSearchClause.params];
-  let whereSQL = "";
-  if (where.sql && globalSearchClause.sql) {
-    whereSQL = `WHERE ${where.sql.replace(/^WHERE /, "")} AND ${globalSearchClause.sql}`;
-  } else if (where.sql) {
-    whereSQL = where.sql;
-  } else if (globalSearchClause.sql) {
-    whereSQL = `WHERE ${globalSearchClause.sql}`;
-  }
+    globalSearch,
+    searchColumns,
+  });
+  const whereSQL = combineWhere(where.parts);
+  const allParams = [...where.params];
 
   const parts = [
     'SELECT COUNT(*) AS "total"',
