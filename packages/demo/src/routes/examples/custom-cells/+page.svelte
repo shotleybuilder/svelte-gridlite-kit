@@ -57,6 +57,14 @@
 	}
 </script>
 
+<!-- Custom toolbar buttons. GridLite's prop is named 'toolbar-end', which is not a
+     valid snippet identifier, so define it under another name and pass it explicitly. -->
+{#snippet exportButton()}
+	<button class="toolbar-btn" onclick={() => alert('Export clicked')}>
+		Export CSV
+	</button>
+{/snippet}
+
 <main>
 	<h1>Custom Cell Rendering</h1>
 	<p>Rich HTML cells via <code>&lt;slot name="cell"&gt;</code>: badges, colored tags, links, and action buttons.</p>
@@ -64,6 +72,7 @@
 	{#if ready && adapter}
 		<GridLite
 			{adapter}
+			toolbar-end={exportButton}
 			config={{
 				id: 'custom-cells',
 				columns: [
@@ -120,12 +129,6 @@
 				{/if}
 			{/snippet}
 
-			<!-- Custom toolbar buttons -->
-			{#snippet toolbar-end()}
-				<button class="toolbar-btn" onclick={() => alert('Export clicked')}>
-					Export CSV
-				</button>
-			{/snippet}
 		</GridLite>
 	{:else}
 		<p>Loading...</p>
