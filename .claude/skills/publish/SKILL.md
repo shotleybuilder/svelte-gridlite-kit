@@ -14,12 +14,12 @@ Only publish packages whose version has actually changed.
 
 1. **Build all packages:**
    ```bash
-   CI=true npx pnpm build
+   pnpm build
    ```
 
 2. **Run all tests:**
    ```bash
-   CI=true npx pnpm -r test:run
+   pnpm test:run
    ```
 
 3. **Check what's already published** to determine which packages need publishing:
@@ -35,11 +35,11 @@ Only publish packages whose version has actually changed.
 
 ```bash
 # Core first (adapters depend on it)
-cd packages/core && npx pnpm publish --access public --no-git-checks && cd ../..
+cd packages/core && pnpm publish --access public --no-git-checks && cd ../..
 
 # Then adapters (order doesn't matter between these two)
-cd packages/pglite && npx pnpm publish --access public --no-git-checks && cd ../..
-cd packages/tanstack-db && npx pnpm publish --access public --no-git-checks && cd ../..
+cd packages/pglite && pnpm publish --access public --no-git-checks && cd ../..
+cd packages/tanstack-db && pnpm publish --access public --no-git-checks && cd ../..
 ```
 
 ## Post-publish verification (for the user)
@@ -54,7 +54,9 @@ npm view @shotleybuilder/gridlite-adapter-tanstack-db version
 
 - **Claude CANNOT publish.** Publishing requires interactive npm login + email OTP. Always output commands for the user to run themselves.
 - **Must use `pnpm publish`, not `npm publish`.** pnpm resolves `workspace:^` references in peerDependencies to real semver ranges. `npm publish` leaks the raw `workspace:` protocol, breaking consumers (see issue #30).
-- The `CI=true` env var is needed because pnpm on this system (Fedora Bluefin, immutable OS) runs via `npx pnpm` and requires it to skip TTY prompts.
+- **pnpm version is pinned** via `"packageManager": "pnpm@11.29.0"` in the root `package.json`. pnpm is installed with Homebrew (`brew install pnpm`, survives Bluefin OS updates); whatever version brew installs hands off to the pinned version inside this repo. Check with `pnpm --version` (must print the pinned version). Do **not** use bare `npx pnpm`: it runs whatever pnpm is newest and has silently crossed major versions before (10 → 11 in Aug 2026).
+- Bump the pin deliberately, in its own commit, after reading the pnpm changelog — `workspace:` rewriting on publish depends on it.
+- To confirm `workspace:` gets rewritten before publishing an adapter: `pnpm pack --pack-destination /tmp/gl && tar -xzOf /tmp/gl/*.tgz package/package.json | grep -A3 peerDependencies` (from the adapter dir) — must show a semver range, never `workspace:`. (`pnpm pack --dry-run` does not show package.json contents.)
 - Core has a `prepublishOnly` script that runs `svelte-package + publint` automatically.
 - The demo package (`packages/demo/`) is private and is NOT published.
 - npm 2FA is configured with email OTP — user receives a code for each publish.

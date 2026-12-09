@@ -21,6 +21,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Uses **pnpm workspaces**. Run from the monorepo root.
 
+pnpm is pinned via `packageManager` in the root `package.json` (currently `pnpm@11.29.0`). Install pnpm with `brew install pnpm`; any newer pnpm hands off to the pinned version automatically. Don't use bare `npx pnpm` — it runs the latest major. pnpm settings live in `pnpm-workspace.yaml` (pnpm 11 ignores pnpm keys in `.npmrc`).
+
 ### Package Management
 ```bash
 pnpm install                   # Install all workspace dependencies
