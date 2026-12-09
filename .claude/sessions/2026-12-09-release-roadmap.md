@@ -1,0 +1,153 @@
+---
+session: "Release Roadmap (meta)"
+status: active
+opened: 2026-12-09
+---
+
+# Session: Release Roadmap (meta) (ACTIVE)
+
+## Problem
+
+The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes for 6 existing ones, grouped into 7 pending sessions. Those sessions aren't yet sequenced against package versions or the CHANGELOG. This meta session owns the roadmap: which issues ship in which release, in what order, under which version bump. It stays ACTIVE while the releases below are in flight, and closes when the last one is published.
+
+## Todo
+
+- ⬜ Decide NULL semantics for negative operators (`!=`, `not_contains`); this blocks R4 and R5 (see Decisions)
+- ⬜ Decide whether R4 (TanStack parity) runs in parallel with R2/R3
+- ⬜ Create GitHub milestones R1–R6 and assign issues (optional)
+- ⬜ R1 core 0.10.1 + pglite 0.8.1: security and hang fixes
+- ⬜ R2 core 0.10.2: grid query lifecycle
+- ⬜ R3 core 0.10.3: Svelte 5 regressions and grouped state
+- ⬜ R4 tanstack-db 0.10.0: adapter parity
+- ⬜ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking)
+- ⬜ R6 core 0.12.0: theming, accessibility, performance
+- ⬜ Evaluate pnpm 12 (bump the `packageManager` pin in its own commit, between releases)
+- ⬜ Define 1.0 criteria and schedule
+
+## Dependencies
+
+- ✅ Code review done; issues #45–#61 filed (2026-12-09)
+- ✅ pnpm pinned to 11.29.0; install, check, tests and build green (`7fc29b6`)
+- ✅ Demo builds again (`66d464a`)
+- ✅ Pending sessions committed (`4b2555c`)
+
+---
+
+## Versioning rules (as practised in CHANGELOG.md)
+
+- **0.x semver:** a minor bump signals a breaking or behaviour-changing release; a patch is a fix or an additive change.
+- **Packages are versioned independently.** Core is at 0.10.0, pglite at 0.8.0, tanstack-db at 0.9.0.
+- **A core minor forces adapter releases.** Adapters declare the core peer as `^0.10.0`, so a core 0.11.0 needs adapter releases with `^0.11.0`, and `check-peers.mjs` enforces this.
+- **A "behaviour change"** includes changed query results that a consumer could depend on, even when the old results were wrong in an arguable way (for example NULL handling).
+
+## Roadmap
+
+| Release | Packages | Issues | Session(s) | Bump |
+|---|---|---|---|---|
+| **R1** Security & hangs | core 0.10.1, pglite 0.8.1 | #45, #46, #47 (non-semantic parts), #36 | `issue-36`, `issues-45-46-47` | patch |
+| **R2** Grid lifecycle | core 0.10.2 | #40, #44, #49, #61 (camelCase aliases) | `issues-44-49` | patch |
+| **R3** Svelte 5 regressions | core 0.10.3 | #50, #42, #51 | `issues-42-50-51` | patch |
+| **R4** TanStack parity | tanstack-db 0.10.0 | #56, #53, #54, #55 | `issues-53-54-55-56` | minor |
+| **R5** Contract & persistence | core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 | #48, #58, #52, #57, #47 (semantic parts), remove #61 hyphen aliases | `issues-48-58`, `issues-52-57` | minor |
+| **R6** Theming, a11y, perf | core 0.12.0 | #43, #59, #60, #1 | none yet; create when R5 ships | minor |
+
+### R1: Security & hangs (patch)
+
+The most important items: an injection path (#45), wrong results (#46) and a tab hang (#36). All are fixes that don't change the API.
+
+- **#45** Parameterise LIMIT/OFFSET.
+- **#46** Parenthesise OR filters; add a `groupValues` option to the summary builders. This is additive, but the GridLite call site changes.
+- **#47, non-semantic parts only** (same file and session, so batch them):
+  - LIKE escaping;
+  - identifier quoting with the allowlist, plus `schema.table`;
+  - raw-source wrapping;
+  - ORDER BY tiebreaks;
+  - HAVING value validation;
+  - aggregate alias de-duplication.
+
+  The NULL semantics change and removing `grouping` from `QueryOptions` move to R5.
+- **#36** Live store `destroy()` awaits setup. The fix is already verified. Un-skip the 8 live tests.
+
+Changelog note: LIKE escaping changes the results of searches containing `%` or `_`. Call this out as a bug fix.
+
+### R2: Grid lifecycle (patch)
+
+- **#40** Build the component harness first; every later UI fix lands with a test.
+- **#44** First-load-only loader, plus a debounce on filter input.
+- **#49** `queryGen` token; error banner; live totals.
+- **#61** Add `toolbarStart`, `toolbarEnd` and `rowDetail` props, and keep the hyphenated names as deprecated aliases. This is additive. Fix the skills docs (they still show `slot=` syntax) in the same release, because they're broken today.
+
+### R3: Svelte 5 regressions & grouped state (patch)
+
+Depends on R2: it uses the same harness and touches the same `rebuildGroupedQuery` code.
+
+- **#50** Fixes:
+  - RowDetailModal effect;
+  - `SvelteMap` suggestions;
+  - ColumnMenu listener;
+  - small items (NULL-cell "filter by value", group-level cap, pageSize capture).
+- **#51** Extract a `grouping.svelte.ts` controller; prefix-aware cleanup.
+- **#42** Row detail from grouped rows, via `detailRows`.
+
+### R4: TanStack DB parity (minor)
+
+This is a separate package, so it can run in parallel with R2/R3 if wanted.
+
+- **Why minor:** the peer range tightens to `@tanstack/db >=0.6.0 <0.7`, query results change (they become correct), and an index is now required or auto-created.
+- **#56** Build the conformance suite first. It's the acceptance test for the rest of this release.
+- **#53** Index detection or creation (the quick-start is currently broken).
+- **#54** Value coercion; OR with `in`; `isValidLeaf`; search columns; Zod 4.
+- **#55** Group sort via `$selected`; HAVING before pagination; `_count`.
+
+**Blocked on:** the NULL-semantics decision. The conformance suite must encode one answer.
+
+### R5: Contract & persistence (minor ×3, coordinated)
+
+The single breaking-change window. Everything that changes the `QueryAdapter` contract or the stored schema ships together, so consumers migrate once.
+
+- **#48** Query-mode introspection inside the adapter; remove `setColumnsFromResult`.
+- **#58** Contract changes:
+  - `ColumnDataType` replaces OIDs in `fields`;
+  - group handle types without the no-op `update`;
+  - the `searchColumns` default is specified;
+  - `schema` adapter option;
+  - `init()` throws when it finds no columns;
+  - peer upper bounds;
+  - CLAUDE.md updates.
+- **#57** pglite migration 4: views primary key becomes `(grid_id, id)`; `gridId` added to `loadView`/`deleteView`; transactions; TanStack storage key encoding.
+- **#52** Persist all column state; react to `adapter` prop changes.
+- **#47, semantic parts:**
+  - NULL semantics for negative operators;
+  - remove `grouping` from `QueryOptions`;
+  - `in` reachable from the UI;
+  - boolean `not_equals`.
+- **#61** Remove the deprecated hyphenated snippet props (deprecated in R2).
+- **Release order:** core 0.11.0, then pglite 0.9.0, then tanstack-db 0.11.0 (peer `^0.11.0`).
+- **Changelog:** write a Migration section covering the contract, migration 4 and the snippet props.
+
+### R6: Theming, a11y, perf (minor)
+
+- **#43** `--gl-*` design tokens and a unified palette. Minor because the visual defaults change when the four accent blues merge.
+- **#59** Keyboard paths and ARIA.
+- **#60** Column config `Map`, keyed rows, toolbar extraction.
+- **#1** aggrid layout; it overlaps with the toolbar extraction in #60.
+- Create a pending session when R5 ships.
+
+## Decisions
+
+_(Record each decision here as it's made: what, why, result.)_
+
+- **Pending: NULL semantics for negative operators.** Today PGLite and TanStack agree, and both drop NULL rows for `!=`/`not_contains`. Options:
+  - (a) Keep that, and document it as SQL semantics.
+  - (b) Switch to `IS DISTINCT FROM`, so NULLs are included; this is what grid users usually expect.
+
+  (b) is a behaviour change, so it's R5. Whichever is chosen, the R4 conformance suite encodes it.
+
+## Toward 1.0
+
+Candidate criteria; to confirm:
+
+- The `QueryAdapter` contract hasn't changed for one minor (after R5).
+- The conformance suite (#56) and the component harness (#40) are green and in CI.
+- No open `bug` issues of high severity or above.
+- Theming (#43) and keyboard accessibility (#59) are done.
