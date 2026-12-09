@@ -482,13 +482,14 @@
 		expandedGroups = new Set();
 		totalGroups = 0;
 
-		// Create live query via adapter
+		// Unpaginated mode fetches at most maxRows (+1 to detect more) (#60)
+		const cap = usePagination ? null : rowCapFor(config);
 		const handle = adapter.createLiveQuery({
 			filters,
 			filterLogic,
 			sorting,
-			page: usePagination ? page : undefined,
-			pageSize: usePagination ? pageSize : undefined,
+			page: usePagination ? page : cap !== null ? 0 : undefined,
+			pageSize: usePagination ? pageSize : cap !== null ? cap + 1 : undefined,
 			globalSearch: globalFilter || undefined
 		});
 		store = handle;
@@ -506,6 +507,17 @@
 			storeState = state;
 			reloading = false;
 			hasLoaded = true;
+
+			// Count the full result only when the cap cut it short
+			if (cap !== null && state.rows.length > cap) {
+				countRows()
+					.then((total) => {
+						if (store === handle) cappedTotal = total;
+					})
+					.catch(() => {});
+			} else {
+				cappedTotal = null;
+			}
 
 			// Fallback for adapters whose introspect() returned nothing: use the
 			// result fields. Built-in adapters always introspect (#48).
@@ -1242,10 +1254,12 @@
 		notifyStateChange();
 	}
 
+	/** Column config by name: one lookup per cell instead of a scan (#60). */
+	let columnConfigs = $derived(new Map((config?.columns ?? []).map((c) => [c.name, c])));
+
 	function getColumnLabel(col: ColumnMetadata): string {
 		if (col.name in customLabels) return customLabels[col.name];
-		const cfg = config?.columns?.find((c) => c.name === col.name);
-		return cfg?.label ?? col.name;
+		return columnConfigs.get(col.name)?.label ?? col.name;
 	}
 
 	// ─── Column Label Editing ─────────────────────────────────────────────────
@@ -1263,8 +1277,7 @@
 		const newLabel = editingLabelValue.trim();
 
 		// Resolve the default label (config or column name)
-		const cfg = config?.columns?.find((c) => c.name === columnName);
-		const defaultLabel = cfg?.label ?? columnName;
+		const defaultLabel = columnConfigs.get(columnName)?.label ?? columnName;
 
 		if (newLabel && newLabel !== defaultLabel) {
 			// Save custom label
@@ -1362,8 +1375,7 @@
 
 	function getColumnWidth(columnName: string): number {
 		if (columnName in columnSizing) return columnSizing[columnName];
-		const colConfig = config?.columns?.find((c) => c.name === columnName);
-		return colConfig?.width ?? COL_DEFAULT_WIDTH;
+		return columnConfigs.get(columnName)?.width ?? COL_DEFAULT_WIDTH;
 	}
 
 	function handleResizeStart(event: MouseEvent | TouchEvent, columnName: string) {
@@ -1490,27 +1502,45 @@
 	interface FlatGroupItem {
 		type: 'group';
 		group: GroupRow;
+		key: string;
 	}
 	interface FlatChildItem {
 		type: 'child';
 		row: Record<string, unknown>;
 		depth: number;
+		key: string;
+	}
+
+	/**
+	 * Keys for a list of rows: the `config.rowKey` value when set, else the
+	 * position. Repeats get a suffix, because Svelte throws on duplicate keys.
+	 */
+	function rowKeys(rows: Record<string, unknown>[], prefix = ''): string[] {
+		const field = config?.rowKey;
+		const seen = new Map<string, number>();
+		return rows.map((row, i) => {
+			const base = prefix + (field ? String(row[field]) : `#${i}`);
+			const n = seen.get(base) ?? 0;
+			seen.set(base, n + 1);
+			return n === 0 ? base : `${base}~${n}`;
+		});
 	}
 	type FlatItem = FlatGroupItem | FlatChildItem;
 
 	function flattenGroupTree(groups: GroupRow[]): FlatItem[] {
 		const items: FlatItem[] = [];
 		for (const group of groups) {
-			items.push({ type: 'group', group });
 			const key = groupKey(group);
+			items.push({ type: 'group', group, key: `g:${key}` });
 			if (expandedGroups.has(key)) {
 				if (group.subGroups) {
 					items.push(...flattenGroupTree(group.subGroups));
 				}
 				if (group.children) {
-					for (const row of group.children) {
-						items.push({ type: 'child', row, depth: group.depth + 1 });
-					}
+					const keys = rowKeys(group.children, `r:${key}/`);
+					group.children.forEach((row, i) => {
+						items.push({ type: 'child', row, depth: group.depth + 1, key: keys[i] });
+					});
 				}
 			}
 		}
@@ -1519,11 +1549,28 @@
 
 	let flatGroupItems = $derived(isGrouped ? flattenGroupTree(groupData) : []);
 
+	// ─── Unpaginated row cap (#60) ────────────────────────────────────────────
+
+	const DEFAULT_MAX_ROWS = 1000;
+
+	function rowCapFor(cfg: GridConfig | undefined): number | null {
+		const max = cfg?.maxRows;
+		if (max === false) return null;
+		return max !== undefined && max > 0 ? Math.floor(max) : DEFAULT_MAX_ROWS;
+	}
+
+	let rowCap = $derived(features.pagination === false ? rowCapFor(config) : null);
+	let truncated = $derived(rowCap !== null && storeState.rows.length > rowCap);
+	let visibleRows = $derived(truncated ? storeState.rows.slice(0, rowCap!) : storeState.rows);
+	let flatRowKeys = $derived(rowKeys(visibleRows));
+	/** Total matching rows when the cap cut the result short; counted on demand. */
+	let cappedTotal: number | null = $state(null);
+
 	/** Rows that row detail navigates: visible data rows, in display order (#42). */
 	let detailRows = $derived(
 		isGrouped
 			? flatGroupItems.flatMap((item) => (item.type === 'child' ? [item.row] : []))
-			: storeState.rows
+			: visibleRows
 	);
 
 	let rowDetailRow = $derived(rowDetailIndex >= 0 ? detailRows[rowDetailIndex] ?? null : null);
@@ -1553,6 +1600,25 @@
 </script>
 
 <svelte:window onclick={closeViewMenus} />
+
+<!-- One cell template for flat and grouped rows (#60) -->
+{#snippet dataCells(row: Record<string, unknown>, cols: ColumnMetadata[])}
+	{#each cols as col (col.name)}
+		{@const format = columnConfigs.get(col.name)?.format}
+		<td
+			class={`gridlite-td ${classNames.td ?? ''}`}
+			oncontextmenu={(e) => handleCellContextMenu(e, row, col)}
+		>
+			{#if cell}
+				{@render cell({ value: row[col.name], row, column: col.name })}
+			{:else if format}
+				{format(row[col.name])}
+			{:else}
+				{row[col.name] ?? ''}
+			{/if}
+		</td>
+	{/each}
+{/snippet}
 
 <div class={containerClass}>
 	{#if error}
@@ -1894,7 +1960,7 @@
 							class={`gridlite-th ${classNames.th ?? ''}`}
 							class:dragging={draggedColumnId === col.name}
 							class:drag-over={dragOverColumnId === col.name && draggedColumnId !== col.name}
-							style={features.columnResizing ? `width: ${columnSizing[col.name] ?? config?.columns?.find((c) => c.name === col.name)?.width ?? COL_DEFAULT_WIDTH}px;` : ''}
+							style={features.columnResizing ? `width: ${getColumnWidth(col.name)}px;` : ''}
 							ondragover={(e) => handleDragOver(e, col.name)}
 							ondrop={(e) => handleDrop(e, col.name)}
 						>
@@ -1981,7 +2047,7 @@
 							</td>
 						</tr>
 					{:else}
-						{#each flatGroupItems as item}
+						{#each flatGroupItems as item (item.key)}
 							{#if item.type === 'group'}
 								{@const group = item.group}
 								{@const key = groupKey(group)}
@@ -2040,25 +2106,7 @@
 										}
 									}}
 								>
-									{#each nonGroupedColumns as col}
-										<td
-											class={`gridlite-td ${classNames.td ?? ''}`}
-											oncontextmenu={(e) => handleCellContextMenu(e, row, col)}
-										>
-											{#if cell}
-												{@render cell({ value: row[col.name], row, column: col.name })}
-											{:else if config?.columns}
-												{@const colConfig = config.columns.find((c) => c.name === col.name)}
-												{#if colConfig?.format}
-													{colConfig.format(row[col.name])}
-												{:else}
-													{row[col.name] ?? ''}
-												{/if}
-											{:else}
-												{row[col.name] ?? ''}
-											{/if}
-										</td>
-									{/each}
+									{@render dataCells(row, nonGroupedColumns)}
 								</tr>
 							{/if}
 						{/each}
@@ -2072,7 +2120,7 @@
 							</td>
 						</tr>
 					{:else}
-						{#each storeState.rows as row, rowIndex}
+						{#each visibleRows as row, rowIndex (flatRowKeys[rowIndex])}
 							<tr
 								class={`gridlite-tr ${classNames.tr ?? ''}`}
 								onclick={() => {
@@ -2091,25 +2139,7 @@
 									}
 								}}
 							>
-								{#each orderedColumns as col}
-									<td
-										class={`gridlite-td ${classNames.td ?? ''}`}
-										oncontextmenu={(e) => handleCellContextMenu(e, row, col)}
-									>
-										{#if cell}
-											{@render cell({ value: row[col.name], row, column: col.name })}
-										{:else if config?.columns}
-											{@const colConfig = config.columns.find((c) => c.name === col.name)}
-											{#if colConfig?.format}
-												{colConfig.format(row[col.name])}
-											{:else}
-												{row[col.name] ?? ''}
-											{/if}
-										{:else}
-											{row[col.name] ?? ''}
-										{/if}
-									</td>
-								{/each}
+								{@render dataCells(row, orderedColumns)}
 							</tr>
 						{/each}
 					{/if}
@@ -2117,6 +2147,14 @@
 			</tbody>
 		</table>
 		</div>
+
+		{#if truncated && !isGrouped}
+			<div class="gridlite-row-cap" role="status">
+				Showing the first {rowCap!.toLocaleString()}
+				{cappedTotal !== null ? `of ${cappedTotal.toLocaleString()} ` : ''}rows. Turn on pagination
+				or narrow the filters to see the rest.
+			</div>
+		{/if}
 
 		{#if features.pagination !== false && totalRows > 0}
 			<div class={`gridlite-pagination ${classNames.pagination ?? ''}`}>

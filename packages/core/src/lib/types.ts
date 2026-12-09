@@ -84,6 +84,20 @@ export interface GridConfig {
 
   /** Saved view presets */
   presets?: ViewPreset[];
+
+  /**
+   * Column whose value identifies a row (e.g. `'id'`). Rows are keyed by it,
+   * so the DOM for unchanged rows is reused when the data updates. Without it,
+   * rows are keyed by position. Duplicate values are tolerated.
+   */
+  rowKey?: string;
+
+  /**
+   * With `features.pagination: false`, the most rows fetched and rendered
+   * (default 1000). A notice says when more rows match. `false` removes the
+   * cap; only do that for results known to be small (#60, #64).
+   */
+  maxRows?: number | false;
 }
 
 // ─── Column Configuration ───────────────────────────────────────────────────

@@ -134,6 +134,7 @@ describe("#52 props after mount", () => {
 
     await rerender({ features: { pagination: false } });
     await settle();
-    expect((adapter.last("flat")!.descriptor as { pageSize?: number }).pageSize).toBeUndefined();
+    // Unpaginated: capped at maxRows (default 1000) + 1 to detect more (#60)
+    expect(adapter.last("flat")!.descriptor).toMatchObject({ page: 0, pageSize: 1001 });
   });
 });

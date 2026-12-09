@@ -1020,3 +1020,11 @@
   opacity: 0.6;
   transition: opacity 0.15s ease-in;
 }
+
+/* Unpaginated row cap notice (#60) */
+.gridlite-row-cap {
+	padding: 0.5rem 0.75rem;
+	font-size: 0.8125rem;
+	color: #868e96;
+	border-top: 1px solid #dee2e6;
+}

@@ -49,7 +49,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 | **R3** Svelte 5 regressions | core 0.10.3 | #50, #42, #51 | `issues-42-50-51` | patch |
 | **R4** TanStack parity | tanstack-db 0.10.0 | #56, #53, #54, #55 | `issues-53-54-55-56` | minor |
 | **R5** Contract & persistence | core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 | #48, #58, #52, #57, #62, #63 | `issues-48-58`, `issues-52-57` | minor |
-| **R6** Theming, a11y, perf | core 0.12.0 | #43, #59, #60, #1 | none yet; create when R5 ships | minor |
+| **R6** Theming, a11y, perf | core 0.12.0 | #43, #59, #60, #1 | `2026-12-09-issues-60-1-43-59.md` | minor |
 
 ### R1: Security & hangs (patch)
 
