@@ -118,7 +118,9 @@ Custom row detail content via the `rowDetail` snippet:
 </GridLite>
 ```
 
-Click any row to open a detail modal with prev/next navigation.
+Click any row (or press Enter or Space on it) to open a detail modal with prev/next navigation. This works in grouped views too (since 0.10.3): prev/next moves through the rows currently shown, across expanded groups.
+
+Keyboard: Escape closes, the arrow keys move to the previous or next row (except while typing in a field in your `rowDetail` content), and Tab stays inside the dialog. Focus returns to the row when the modal closes.
 
 ## Raw SQL Query Mode (PGLite Only)
 

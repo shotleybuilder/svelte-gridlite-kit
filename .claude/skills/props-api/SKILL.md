@@ -48,13 +48,15 @@ interface GridConfig {
   defaultFilters?: FilterCondition[];      // Filters applied on load
   filterLogic?: 'and' | 'or';             // Filter combination logic
   defaultSorting?: SortConfig[];           // Sort applied on load
-  defaultGrouping?: GroupConfig[];         // Grouping applied on load
+  defaultGrouping?: GroupConfig[];         // Grouping applied on load (max 3 levels)
   pagination?: {
-    pageSize: number;                      // Rows per page (default: 25)
+    pageSize: number;                      // Rows per page (default: 25); followed after mount
     pageSizeOptions?: number[];            // Page size dropdown options
   };
 }
 ```
+
+The `default*` values and `filterLogic` are **initial values only**: changing them after mount does nothing, so a re-render of the parent can't wipe out the user's edits. Use `applyConfig()` or the setters to change them later. `pagination.pageSize` is the exception (since 0.10.3): when the prop changes, the grid switches to the new page size and resets to page 0.
 
 ## GridFeatures
 

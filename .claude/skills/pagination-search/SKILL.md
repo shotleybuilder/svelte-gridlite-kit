@@ -23,6 +23,8 @@ user-invocable: true
 />
 ```
 
+`config.pagination.pageSize` can be bound to reactive state: when it changes after mount, the grid switches to it and returns to page 0 (since 0.10.3). Before 0.10.3, only the initial value was used.
+
 ### Disable Pagination
 
 ```svelte

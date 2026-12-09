@@ -169,6 +169,6 @@ All literal values are parameterized — never string-interpolated. Column names
 ## Context Menu Filtering
 
 When filtering is enabled, right-clicking a cell offers:
-- **Filter by this value** (equals)
-- **Exclude this value** (not_equals)
+- **Filter by this value** (equals; `is_empty` on an empty or NULL cell)
+- **Exclude this value** (not_equals; `is_not_empty` on an empty or NULL cell)
 - **Greater than** / **Less than** (numeric columns only)

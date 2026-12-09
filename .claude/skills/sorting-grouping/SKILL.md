@@ -91,6 +91,8 @@ Groups are hierarchical, not flat. Grouping by Department then Title:
 
 Each level is a separate SQL query. Children load on expand (lazy loading).
 
+Expanded groups are live: when the data changes, open groups and sub-groups stay open and update in place (since 0.10.3). Collapsing a group also collapses everything inside it. Neither GroupBar nor the column menu's "Group by this field" adds a fourth level.
+
 ### Programmatic Grouping
 
 ```typescript

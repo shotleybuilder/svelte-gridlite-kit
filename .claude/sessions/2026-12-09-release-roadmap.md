@@ -17,7 +17,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ Create GitHub milestones R1–R6 and assign all 25 open issues
 - ✅ R1 core 0.10.1 + pglite 0.8.1: security and hang fixes (published 2026-12-09)
 - ✅ R2 core 0.10.2: grid query lifecycle (published 2026-12-09)
-- ⬜ R3 core 0.10.3: Svelte 5 regressions and grouped state
+- ✅ R3 core 0.10.3: Svelte 5 regressions and grouped state (published 2026-12-09)
 - ⬜ R4 tanstack-db 0.10.0: adapter parity
 - ⬜ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking)
 - ⬜ R6 core 0.12.0: theming, accessibility, performance
