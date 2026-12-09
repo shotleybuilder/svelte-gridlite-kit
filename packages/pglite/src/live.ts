@@ -75,6 +75,16 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
     | null = null;
   let destroyed = false;
 
+  // Setups run one at a time through this chain. destroy() and refresh() await it,
+  // so they never act on a half-created subscription. PGLite 0.5 fires the results
+  // callback before live.query() resolves, so "loaded" can be observed while setup
+  // is still in flight (#36).
+  let pending: Promise<void> = Promise.resolve();
+  // Bumped on every update(); a setup or callback from an older generation is stale.
+  let generation = 0;
+  // Generation whose results have been delivered, to avoid emitting them twice.
+  let deliveredGeneration = -1;
+
   function notify() {
     for (const cb of subscribers) {
       cb(state);
@@ -96,27 +106,49 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
     });
   }
 
-  async function setupLiveQuery(sql: string, queryParams: unknown[]) {
-    // Tear down existing subscription
-    if (liveUnsubscribe) {
-      await liveUnsubscribe();
-      liveUnsubscribe = null;
-      liveRefresh = null;
+  async function teardown() {
+    const unsub = liveUnsubscribe;
+    liveUnsubscribe = null;
+    liveRefresh = null;
+    if (unsub) {
+      try {
+        await unsub();
+      } catch {
+        // Already torn down or db closed; nothing left to release.
+      }
     }
+  }
 
-    if (destroyed) return;
+  function isStale(gen: number) {
+    return destroyed || gen !== generation;
+  }
+
+  async function setupLiveQuery(
+    sql: string,
+    queryParams: unknown[],
+    gen: number,
+  ) {
+    await teardown();
+
+    // A newer update() was queued, or the store was destroyed, while we waited.
+    if (isStale(gen)) return;
 
     setState({ loading: true, error: null });
+
+    const onResults = (results: LiveQueryResults<T>) => {
+      if (isStale(gen)) return;
+      deliveredGeneration = gen;
+      handleResults(results);
+    };
 
     try {
       const liveQuery = await db.live.query<T>(
         sql,
         queryParams as any[],
-        handleResults,
+        onResults,
       );
 
-      if (destroyed) {
-        // Component was destroyed while we were setting up
+      if (isStale(gen)) {
         await liveQuery.unsubscribe();
         return;
       }
@@ -124,9 +156,10 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
       liveUnsubscribe = liveQuery.unsubscribe;
       liveRefresh = liveQuery.refresh;
 
-      // Initial results are delivered via the callback, but also available here
-      handleResults(liveQuery.initialResults);
+      // Older PGLite versions may not have called back yet; deliver once.
+      if (deliveredGeneration !== gen) onResults(liveQuery.initialResults);
     } catch (err) {
+      if (isStale(gen)) return;
       setState({
         loading: false,
         error: err instanceof Error ? err : new Error(String(err)),
@@ -134,8 +167,14 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
     }
   }
 
+  function enqueueSetup(sql: string, queryParams: unknown[]): Promise<void> {
+    const gen = ++generation;
+    pending = pending.then(() => setupLiveQuery(sql, queryParams, gen));
+    return pending;
+  }
+
   // Start the initial live query
-  setupLiveQuery(query, params);
+  enqueueSetup(query, params);
 
   return {
     subscribe(callback: (state: LiveQueryState<T>) => void) {
@@ -149,23 +188,23 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
     },
 
     async refresh() {
+      await pending;
       if (liveRefresh) {
         await liveRefresh();
       }
     },
 
     async update(newQuery: string, newParams: unknown[] = []) {
-      await setupLiveQuery(newQuery, newParams);
+      await enqueueSetup(newQuery, newParams);
     },
 
     async destroy() {
       destroyed = true;
-      if (liveUnsubscribe) {
-        await liveUnsubscribe();
-        liveUnsubscribe = null;
-        liveRefresh = null;
-      }
       subscribers.clear();
+      // Wait for any in-flight setup so its subscription can't be released late,
+      // racing a db.close() and hanging it (#36).
+      await pending;
+      await teardown();
     },
   };
 }

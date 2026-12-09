@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **pglite: live query store could hang `db.close()` and leak subscriptions** (#36). PGLite 0.5 delivers results before `live.query()` resolves. A store destroyed straight after loading therefore released its subscription late, racing `db.close()`, which never settled. Concurrent `update()` calls could also leave orphaned live queries that re-emitted stale rows. `createLiveQueryStore` now serialises setup, ignores superseded results, waits for in-flight setup in `destroy()`, and emits initial results once rather than twice. The 8 previously skipped live-query tests run again.
+
 ## Adapters: pglite 0.8.0, tanstack-db 0.9.0 — 2026-09-27
 
 ### Fixed

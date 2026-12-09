@@ -7,10 +7,7 @@ import {
   type PGliteWithLive,
 } from "./live.js";
 
-// Skipped: PGLite 0.5.x WASM hangs vitest worker process after multiple
-// live query subscribe/unsubscribe cycles. The live query API itself works
-// correctly (verified via standalone Node.js tests). See #36.
-describe.skip("createLiveQueryStore", () => {
+describe("createLiveQueryStore", () => {
   let db: PGliteWithLive;
 
   beforeAll(async () => {
@@ -176,7 +173,7 @@ describe.skip("createLiveQueryStore", () => {
   });
 });
 
-describe.skip("createLiveQueryStoreFromQuery", () => {
+describe("createLiveQueryStoreFromQuery", () => {
   let db: PGliteWithLive;
 
   beforeAll(async () => {
@@ -205,6 +202,93 @@ describe.skip("createLiveQueryStoreFromQuery", () => {
     expect(state.rows[0].label).toBe("one");
 
     await store.destroy();
+  });
+});
+
+// Regression tests for #36: lifecycle races between setup, update, destroy and close.
+describe("createLiveQueryStore lifecycle", () => {
+  let db: PGliteWithLive;
+
+  beforeAll(async () => {
+    db = new PGlite({ extensions: { live } }) as PGliteWithLive;
+    await db.exec(`CREATE TABLE nums (id INT PRIMARY KEY)`);
+    await db.exec(`INSERT INTO nums VALUES (1), (2), (3)`);
+  });
+
+  afterAll(async () => {
+    await db.close();
+  });
+
+  it("emits initial results once, not twice", async () => {
+    const store = createLiveQueryStore(db, "SELECT * FROM nums ORDER BY id");
+    let loadedEmissions = 0;
+    const unsub = store.subscribe((s) => {
+      if (!s.loading) loadedEmissions++;
+    });
+
+    await waitForLoaded(store);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(loadedEmissions).toBe(1);
+
+    unsub();
+    await store.destroy();
+  });
+
+  it("concurrent update() calls: last one wins, no stale emissions after", async () => {
+    const store = createLiveQueryStore<{ id: number }>(
+      db,
+      "SELECT * FROM nums WHERE id = $1",
+      [1],
+    );
+
+    // Fire two updates without awaiting the first.
+    const a = store.update("SELECT * FROM nums WHERE id = $1", [2]);
+    const b = store.update("SELECT * FROM nums WHERE id = $1", [3]);
+    await Promise.all([a, b]);
+
+    const settled = await waitForLoaded(store);
+    expect(settled.rows.map((r) => r.id)).toEqual([3]);
+
+    // A write must only re-emit the current query's result, never an
+    // orphaned subscription's.
+    const seen: number[][] = [];
+    const unsub = store.subscribe((s) => {
+      if (!s.loading) seen.push(s.rows.map((r) => r.id));
+    });
+    seen.length = 0;
+    await db.exec(`INSERT INTO nums VALUES (4)`);
+    await new Promise((r) => setTimeout(r, 100));
+    for (const rows of seen) expect(rows).toEqual([3]);
+
+    unsub();
+    await store.destroy();
+    await db.exec(`DELETE FROM nums WHERE id = 4`);
+  });
+
+  it("destroy() right after creation releases the subscription", async () => {
+    const store = createLiveQueryStore(db, "SELECT * FROM nums");
+    // No waiting for load: destroy while setup is still in flight.
+    await store.destroy();
+
+    let emissions = 0;
+    store.subscribe(() => emissions++);
+    emissions = 0;
+    await db.exec(`INSERT INTO nums VALUES (5)`);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(emissions).toBe(0);
+    await db.exec(`DELETE FROM nums WHERE id = 5`);
+  });
+
+  it("destroy() then db.close() does not hang", async () => {
+    const own = new PGlite({ extensions: { live } }) as PGliteWithLive;
+    await own.exec(`CREATE TABLE t (id INT)`);
+    const store = createLiveQueryStore(own, "SELECT * FROM t");
+    await waitForLoaded(store); // resolves before live.query() does on PGLite 0.5
+    await store.destroy();
+
+    const closed = own.close().then(() => "closed");
+    const timeout = new Promise((r) => setTimeout(() => r("timeout"), 3000));
+    expect(await Promise.race([closed, timeout])).toBe("closed");
   });
 });
 
