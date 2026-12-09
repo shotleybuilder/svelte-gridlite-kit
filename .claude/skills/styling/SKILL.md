@@ -56,7 +56,7 @@ import '@shotleybuilder/svelte-gridlite-kit/styles/gridlite.css';
 | `'airtable'` | Right-aligned: Columns, Filter, Group, Sort, View, Search (default) |
 | `'excel'` | Two rows: data controls top, view controls bottom |
 | `'shadcn'` | Search left, data controls middle, view controls right |
-| `'aggrid'` | Sidebar panel (experimental — issue #1) |
+| `'aggrid'` | Search bar on top; the table on the left; a sidebar on the right with the column list and an always-open filter panel (fixed in 0.12, issue #1) |
 
 All layouts support the `toolbarStart` and `toolbarEnd` snippets for injecting custom buttons. See the [Props API](/props-api) or [Recipes](/recipes) skills for usage.
 

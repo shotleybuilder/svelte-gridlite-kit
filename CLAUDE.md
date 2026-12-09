@@ -47,7 +47,7 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 ### Testing
 ```bash
 pnpm test:run                  # Run all tests across all packages
-pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (352 tests)
+pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (371 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (89 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (60 tests)
 pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB conformance (103 tests)
@@ -112,7 +112,7 @@ packages/
 │   │   ├── builder.ts               # FilterCondition -> SQL WHERE clause builder
 │   │   └── schema.ts                # Pure type-mapping functions only
 │   ├── components/                  # FilterBar, SortBar, GroupBar, etc.
-│   ├── utils/                       # fuzzy.ts, formatters.ts, filters.ts
+│   ├── utils/                       # fuzzy.ts, formatters.ts, filters.ts, menu.ts (ARIA menu keyboard)
 │   └── styles/gridlite.css
 ├── pglite/src/                      # @shotleybuilder/gridlite-adapter-pglite
 │   ├── adapter.ts                   # PGLiteAdapter class
@@ -202,6 +202,8 @@ packages/
 **Custom Classes** (`classNames` prop):
 - Accepts partial ClassNameMap for container, table, thead, tbody, tr, th, td, etc.
 
+**Theme tokens** (since 0.12): every colour is a `--gl-*` custom property whose light value is the `var()` fallback. Never hard-code a colour in a component `<style>`; a guard test in `r6.svelte.test.ts` fails if you do. Dark is opt-in (`theme="dark"`, `.gridlite-dark`, `[data-gridlite-theme=dark]`).
+
 ### Feature Flags
 
 Features toggled via the `features` prop:
@@ -228,7 +230,7 @@ features={{
 
 - Test framework: Vitest
 - **Core tests** (`packages/core/`): Query builder, pure functions — ~316 tests (`unit` project, Node)
-- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 36 tests (`component` project, jsdom; see `vitest.workspace.ts`)
+- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 55 tests (`component` project, jsdom; see `vitest.workspace.ts`)
 - **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~89 tests
 - **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~60 tests
 - **Conformance** (`packages/conformance/`): every descriptor through PGLite and TanStack DB; results must match unless listed in `KNOWN_DIFFERENCES` — 103 tests. Add a case here when changing either adapter's query semantics

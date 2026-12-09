@@ -68,6 +68,12 @@ The ColumnPicker dropdown appears in the toolbar with:
 />
 ```
 
+## Keyboard access (since 0.12)
+
+- **Column menu** (the ▾ button in each header): Enter opens it, the arrow keys, Home and End move through it, and Escape closes it and returns focus to the button. It has **Rename**, plus **Move left** / **Move right** when `columnReordering` is on: the keyboard versions of double-click rename and drag to reorder.
+- **Resize handle:** focusable with Tab. ArrowLeft/ArrowRight change the width by 10 px (50 px with Shift); Home and End set the minimum and maximum width.
+- **Cells:** the grid is one tab stop, and the arrow keys, Home and End move between cells. Shift+F10 or the Menu key opens the cell's filter menu (the keyboard version of right-click).
+
 ## ColumnPicker Features (Session 4-5)
 
 The ColumnPicker supports:

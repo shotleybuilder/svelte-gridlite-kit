@@ -1,5 +1,41 @@
 # Changelog
 
+## core 0.12.0, pglite 0.9.1, tanstack-db 0.11.1 — 2026-12-09
+
+Release R6: theming, accessibility, performance and the aggrid layout. Core only; nothing changes in the adapter contract. The adapters get patch releases that only widen their core peer to `^0.12.0`.
+
+### Changed
+
+- **One accent colour** (#43). The components used five different blues, indigos and purples; they now share `--gl-accent` (`#4c6ef5`). Buttons, focus rings and highlights in the filter, sort and group panels look slightly different. Set `--gl-accent` to choose your own.
+- **Unpaginated grids are capped at 1000 rows** (#60). With `features.pagination: false` the grid used to fetch and render every row. It now fetches at most `config.maxRows` (default 1000) and says "Showing the first 1000 of N rows". Set `maxRows: false` to restore the old behaviour. Infinite scroll is planned (#64).
+
+### Added
+
+- **Theming** (#43). Every colour reads a `--gl-*` custom property (24 tokens), with the old light colours as fallbacks. Map them to your app's tokens on any ancestor.
+- **Built-in dark palette, opt-in.** Use `theme="dark"`, the `gridlite-dark` class or `data-gridlite-theme="dark"` on the grid or any ancestor. `theme="light"` / `gridlite-light` forces light inside a dark ancestor. The OS colour scheme is never consulted. The token table is in the styling skill.
+- **Keyboard and screen-reader access** (#59):
+  - Menus take focus when they open; the arrow keys, Home and End move through them; Escape closes them and returns focus.
+  - The column menu has **Rename** and **Move left / Move right**.
+  - Resize handles are focusable and respond to the arrow keys.
+  - Data cells are one tab stop with arrow-key navigation, and Shift+F10 or the Menu key opens the cell menu.
+  - Sorted headers have `aria-sort`, and icon-only buttons have labels and `aria-expanded`.
+- **`config.rowKey`** (#60): a column with a unique id per row. Rows are keyed by it, so their DOM is reused when the data changes.
+- **`FilterBar` `inline` prop**: an always-open, static panel for narrow containers (used by the aggrid sidebar).
+
+### Fixed
+
+- **The `aggrid` layout** (#1): pagination sat between the table and the sidebar, the table shrank to its content, and the sidebar's filter panel was clipped. The table and pagination now fill the space beside the sidebar, and the sidebar's filters are inline.
+- **The first drag-to-reorder ignored `defaultColumnOrder`** and reshuffled columns back to schema order.
+- **Faster wide tables** (#60): column config lookups are a map instead of a linear search per cell, and rows are keyed.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.11.1 → 0.12.0.
+- `@shotleybuilder/gridlite-adapter-pglite` 0.9.0 → 0.9.1 (peer `^0.12.0`; no code changes).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.0 → 0.11.1 (peer `^0.12.0`; no code changes).
+
+Publish core first.
+
 ## core 0.11.1 — 2026-12-09
 
 ### Fixed

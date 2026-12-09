@@ -17,6 +17,7 @@ user-invocable: true
 | `rowHeight` | `RowHeight` | `'medium'` | Row height variant. Bindable (`bind:rowHeight`): the view menu changes it. |
 | `columnSpacing` | `ColumnSpacing` | `'normal'` | Column spacing variant. Bindable (`bind:columnSpacing`). |
 | `toolbarLayout` | `ToolbarLayout` | `'airtable'` | Toolbar arrangement preset |
+| `theme` | `'light' \| 'dark'` | — | Built-in palette (since 0.12). Unset, the grid uses inherited `--gl-*` tokens, light by default. See the Styling skill. |
 | `onRowClick` | `(row) => void` | — | Row click callback |
 | `onStateChange` | `(state) => void` | — | State change callback |
 
@@ -50,6 +51,8 @@ interface GridConfig {
   filterLogic?: 'and' | 'or';             // Filter combination logic
   defaultSorting?: SortConfig[];           // Sort applied on load
   defaultGrouping?: GroupConfig[];         // Grouping applied on load (max 3 levels)
+  rowKey?: string;                         // Column with a unique id per row; keys rendered rows (since 0.12)
+  maxRows?: number | false;                // Row cap when pagination is off (default 1000; false = no cap)
   pagination?: {
     pageSize: number;                      // Rows per page (default: 25); followed after mount
     pageSizeOptions?: number[];            // Page size dropdown options
@@ -58,6 +61,10 @@ interface GridConfig {
 ```
 
 The `default*` values and `filterLogic` are **initial values only**: changing them after mount does nothing, so a re-render of the parent can't wipe out the user's edits. Use `applyConfig()` or the setters to change them later. `pagination.pageSize` is the exception (since 0.10.3): when the prop changes, the grid switches to the new page size and resets to page 0.
+
+**`rowKey`** names a column whose values identify rows (a primary key). Svelte then reuses each row's DOM when the data changes instead of re-rendering by position. Without it, rows are keyed by position. Repeated values are tolerated.
+
+**`maxRows`** applies only with `features.pagination: false`. The grid asks the database for at most `maxRows` rows (a `LIMIT`, so an unbounded table is never fetched whole) and shows a notice: "Showing the first 1000 of 52,310 rows". Grouped views are not capped. Infinite scroll is planned (#64).
 
 ## GridFeatures
 
@@ -108,7 +115,7 @@ interface ColumnConfig {
 | `'airtable'` | Right-aligned: Columns, Filter, Group, Sort, View, Search |
 | `'excel'` | Two rows: data controls top, view controls bottom |
 | `'shadcn'` | Search left, data controls middle, view controls right |
-| `'aggrid'` | Sidebar panel (experimental, see issue #1) |
+| `'aggrid'` | Search bar on top; the table on the left; a sidebar on the right with the column list and an always-open filter panel (fixed in 0.12, issue #1) |
 
 ## Snippets
 
