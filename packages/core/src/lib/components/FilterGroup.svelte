@@ -15,6 +15,7 @@
 		ColumnConfig
 	} from '../types.js';
 	import { isFilterGroup } from '../types.js';
+	import { ConditionSuggestions } from '../utils/suggestions.svelte.js';
 	import FilterConditionComponent from './FilterCondition.svelte';
 	import FilterGroupComponent from './FilterGroup.svelte';
 	import type { QueryAdapter } from '../adapter.js';
@@ -39,67 +40,14 @@
 
 	const MAX_DEPTH = 3;
 
-	// ─── Value suggestion caches (per leaf condition) ──────────────────────────
+	// ─── Value suggestions (shared logic, #50) ────────────────────────────────
 
-	let columnValuesCache: Map<string, string[]> = new Map();
-	let numericRangeCache: Map<string, { min: number; max: number } | null> = new Map();
-	let conditionValues: Map<string, string[]> = $state(new Map());
-	let conditionRanges: Map<string, { min: number; max: number } | null> = $state(new Map());
+	const suggestions = new ConditionSuggestions(() => adapter);
 
-	async function getColumnValues(columnName: string): Promise<string[]> {
-		if (!columnName) return [];
-		if (columnValuesCache.has(columnName)) return columnValuesCache.get(columnName)!;
-
-		try {
-			const values = await adapter.getDistinctValues(columnName);
-			columnValuesCache.set(columnName, values);
-			return values;
-		} catch {
-			columnValuesCache.set(columnName, []);
-			return [];
-		}
-	}
-
-	async function getNumericRange(columnName: string): Promise<{ min: number; max: number } | null> {
-		if (!columnName) return null;
-		if (numericRangeCache.has(columnName)) return numericRangeCache.get(columnName)!;
-
-		try {
-			const range = await adapter.getNumericRange(columnName);
-			numericRangeCache.set(columnName, range);
-			return range;
-		} catch {
-			numericRangeCache.set(columnName, null);
-			return null;
-		}
-	}
-
-	let loadingConditions: Set<string> = new Set();
-
-	async function loadSuggestionsForCondition(conditionId: string, field: string) {
-		if (!field || loadingConditions.has(conditionId)) return;
-
-		loadingConditions.add(conditionId);
-
-		const values = await getColumnValues(field);
-		conditionValues.set(conditionId, values);
-		conditionValues = conditionValues;
-		const range = await getNumericRange(field);
-		conditionRanges.set(conditionId, range);
-		conditionRanges = conditionRanges;
-
-		loadingConditions.delete(conditionId);
-	}
-
-	// Load suggestions for leaf children
 	$effect(() => {
-		for (const child of group.children) {
-			if (!isFilterGroup(child) && child.field) {
-				if (!conditionValues.has(child.id)) {
-					loadSuggestionsForCondition(child.id, child.field);
-				}
-			}
-		}
+		suggestions.sync(
+			group.children.filter((c): c is FilterCondition => !isFilterGroup(c))
+		);
 	});
 
 	// ─── Child management ─────────────────────────────────────────────────────
@@ -112,16 +60,6 @@
 		const newChildren = [...group.children];
 		newChildren[index] = updated;
 		onUpdate({ ...group, children: newChildren });
-
-		// Reload suggestions if leaf field changed
-		if (!isFilterGroup(updated) && !isFilterGroup(group.children[index])) {
-			const prev = group.children[index] as FilterCondition;
-			if (prev.field !== updated.field && updated.field) {
-				conditionValues.delete(updated.id);
-				conditionRanges.delete(updated.id);
-				loadSuggestionsForCondition(updated.id, updated.field);
-			}
-		}
 	}
 
 	function removeChild(index: number) {
@@ -129,10 +67,7 @@
 		const newChildren = group.children.filter((_, i) => i !== index);
 		onUpdate({ ...group, children: newChildren });
 
-		if (!isFilterGroup(removed)) {
-			conditionValues.delete(removed.id);
-			conditionRanges.delete(removed.id);
-		}
+		if (!isFilterGroup(removed)) suggestions.forget(removed.id);
 	}
 
 	function addCondition() {
@@ -208,8 +143,8 @@
 							condition={child}
 							{columns}
 							{columnConfigs}
-							columnValues={conditionValues.get(child.id) ?? []}
-							numericRange={conditionRanges.get(child.id) ?? null}
+							columnValues={suggestions.values(child.id)}
+							numericRange={suggestions.range(child.id)}
 							onUpdate={(updated) => updateChild(index, updated)}
 							onRemove={() => removeChild(index)}
 						/>

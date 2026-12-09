@@ -15,6 +15,7 @@
 		ColumnConfig
 	} from '../types.js';
 	import { isFilterGroup } from '../types.js';
+	import { ConditionSuggestions } from '../utils/suggestions.svelte.js';
 	import FilterConditionComponent from './FilterCondition.svelte';
 	import FilterGroupComponent from './FilterGroup.svelte';
 	import type { QueryAdapter } from '../adapter.js';
@@ -41,88 +42,15 @@
 		onExpandedChange?: ((expanded: boolean) => void) | undefined;
 	} = $props();
 
-	// ─── Value suggestion caches ──────────────────────────────────────────────
+	// ─── Value suggestions (shared logic, #50) ────────────────────────────────
 
-	let columnValuesCache: Map<string, string[]> = new Map();
-	let numericRangeCache: Map<string, { min: number; max: number } | null> = new Map();
+	const suggestions = new ConditionSuggestions(() => adapter);
 
-	/**
-	 * Fetch distinct values for a column via SQL.
-	 * Results are cached per column name.
-	 */
-	async function getColumnValues(columnName: string): Promise<string[]> {
-		if (!columnName) return [];
-
-		if (columnValuesCache.has(columnName)) {
-			return columnValuesCache.get(columnName)!;
-		}
-
-		try {
-			const values = await adapter.getDistinctValues(columnName);
-			columnValuesCache.set(columnName, values);
-			return values;
-		} catch {
-			columnValuesCache.set(columnName, []);
-			return [];
-		}
-	}
-
-	/**
-	 * Fetch min/max range for a numeric column via SQL.
-	 * Results are cached per column name.
-	 */
-	async function getNumericRange(columnName: string): Promise<{ min: number; max: number } | null> {
-		if (!columnName) return null;
-
-		if (numericRangeCache.has(columnName)) {
-			return numericRangeCache.get(columnName)!;
-		}
-
-		try {
-			const range = await adapter.getNumericRange(columnName);
-			numericRangeCache.set(columnName, range);
-			return range;
-		} catch {
-			numericRangeCache.set(columnName, null);
-			return null;
-		}
-	}
-
-	// ─── Per-condition loaded suggestions ─────────────────────────────────────
-
-	// Reactive stores for each condition's loaded values
-	let conditionValues: Map<string, string[]> = $state(new Map());
-	let conditionRanges: Map<string, { min: number; max: number } | null> = $state(new Map());
-	let loadingConditions: Set<string> = new Set();
-
-	// Load suggestions when a condition's field changes
-	async function loadSuggestionsForCondition(conditionId: string, field: string) {
-		if (!field || loadingConditions.has(conditionId)) return;
-
-		loadingConditions.add(conditionId);
-
-		const values = await getColumnValues(field);
-		conditionValues.set(conditionId, values);
-		conditionValues = conditionValues; // trigger reactivity
-
-		const range = await getNumericRange(field);
-		conditionRanges.set(conditionId, range);
-		conditionRanges = conditionRanges; // trigger reactivity
-
-		loadingConditions.delete(conditionId);
-	}
-
-	// Watch conditions for field changes and load suggestions (leaf conditions only)
+	// Load suggestions for top-level leaf conditions (groups load their own)
 	$effect(() => {
-		for (const cond of conditions) {
-			if (!isFilterGroup(cond) && cond.field) {
-				const cached = conditionValues.get(cond.id);
-				// Load on first appearance or if field changed (cache miss implied by new field)
-				if (cached === undefined) {
-					loadSuggestionsForCondition(cond.id, cond.field);
-				}
-			}
-		}
+		suggestions.sync(
+			conditions.filter((c): c is FilterCondition => !isFilterGroup(c))
+		);
 	});
 
 	// ─── Condition management ─────────────────────────────────────────────────
@@ -150,19 +78,9 @@
 	}
 
 	function updateNode(index: number, updated: FilterNode) {
-		const prev = conditions[index];
 		const newConditions = [...conditions];
 		newConditions[index] = updated;
 		onConditionsChange(newConditions);
-
-		// If leaf field changed, reload suggestions
-		if (!isFilterGroup(updated) && !isFilterGroup(prev)) {
-			if (prev.field !== updated.field && updated.field) {
-				conditionValues.delete(updated.id);
-				conditionRanges.delete(updated.id);
-				loadSuggestionsForCondition(updated.id, updated.field);
-			}
-		}
 	}
 
 	function removeNode(index: number) {
@@ -170,11 +88,7 @@
 		const newConditions = conditions.filter((_, i) => i !== index);
 		onConditionsChange(newConditions);
 
-		// Clean up caches for removed leaf condition
-		if (!isFilterGroup(removed)) {
-			conditionValues.delete(removed.id);
-			conditionRanges.delete(removed.id);
-		}
+		if (!isFilterGroup(removed)) suggestions.forget(removed.id);
 
 		if (newConditions.length === 0) {
 			setExpanded(false);
@@ -195,21 +109,12 @@
 
 	function clearAllConditions() {
 		onConditionsChange([]);
-		conditionValues.clear();
-		conditionRanges.clear();
-		conditionValues = conditionValues;
-		conditionRanges = conditionRanges;
 		setExpanded(false);
 	}
 
 	/** Invalidate suggestion caches (call after data changes). */
 	export function invalidateCaches() {
-		columnValuesCache.clear();
-		numericRangeCache.clear();
-		conditionValues.clear();
-		conditionRanges.clear();
-		conditionValues = conditionValues;
-		conditionRanges = conditionRanges;
+		suggestions.invalidate();
 	}
 
 	// ─── Computed ─────────────────────────────────────────────────────────────
@@ -318,8 +223,8 @@
 										condition={node}
 										{columns}
 										{columnConfigs}
-										columnValues={conditionValues.get(node.id) ?? []}
-										numericRange={conditionRanges.get(node.id) ?? null}
+										columnValues={suggestions.values(node.id)}
+										numericRange={suggestions.range(node.id)}
 										onUpdate={(updated) => updateNode(index, updated)}
 										onRemove={() => removeNode(index)}
 									/>

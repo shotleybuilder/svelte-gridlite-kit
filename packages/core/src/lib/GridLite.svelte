@@ -7,7 +7,7 @@
 	 * PGLite live queries push reactive updates to the UI.
 	 */
 
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount, onDestroy, untrack } from 'svelte';
 	import type { Snippet } from 'svelte';
 	import type {
 		GridConfig,
@@ -28,6 +28,8 @@
 	} from './types.js';
 	import type { QueryAdapter, LiveQueryHandle, LiveQueryState } from './adapter.js';
 	import { mapOidToDataType } from './query/schema.js';
+	import { MAX_GROUP_LEVELS } from './types.js';
+	import { groupKeyOf, isWithin, staleKeys } from './grouping.js';
 	import FilterBar from './components/FilterBar.svelte';
 	import SortBar from './components/SortBar.svelte';
 	import GroupBar from './components/GroupBar.svelte';
@@ -92,15 +94,29 @@
 	let initialized = $state(false);
 	let error: string | null = $state(null);
 
-	// Grid state
-	let filters: FilterNode[] = $state(config?.defaultFilters ?? []);
-	let filterLogic: FilterLogic = $state(config?.filterLogic ?? 'and');
-	let sorting: SortConfig[] = $state(config?.defaultSorting ?? []);
-	let grouping: GroupConfig[] = $state(config?.defaultGrouping ?? []);
-	let globalFilter = $state(config?.defaultGlobalSearch ?? '');
-	let aggregateFilters: AggregateFilter[] = $state(config?.defaultAggregateFilters ?? []);
+	// Grid state. The config.default* values are initial values only, read
+	// untracked on purpose: later config changes must not reset user edits.
+	// Use applyConfig() to change them after mount.
+	const initial = untrack(() => config);
+	let filters: FilterNode[] = $state(initial?.defaultFilters ?? []);
+	let filterLogic: FilterLogic = $state(initial?.filterLogic ?? 'and');
+	let sorting: SortConfig[] = $state(initial?.defaultSorting ?? []);
+	let grouping: GroupConfig[] = $state(initial?.defaultGrouping ?? []);
+	let globalFilter = $state(initial?.defaultGlobalSearch ?? '');
+	let aggregateFilters: AggregateFilter[] = $state(initial?.defaultAggregateFilters ?? []);
 	let page = $state(0);
-	let pageSize = $state(config?.pagination?.pageSize ?? 25);
+	let pageSize = $state(initial?.pagination?.pageSize ?? 25);
+	// Unlike the defaults, config.pagination.pageSize keeps applying: when the
+	// prop changes after mount, the grid switches to it (#50).
+	let appliedConfigPageSize = initial?.pagination?.pageSize;
+	$effect(() => {
+		const next = config?.pagination?.pageSize;
+		if (next === undefined || next === appliedConfigPageSize) return;
+		appliedConfigPageSize = next;
+		untrack(() => {
+			if (next !== pageSize) setPageSize(next);
+		});
+	});
 	let totalRows = $state(0);
 	let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 	let filterDebounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -149,12 +165,12 @@
 	let columnVisibility: Record<string, boolean> = $state({});
 
 	// Column order state
-	let columnOrder: string[] = $state(config?.defaultColumnOrder ?? []);
+	let columnOrder: string[] = $state(initial?.defaultColumnOrder ?? []);
 	let draggedColumnId: string | null = $state(null);
 	let dragOverColumnId: string | null = $state(null);
 
 	// Column sizing state
-	let columnSizing: Record<string, number> = $state(config?.defaultColumnSizing ?? {});
+	let columnSizing: Record<string, number> = $state(initial?.defaultColumnSizing ?? {});
 	let resizingColumn: string | null = $state(null);
 	let resizeStartX = $state(0);
 	let resizeStartWidth = $state(0);
@@ -280,9 +296,27 @@
 
 	/** Build a composite key for a group row (using values up to its depth) */
 	function groupKey(group: GroupRow): string {
-		return Object.entries(group.values)
-			.map(([col, val]) => `${col}=${val === null || val === undefined ? '__null__' : String(val)}`)
-			.join('::');
+		return groupKeyOf(group.values);
+	}
+
+	/** Every key that has a live handle or is marked expanded. */
+	function trackedGroupKeys(): Set<string> {
+		return new Set([...groupHandles.keys(), ...expandedGroups]);
+	}
+
+	/** Destroy the handles of these groups and forget their expanded/loading state (#51). */
+	function dropGroupKeys(keys: string[]) {
+		if (keys.length === 0) return;
+		const drop = new Set(keys);
+		for (const key of drop) {
+			const handle = groupHandles.get(key);
+			if (handle) {
+				groupHandles.delete(key); // detach first: its subscriber checks this
+				handle.destroy();
+			}
+		}
+		expandedGroups = new Set([...expandedGroups].filter((k) => !drop.has(k)));
+		groupLoading = new Set([...groupLoading].filter((k) => !drop.has(k)));
 	}
 
 	// ─── Query Building & Subscription ────────────────────────────────────────
@@ -573,15 +607,11 @@
 
 				groupData = newGroupData;
 
-				// Clean up handles for groups that no longer exist
+				// Clean up groups that no longer exist, and everything nested under them.
+				// Nested keys under surviving groups are kept, so expanded sub-groups
+				// stay open across live updates (#51).
 				const currentKeys = new Set(newGroupData.map((g) => groupKey(g)));
-				for (const [key, handle] of groupHandles) {
-					if (!currentKeys.has(key)) {
-						handle.destroy();
-						groupHandles.delete(key);
-						expandedGroups = new Set([...expandedGroups].filter((k) => k !== key));
-					}
-				}
+				dropGroupKeys(staleKeys(trackedGroupKeys(), null, currentKeys));
 
 			});
 
@@ -701,6 +731,19 @@
 					});
 
 					updateGroupInTree(key, { subGroups });
+
+					// Sub-groups that vanished take their nested handles with them (#51)
+					const subKeys = new Set(subGroups.map((g) => groupKey(g)));
+					dropGroupKeys(staleKeys(trackedGroupKeys(), key, subKeys));
+
+					// Expanded sub-groups without a live handle (e.g. after a rebuild
+					// replaced every handle) are re-subscribed, level by level.
+					for (const sg of subGroups) {
+						const sgKey = groupKey(sg);
+						if (expandedGroups.has(sgKey) && !groupHandles.has(sgKey)) {
+							fetchGroupChildren(sg);
+						}
+					}
 
 					// Clear loading for this group
 					const next = new Set(groupLoading);
@@ -902,14 +945,9 @@
 		const key = groupKey(group);
 		const next = new Set(expandedGroups);
 		if (next.has(key)) {
-			next.delete(key);
-			expandedGroups = next;
-			// Destroy live subscription for this group
-			const handle = groupHandles.get(key);
-			if (handle) {
-				await handle.destroy();
-				groupHandles.delete(key);
-			}
+			// Collapse this group and everything inside it: nested handles and
+			// expanded sub-group keys would otherwise leak (#51).
+			dropGroupKeys([...trackedGroupKeys()].filter((k) => isWithin(k, key)));
 			// Clear sub-groups and children
 			updateGroupInTree(key, { subGroups: null, children: null });
 		} else {
@@ -1020,8 +1058,16 @@
 		};
 	}
 
+	/** NULL or empty cells: `equals null` is dropped by the builder, so use is_empty (#50). */
+	const isBlank = (value: unknown) => value === null || value === undefined || value === '';
+
 	function handleContextFilterEquals(columnName: string, value: unknown) {
 		const id = `ctx-${Date.now()}`;
+		if (isBlank(value)) {
+			setFilters([...filters, { id, field: columnName, operator: 'is_empty', value: null }], filterLogic);
+			filterExpanded = true;
+			return;
+		}
 		const col = columns.find((c) => c.name === columnName);
 		const isJson = col?.dataType === 'json';
 		// JSONB columns need jsonb_has_key; for objects, stringify; for primitives, convert to string
@@ -1035,6 +1081,11 @@
 
 	function handleContextFilterNotEquals(columnName: string, value: unknown) {
 		const id = `ctx-${Date.now()}`;
+		if (isBlank(value)) {
+			setFilters([...filters, { id, field: columnName, operator: 'is_not_empty', value: null }], filterLogic);
+			filterExpanded = true;
+			return;
+		}
 		const col = columns.find((c) => c.name === columnName);
 		const isJson = col?.dataType === 'json';
 		const operator = isJson ? 'jsonb_not_has_key' as const : 'not_equals' as const;
@@ -1082,7 +1133,9 @@
 	}
 
 	function handleColumnMenuGroup(columnName: string) {
-		// Add grouping for this column if not already grouped
+		// Add grouping for this column if not already grouped, up to the GroupBar's limit (#50)
+		const active = grouping.filter((g) => g.column !== '');
+		if (active.length >= MAX_GROUP_LEVELS) return;
 		if (!grouping.some((g) => g.column === columnName)) {
 			setGrouping([...grouping, { column: columnName }]);
 			groupExpanded = true;
@@ -1322,12 +1375,17 @@
 	}
 
 	function nextRowDetail() {
-		if (rowDetailIndex < storeState.rows.length - 1) {
+		if (rowDetailIndex < detailRows.length - 1) {
 			rowDetailIndex++;
 		}
 	}
 
-	let rowDetailRow = $derived(rowDetailIndex >= 0 ? storeState.rows[rowDetailIndex] ?? null : null);
+	/** Open row detail from a grouped child row (#42). */
+	function openGroupedRowDetail(row: Record<string, unknown>) {
+		const index = detailRows.indexOf(row);
+		if (index >= 0) openRowDetail(index);
+	}
+
 
 	// Flatten the group tree into a renderable list of items
 	interface FlatGroupItem {
@@ -1361,6 +1419,15 @@
 	}
 
 	let flatGroupItems = $derived(isGrouped ? flattenGroupTree(groupData) : []);
+
+	/** Rows that row detail navigates: visible data rows, in display order (#42). */
+	let detailRows = $derived(
+		isGrouped
+			? flatGroupItems.flatMap((item) => (item.type === 'child' ? [item.row] : []))
+			: storeState.rows
+	);
+
+	let rowDetailRow = $derived(rowDetailIndex >= 0 ? detailRows[rowDetailIndex] ?? null : null);
 
 	// ─── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -1859,13 +1926,15 @@
 								<tr
 									class={`gridlite-tr gridlite-group-child ${classNames.tr ?? ''}`}
 									onclick={() => {
+										if (features.rowDetail) openGroupedRowDetail(row);
 										onRowClick?.(row);
 									}}
-									role={onRowClick ? 'button' : undefined}
-									tabindex={onRowClick ? 0 : undefined}
+									role={onRowClick || features.rowDetail ? 'button' : undefined}
+									tabindex={onRowClick || features.rowDetail ? 0 : undefined}
 									onkeydown={(e) => {
 										if ((e.key === 'Enter' || e.key === ' ')) {
 											e.preventDefault();
+											if (features.rowDetail) openGroupedRowDetail(row);
 											onRowClick?.(row);
 										}
 									}}
@@ -2039,7 +2108,7 @@
 			<RowDetailModal
 				isOpen={rowDetailOpen}
 				hasPrev={rowDetailIndex > 0}
-				hasNext={rowDetailIndex < storeState.rows.length - 1}
+				hasNext={rowDetailIndex < detailRows.length - 1}
 				onClose={closeRowDetail}
 				onPrev={prevRowDetail}
 				onNext={nextRowDetail}

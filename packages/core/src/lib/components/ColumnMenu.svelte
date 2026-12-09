@@ -80,24 +80,19 @@
 		}
 	}
 
+	// Listeners are added a tick after opening, so the click that opened the
+	// menu doesn't immediately close it. The cleanup cancels that timer, so
+	// closing or unmounting before it fires can't leave listeners behind (#50).
 	$effect(() => {
-		if (typeof document !== 'undefined') {
-			if (isOpen) {
-				setTimeout(() => {
-					document.addEventListener('mousedown', handleClickOutside);
-					document.addEventListener('keydown', handleKeydown);
-				}, 0);
-			} else {
-				document.removeEventListener('mousedown', handleClickOutside);
-				document.removeEventListener('keydown', handleKeydown);
-			}
-		}
-
+		if (!isOpen) return;
+		const timer = setTimeout(() => {
+			document.addEventListener('mousedown', handleClickOutside);
+			document.addEventListener('keydown', handleKeydown);
+		}, 0);
 		return () => {
-			if (typeof document !== 'undefined') {
-				document.removeEventListener('mousedown', handleClickOutside);
-				document.removeEventListener('keydown', handleKeydown);
-			}
+			clearTimeout(timer);
+			document.removeEventListener('mousedown', handleClickOutside);
+			document.removeEventListener('keydown', handleKeydown);
 		};
 	});
 </script>

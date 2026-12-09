@@ -4,10 +4,11 @@
 	 *
 	 * Prev/next row navigation via arrow keys or buttons.
 	 * Content provided via named slot.
-	 * Uses onMount lifecycle instead of isBrowser checks.
+	 * While open: Escape closes, arrow keys navigate (except inside form fields),
+	 * Tab is trapped in the dialog, body scroll is locked, and focus returns to
+	 * the previously focused element on close.
 	 */
 
-	import { onMount, onDestroy } from 'svelte';
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -17,6 +18,7 @@
 		onClose,
 		onPrev = undefined,
 		onNext = undefined,
+		label = 'Row details',
 		children
 	}: {
 		isOpen?: boolean;
@@ -25,12 +27,12 @@
 		onClose: () => void;
 		onPrev?: (() => void) | undefined;
 		onNext?: (() => void) | undefined;
+		/** Accessible name for the dialog. */
+		label?: string;
 		children?: Snippet;
 	} = $props();
 
 	let modalElement: HTMLElement | null = $state(null);
-	let previouslyFocused: HTMLElement | null = null;
-	let mounted = false;
 
 	function handleClose() {
 		onClose();
@@ -44,15 +46,51 @@
 		if (hasNext && onNext) onNext();
 	}
 
+	function isEditable(target: EventTarget | null): boolean {
+		const el = target as HTMLElement | null;
+		return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
+	}
+
+	const FOCUSABLE =
+		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+	/** Keep Tab focus inside the dialog. */
+	function trapTab(event: KeyboardEvent) {
+		if (!modalElement) return;
+		const items = [...modalElement.querySelectorAll<HTMLElement>(FOCUSABLE)];
+		if (items.length === 0) {
+			event.preventDefault();
+			modalElement.focus();
+			return;
+		}
+		const first = items[0];
+		const last = items[items.length - 1];
+		const active = document.activeElement;
+		const inside = modalElement.contains(active);
+		if (event.shiftKey && (active === first || active === modalElement || !inside)) {
+			event.preventDefault();
+			last.focus();
+		} else if (!event.shiftKey && (active === last || !inside)) {
+			event.preventDefault();
+			first.focus();
+		}
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
+			event.preventDefault();
 			onClose();
+		} else if (event.key === 'Tab') {
+			trapTab(event);
+		} else if (isEditable(event.target)) {
+			// Arrow keys belong to the field being edited.
+			return;
 		} else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			if (hasPrev && onPrev) onPrev();
+			handlePrev();
 		} else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
 			event.preventDefault();
-			if (hasNext && onNext) onNext();
+			handleNext();
 		}
 	}
 
@@ -62,34 +100,23 @@
 		}
 	}
 
+	// Effects don't run during SSR, so no mounted flag is needed (#50). The
+	// effect depends only on isOpen; the cleanup undoes everything on close
+	// and on unmount.
 	$effect(() => {
-		if (!mounted) return;
-		if (isOpen) {
-			previouslyFocused = document.activeElement as HTMLElement;
-			document.addEventListener('keydown', handleKeydown);
-			document.body.style.overflow = 'hidden';
-			requestAnimationFrame(() => {
-				modalElement?.focus();
-			});
-		} else {
-			document.removeEventListener('keydown', handleKeydown);
-			document.body.style.overflow = '';
-			if (previouslyFocused) {
-				previouslyFocused.focus();
-				previouslyFocused = null;
-			}
-		}
-	});
+		if (!isOpen) return;
+		const previouslyFocused = document.activeElement as HTMLElement | null;
+		const previousOverflow = document.body.style.overflow;
+		document.addEventListener('keydown', handleKeydown);
+		document.body.style.overflow = 'hidden';
+		const frame = requestAnimationFrame(() => modalElement?.focus());
 
-	onMount(() => {
-		mounted = true;
-	});
-
-	onDestroy(() => {
-		if (mounted) {
+		return () => {
+			cancelAnimationFrame(frame);
 			document.removeEventListener('keydown', handleKeydown);
-			document.body.style.overflow = '';
-		}
+			document.body.style.overflow = previousOverflow;
+			if (previouslyFocused?.isConnected) previouslyFocused.focus();
+		};
 	});
 </script>
 
@@ -102,6 +129,7 @@
 			bind:this={modalElement}
 			role="dialog"
 			aria-modal="true"
+			aria-label={label}
 			tabindex="-1"
 		>
 			<div class="row-detail-header">

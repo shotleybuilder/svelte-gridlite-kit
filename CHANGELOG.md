@@ -1,5 +1,36 @@
 # Changelog
 
+## core 0.10.3 — 2026-12-09
+
+Release R3: Svelte 5 regressions and grouped-view state. Core only; both adapters are unchanged and work with core 0.10.3.
+
+### Fixed
+
+- **Row detail keyboard handling never worked** (#50). A Svelte 4 `mounted` flag stopped the modal's effect from ever re-running, so Escape, arrow-key navigation, focus handling and the body scroll lock all did nothing, and a keyboard user was stuck behind the backdrop. The effect now runs on open and cleans up on close and unmount. Tab is trapped inside the dialog, focus returns to the row on close, and the dialog has an accessible name (new optional `label` prop on `RowDetailModal`, default "Row details"). Arrow keys are left alone while typing in a field inside custom `rowDetail` content.
+- **Filter value suggestions and numeric range hints never appeared** (#50). The `Map` self-assignment used to trigger an update is a no-op in Svelte 5. FilterBar and FilterGroup now share one suggestion cache built on `SvelteMap`. If a condition's field changes while its suggestions are loading, the late result is dropped instead of showing the previous field's values. Concurrent conditions on the same column share one query.
+- **The column menu could leave document listeners behind** (#50) when it was closed or unmounted within a tick of opening.
+- **"Filter by value" on an empty or NULL cell did nothing** (#50). It added `equals null`, which the query builder drops as unfilled. It now adds `is_empty` (or `is_not_empty` for "Exclude value").
+- **The column menu's "Group by" could add a fourth level** (#50), past the GroupBar's limit of three.
+- **Changing `config.pagination.pageSize` after mount was ignored** (#50). GridLite now switches to the new page size. Other `config.default*` values are still initial values only (use `applyConfig()` to change them); this is now explicit in the code, and svelte-check reports no warnings.
+- **Expanded sub-groups snapped shut on any live update** (#51). The cleanup after each group-summary refresh only knew top-level keys, so it destroyed every nested subscription. Groups that still exist, and everything under them, now stay open and live. Sub-groups that disappear take their nested subscriptions with them.
+- **Collapsing a group leaked its sub-groups' live queries** (#51), and re-expanding it showed an open chevron with no rows. Collapsing now closes the group and everything inside it.
+- **Expanded sub-groups went stale after a filter, sort or search change** (#51). Only top-level groups were re-subscribed after a rebuild. Nested expanded groups are now restored level by level.
+- **Row detail didn't open from rows inside groups** (#42). Clicking a grouped row, or pressing Enter or Space on it, now opens row detail. Prev/next moves through the visible rows in display order across expanded groups. Grouped rows get `role="button"` and `tabindex` when `features.rowDetail` is on.
+
+### Internal
+
+- Group keys are now encoded, so a value containing `::` or `=` can't be mistaken for a nested level, and NULL can't collide with a string. The key helpers are in `src/lib/grouping.ts`, with unit tests.
+- `MAX_GROUP_LEVELS` is shared by GroupBar and GridLite (exported from `types.ts`, not from the package index).
+- 18 new tests: 8 unit tests for the group-key helpers and 10 component tests, all of which fail on 0.10.2.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.10.2 → 0.10.3
+
+### Migration
+
+None required.
+
 ## core 0.10.2 — 2026-12-09
 
 Release R2: GridLite query lifecycle. Typing in filters and search no longer remounts the grid, overlapping queries no longer leak or show stale rows, and GridLite now has component tests. Core only; both adapters are unchanged and work with core 0.10.2.

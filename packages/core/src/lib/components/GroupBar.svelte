@@ -9,6 +9,7 @@
 	 * unlike svelte-table-kit which used simple string[] grouping.
 	 */
 
+	import { MAX_GROUP_LEVELS } from '../types.js';
 	import type {
 		GroupConfig,
 		AggregationConfig,
@@ -33,7 +34,7 @@
 		onExpandedChange?: ((expanded: boolean) => void) | undefined;
 	} = $props();
 
-	const MAX_LEVELS = 3;
+	const MAX_LEVELS = MAX_GROUP_LEVELS;
 
 	const aggregateFunctions: { value: AggregateFunction; label: string }[] = [
 		{ value: 'count', label: 'Count' },

@@ -202,6 +202,9 @@ export interface SortConfig {
 
 // ─── Grouping ───────────────────────────────────────────────────────────────
 
+/** Maximum nested grouping levels (GroupBar and the column menu). */
+export const MAX_GROUP_LEVELS = 3;
+
 export interface GroupConfig {
   column: string;
   aggregations?: AggregationConfig[];
