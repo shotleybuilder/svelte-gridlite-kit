@@ -27,6 +27,7 @@ user-invocable: true
 import { createPGLiteAdapter } from '@shotleybuilder/gridlite-adapter-pglite';
 const adapter = createPGLiteAdapter({ db, table: 'employees' });
 // or: createPGLiteAdapter({ db, query: 'SELECT ...' })
+// or: createPGLiteAdapter({ db, table: 'orders', schema: 'sales' })
 ```
 
 **TanStack DB adapter:**

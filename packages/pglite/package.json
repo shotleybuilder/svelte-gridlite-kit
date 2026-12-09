@@ -30,7 +30,7 @@
     "prepublishOnly": "node ../../scripts/release/check-peers.mjs && npm run build"
   },
   "peerDependencies": {
-    "@electric-sql/pglite": ">=0.2.0",
+    "@electric-sql/pglite": ">=0.5.0 <0.7.0",
     "@shotleybuilder/svelte-gridlite-kit": "^0.10.0"
   },
   "devDependencies": {

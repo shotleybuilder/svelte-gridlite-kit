@@ -193,3 +193,22 @@ describe("emissions", () => {
     expect(empty[0].rows).toEqual([]);
   });
 });
+
+describe("contract (#58)", () => {
+  it("fields carry GridLite data types", async () => {
+    const { adapter } = await setup([{ id: 1, name: "a", qty: 1 }]);
+    const s = await watch(adapter.createLiveQuery({})).next();
+    expect(s.fields).toEqual([
+      { name: "id", dataType: "number" },
+      { name: "name", dataType: "text" },
+      { name: "qty", dataType: "number" },
+    ]);
+  });
+
+  it("init() rejects when there are no columns", async () => {
+    const collection = createCollection(
+      localOnlyCollectionOptions<Item, number>({ id: `live-${++seq}`, getKey: (r) => r.id, initialData: [] }),
+    );
+    await expect(createTanStackDBAdapter({ collection, columns: [] }).init()).rejects.toThrow(/no columns/);
+  });
+});

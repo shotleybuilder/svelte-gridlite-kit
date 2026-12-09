@@ -10,6 +10,7 @@
 import type { Collection } from "@tanstack/db";
 import type {
   QueryAdapter,
+  LiveHandle,
   LiveQueryHandle,
   ColumnStateEntry,
   QueryDescriptor,
@@ -84,6 +85,10 @@ export class TanStackDBAdapter implements QueryAdapter {
     } else if (this.schemaOption) {
       this.columns = deriveColumnsFromZodSchema(this.schemaOption);
     }
+    if (this.columns.length === 0) {
+      // The contract: init() rejects when no columns can be found (#58)
+      throw new Error("TanStackDBAdapter: no columns (pass `columns` or a Zod object `schema`)");
+    }
     this.allowedColumns = this.columns.map((c) => c.name);
     this.schema = makeSchema(this.columns);
   }
@@ -106,7 +111,7 @@ export class TanStackDBAdapter implements QueryAdapter {
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
   private get fields() {
-    return this.columns.map((c) => ({ name: c.name, dataTypeID: 0 }));
+    return this.columns.map((c) => ({ name: c.name, dataType: c.dataType }));
   }
 
   private live<D>(descriptor: D, compile: (d: D) => CompiledQuery): LiveQueryHandle {
@@ -141,7 +146,7 @@ export class TanStackDBAdapter implements QueryAdapter {
     return (await snapshot(this.collection, this.predicate(query))).length;
   }
 
-  createLiveGroupSummary(query: GroupSummaryDescriptor): LiveQueryHandle {
+  createLiveGroupSummary(query: GroupSummaryDescriptor): LiveHandle {
     return this.live(query, (q) => {
       const predicate = this.predicate(q);
       groupRows([], q, this.schema); // validate
@@ -154,7 +159,7 @@ export class TanStackDBAdapter implements QueryAdapter {
     return groupRows(rows, { grouping: query.grouping, aggregateFilters: query.aggregateFilters }, this.schema).length;
   }
 
-  createLiveGroupDetail(query: GroupDetailDescriptor): LiveQueryHandle {
+  createLiveGroupDetail(query: GroupDetailDescriptor): LiveHandle {
     return this.live(query, (q) => {
       const filter = this.predicate(q);
       const inGroup = compileGroupValues(q.groupValues, this.schema);

@@ -3,7 +3,10 @@
 // Adapter interfaces
 export type {
   QueryAdapter,
+  LiveHandle,
   LiveQueryHandle,
+  GroupLiveQueryHandle,
+  LiveQueryField,
   LiveQueryState,
   ColumnStateEntry,
   QueryDescriptor,

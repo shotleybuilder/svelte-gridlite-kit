@@ -3,3 +3,5 @@ packages:
 allowBuilds:
   esbuild: true
   svelte-preprocess: true
+minimumReleaseAgeExclude:
+  - '@electric-sql/pglite@0.6.3'

@@ -10,7 +10,9 @@ import type { PGlite } from "@electric-sql/pglite";
 import type { LiveNamespace } from "@electric-sql/pglite/live";
 import type {
   QueryAdapter,
+  LiveHandle,
   LiveQueryHandle,
+  LiveQueryState as AdapterLiveQueryState,
   ColumnStateEntry,
   QueryDescriptor,
   CountDescriptor,
@@ -22,6 +24,7 @@ import type {
   ColumnMetadata,
   ViewPreset,
 } from "@shotleybuilder/svelte-gridlite-kit/types";
+import { mapOidToDataType } from "@shotleybuilder/svelte-gridlite-kit/schema";
 import {
   quoteIdentifier,
   resolveFrom,
@@ -32,7 +35,11 @@ import {
   buildGroupDetailQuery,
 } from "@shotleybuilder/svelte-gridlite-kit/builder";
 
-import { createLiveQueryStore, type PGliteWithLive } from "./live.js";
+import {
+  createLiveQueryStore,
+  type LiveQueryStore,
+  type PGliteWithLive,
+} from "./live.js";
 import { introspectTable } from "./schema.js";
 import { runMigrations } from "./migrations.js";
 import {
@@ -51,8 +58,10 @@ import {
 export interface PGLiteAdapterOptions {
   /** PGLite instance with the live extension loaded */
   db: PGliteWithLive;
-  /** Table name (mutually exclusive with `query`) */
+  /** Table name (mutually exclusive with `query`). May be schema-qualified: `"sales.orders"`. */
   table?: string;
+  /** Schema of `table` (default `"public"`, or the prefix of a qualified `table`). */
+  schema?: string;
   /** Raw SQL query (mutually exclusive with `table`) */
   query?: string;
 }
@@ -78,9 +87,23 @@ export class PGLiteAdapter implements QueryAdapter {
     }
 
     this.db = options.db;
-    this.table = options.table;
     this.source = options.query;
+    if (options.table) {
+      const parts = options.table.split(".");
+      if (parts.length > 2 || (parts.length === 2 && options.schema)) {
+        throw new Error(
+          `PGLiteAdapter: invalid table ${JSON.stringify(options.table)} (use \`table\` with \`schema\`, or "schema.table")`,
+        );
+      }
+      [this.schemaName, this.tableName] =
+        parts.length === 2 ? [parts[0], parts[1]] : [options.schema ?? "public", parts[0]];
+      // resolveFrom quotes "schema.table" as "schema"."table"
+      this.table = `${this.schemaName}.${this.tableName}`;
+    }
   }
+
+  private schemaName = "public";
+  private tableName = "";
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -88,9 +111,43 @@ export class PGLiteAdapter implements QueryAdapter {
     await runMigrations(this.db);
 
     if (this.table) {
-      this.columns = await introspectTable(this.db, this.table);
-      this.allowedColumns = this.columns.map((c) => c.name);
+      this.columns = await introspectTable(this.db, this.tableName, this.schemaName);
+      if (this.columns.length === 0) {
+        throw new Error(
+          `PGLiteAdapter: table "${this.schemaName}"."${this.tableName}" not found (or has no columns). ` +
+            `Check the table name, and pass \`schema\` for tables outside "public".`,
+        );
+      }
+    } else {
+      this.columns = await this.introspectQuery();
+      if (this.columns.length === 0) {
+        throw new Error("PGLiteAdapter: the query returns no columns");
+      }
     }
+    this.allowedColumns = this.columns.map((c) => c.name);
+  }
+
+  /** Columns of a raw query, from a zero-row run of it (#48). */
+  private async introspectQuery(): Promise<ColumnMetadata[]> {
+    const from = resolveFrom(undefined, this.source);
+    const result = await this.db.query(`SELECT * FROM ${from} LIMIT 0`);
+    const oids = [...new Set(result.fields.map((f) => f.dataTypeID))];
+    const names = new Map<number, string>();
+    if (oids.length > 0) {
+      const types = await this.db.query<{ oid: number; t: string }>(
+        `SELECT oid::int AS oid, format_type(oid, NULL) AS t FROM pg_type WHERE oid = ANY($1::oid[])`,
+        [oids],
+      );
+      for (const r of types.rows) names.set(r.oid, r.t);
+    }
+    return result.fields.map((f) => ({
+      name: f.name,
+      dataType: mapOidToDataType(f.dataTypeID),
+      postgresType: names.get(f.dataTypeID) ?? "unknown",
+      // A query's result columns carry no nullability or default information
+      nullable: true,
+      hasDefault: false,
+    }));
   }
 
   destroy(): void {
@@ -107,19 +164,30 @@ export class PGLiteAdapter implements QueryAdapter {
     return this.allowedColumns;
   }
 
-  /**
-   * Update columns and allowedColumns from query result fields.
-   * Called by GridLite when in raw query mode after the first result.
-   */
-  setColumnsFromResult(columns: ColumnMetadata[]): void {
-    this.columns = columns;
-    this.allowedColumns = columns.map((c) => c.name);
-  }
-
   // ── Private Helpers ───────────────────────────────────────────────────────
 
   private resolveSource(): { table?: string; source?: string } {
     return this.table ? { table: this.table } : { source: this.source };
+  }
+
+  /** Map PGLite's OID fields to the adapter contract's `dataType` fields. */
+  private toAdapterState(state: { fields: { name: string; dataTypeID: number }[] } & Omit<AdapterLiveQueryState, "fields">): AdapterLiveQueryState {
+    const byName = new Map(this.columns.map((c) => [c.name, c.dataType]));
+    return {
+      ...state,
+      fields: state.fields.map((f) => ({
+        name: f.name,
+        dataType: byName.get(f.name) ?? mapOidToDataType(f.dataTypeID),
+      })),
+    };
+  }
+
+  private liveHandle(store: LiveQueryStore): LiveHandle {
+    return {
+      subscribe: (cb) => store.subscribe((s) => cb(this.toAdapterState(s))),
+      refresh: store.refresh,
+      destroy: store.destroy,
+    };
   }
 
   // ── Query Execution ───────────────────────────────────────────────────────
@@ -134,8 +202,7 @@ export class PGLiteAdapter implements QueryAdapter {
 
     // Wrap the SQL-native store to satisfy the descriptor-based LiveQueryHandle interface
     return {
-      subscribe: store.subscribe,
-      refresh: store.refresh,
+      ...this.liveHandle(store),
       update: async (newQuery: QueryDescriptor) => {
         const newBuilt = buildQuery({
           ...this.resolveSource(),
@@ -144,7 +211,6 @@ export class PGLiteAdapter implements QueryAdapter {
         });
         await store.update(newBuilt.sql, newBuilt.params);
       },
-      destroy: store.destroy,
     };
   }
 
@@ -161,19 +227,13 @@ export class PGLiteAdapter implements QueryAdapter {
     return parseInt(result.rows[0]?.total ?? "0", 10);
   }
 
-  createLiveGroupSummary(query: GroupSummaryDescriptor): LiveQueryHandle {
+  createLiveGroupSummary(query: GroupSummaryDescriptor): LiveHandle {
     const built = buildGroupSummaryQuery({
       ...this.resolveSource(),
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    const store = createLiveQueryStore(this.db, built.sql, built.params);
-    return {
-      subscribe: store.subscribe,
-      refresh: store.refresh,
-      update: async () => { /* no-op for group handles */ },
-      destroy: store.destroy,
-    };
+    return this.liveHandle(createLiveQueryStore(this.db, built.sql, built.params));
   }
 
   async executeGroupCount(query: GroupCountDescriptor): Promise<number> {
@@ -189,19 +249,13 @@ export class PGLiteAdapter implements QueryAdapter {
     return parseInt(result.rows[0]?.total ?? "0", 10);
   }
 
-  createLiveGroupDetail(query: GroupDetailDescriptor): LiveQueryHandle {
+  createLiveGroupDetail(query: GroupDetailDescriptor): LiveHandle {
     const built = buildGroupDetailQuery({
       ...this.resolveSource(),
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    const store = createLiveQueryStore(this.db, built.sql, built.params);
-    return {
-      subscribe: store.subscribe,
-      refresh: store.refresh,
-      update: async () => { /* no-op for group handles */ },
-      destroy: store.destroy,
-    };
+    return this.liveHandle(createLiveQueryStore(this.db, built.sql, built.params));
   }
 
   // ── State Persistence ─────────────────────────────────────────────────────
@@ -277,7 +331,8 @@ export class PGLiteAdapter implements QueryAdapter {
 
     let sql: string;
     if (dataType === "json") {
-      sql = `SELECT DISTINCT jsonb_object_keys(${quotedCol}) AS val FROM ${fromClause} WHERE ${quotedCol} IS NOT NULL ORDER BY val LIMIT 200`;
+      // jsonb_object_keys errors on arrays and scalars; only objects have keys (#58)
+      sql = `SELECT DISTINCT jsonb_object_keys(${quotedCol}) AS val FROM ${fromClause} WHERE jsonb_typeof(${quotedCol}) = 'object' ORDER BY val LIMIT 200`;
     } else {
       sql = `SELECT DISTINCT ${quotedCol}::TEXT AS val FROM ${fromClause} WHERE ${quotedCol} IS NOT NULL ORDER BY val LIMIT 200`;
     }

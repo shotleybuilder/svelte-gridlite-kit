@@ -144,7 +144,19 @@ const adapter = createPGLiteAdapter({
 <GridLite {adapter} config={{ id: 'joined-grid' }} />
 ```
 
-**Note:** Raw query mode disables FilterBar, SortBar, GroupBar, and global search (no table to introspect). Pagination still works.
+Since pglite 0.9.0, `init()` discovers the query's columns (it runs the query with `LIMIT 0`), so filtering, sorting, grouping, global search, value suggestions and numeric ranges all work in query mode, and only the query's columns are accepted. Nullability isn't known for query columns, so every column is treated as nullable.
+
+The query can't use `$1`-style parameters, and `init()` rejects a query that fails to run.
+
+## Tables Outside `public`
+
+```typescript
+createPGLiteAdapter({ db, table: 'orders', schema: 'sales' });
+// or
+createPGLiteAdapter({ db, table: 'sales.orders' });
+```
+
+`init()` rejects with a clear message when the table can't be found, rather than showing an empty grid.
 
 ## TanStack DB with Zod Schema
 

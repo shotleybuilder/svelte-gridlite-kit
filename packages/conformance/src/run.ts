@@ -5,7 +5,7 @@
  */
 import type {
   QueryAdapter,
-  LiveQueryHandle,
+  LiveHandle,
   QueryDescriptor,
   CountDescriptor,
   GroupSummaryDescriptor,
@@ -25,7 +25,7 @@ export type Case =
 /** Errors are results too: both adapters must reject the same bad input. */
 export type Outcome = { ok: true; value: unknown } | { ok: false; error: string };
 
-function firstLoaded(handle: LiveQueryHandle): Promise<Record<string, unknown>[]> {
+function firstLoaded(handle: LiveHandle): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("live query timed out")), 10_000);
     let unsub: (() => void) | undefined;
@@ -42,7 +42,7 @@ function firstLoaded(handle: LiveQueryHandle): Promise<Record<string, unknown>[]
   });
 }
 
-async function live(make: () => LiveQueryHandle): Promise<Record<string, unknown>[]> {
+async function live(make: () => LiveHandle): Promise<Record<string, unknown>[]> {
   const handle = make();
   try {
     return await firstLoaded(handle);

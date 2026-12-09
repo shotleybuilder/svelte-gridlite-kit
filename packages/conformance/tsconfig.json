@@ -7,7 +7,13 @@
     "noEmit": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    // Type-check against the adapters' sources (like vitest.config.ts), so a
+    // fresh clone doesn't need the adapters built first.
+    "paths": {
+      "@shotleybuilder/gridlite-adapter-pglite": ["../pglite/src/index.ts"],
+      "@shotleybuilder/gridlite-adapter-tanstack-db": ["../tanstack-db/src/index.ts"]
+    }
   },
   "include": ["src/**/*.ts", "vitest.config.ts"]
 }

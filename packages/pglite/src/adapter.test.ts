@@ -559,25 +559,138 @@ describe("createLiveQuery", () => {
   });
 });
 
-// ─── setColumnsFromResult ───────────────────────────────────────────────────
+// ─── #48 / #58: introspection in both modes ──────────────────────────────────
 
-describe("setColumnsFromResult", () => {
-  it("updates columns and allowedColumns", async () => {
-    const db = await createTestDb();
+/** First settled state of a handle. */
+function firstState(handle: { subscribe: (cb: (s: any) => void) => () => void }): Promise<any> {
+  return new Promise((resolve) => {
+    let unsub: (() => void) | undefined;
+    unsub = handle.subscribe((s) => {
+      if (s.loading) return;
+      resolve(s);
+      queueMicrotask(() => unsub?.());
+    });
+  });
+}
+
+describe("query mode introspection (#48)", () => {
+  let db: PGliteWithLive;
+  beforeEach(async () => {
+    db = await createTestDb();
+    await seedEmployees(db);
+  });
+
+  it("init() discovers the query's columns and types", async () => {
     const adapter = new PGLiteAdapter({
       db,
-      query: "SELECT 1 AS a, 2 AS b",
+      query: "SELECT name, salary, active, hired_date, salary * 2 AS double FROM employees",
     });
-
-    expect(adapter.getAllowedColumns()).toEqual([]);
-
-    adapter.setColumnsFromResult([
-      { name: "a", dataType: "number", pgType: "integer" },
-      { name: "b", dataType: "number", pgType: "integer" },
-    ]);
-
-    expect(adapter.getAllowedColumns()).toEqual(["a", "b"]);
+    await adapter.init();
+    expect(adapter.getAllowedColumns()).toEqual(["name", "salary", "active", "hired_date", "double"]);
     const cols = await adapter.introspect();
-    expect(cols.length).toBe(2);
+    expect(cols.map((c) => [c.name, c.dataType, c.postgresType])).toEqual([
+      ["name", "text", "text"],
+      ["salary", "number", "numeric"],
+      ["active", "boolean", "boolean"],
+      ["hired_date", "date", "date"],
+      ["double", "number", "numeric"],
+    ]);
+  });
+
+  it("global search works in query mode", async () => {
+    const adapter = new PGLiteAdapter({ db, query: "SELECT * FROM employees" });
+    await adapter.init();
+    expect(await adapter.executeCount({ globalSearch: "Alice" })).toBe(1);
+    const state = await firstState(adapter.createLiveQuery({ globalSearch: "Alice" }));
+    expect(state.rows.map((r: any) => r.name)).toEqual(["Alice"]);
+  });
+
+  it("the allowlist applies in query mode", async () => {
+    const adapter = new PGLiteAdapter({ db, query: "SELECT name FROM employees" });
+    await adapter.init();
+    await expect(
+      adapter.executeCount({ filters: [{ id: "f", field: "salary", operator: "equals", value: 1 }] }),
+    ).rejects.toThrow(/Column not found/);
+  });
+
+  it("getNumericRange works in query mode", async () => {
+    const adapter = new PGLiteAdapter({ db, query: "SELECT * FROM employees" });
+    await adapter.init();
+    expect(await adapter.getNumericRange("salary")).toEqual({ min: 85000, max: 120000 });
+  });
+
+  it("init() rejects a broken query", async () => {
+    const adapter = new PGLiteAdapter({ db, query: "SELECT * FROM nope" });
+    await expect(adapter.init()).rejects.toThrow();
+  });
+});
+
+describe("table mode validation (#58)", () => {
+  let db: PGliteWithLive;
+  beforeEach(async () => {
+    db = await createTestDb();
+    await seedEmployees(db);
+    await db.exec(`CREATE SCHEMA sales; CREATE TABLE sales.orders (id INT, total NUMERIC)`);
+    await db.query(`INSERT INTO sales.orders VALUES (1, 10), (2, 20)`);
+  });
+
+  it("init() rejects a missing table with a clear message", async () => {
+    const adapter = new PGLiteAdapter({ db, table: "employes" });
+    await expect(adapter.init()).rejects.toThrow(/"public"."employes" not found/);
+  });
+
+  it("init() rejects a table in another schema unless `schema` is given", async () => {
+    await expect(new PGLiteAdapter({ db, table: "orders" }).init()).rejects.toThrow(/pass `schema`/);
+
+    const adapter = new PGLiteAdapter({ db, table: "orders", schema: "sales" });
+    await adapter.init();
+    expect(adapter.getAllowedColumns()).toEqual(["id", "total"]);
+    expect(await adapter.executeCount({})).toBe(2);
+  });
+
+  it('accepts a qualified "schema.table"', async () => {
+    const adapter = new PGLiteAdapter({ db, table: "sales.orders" });
+    await adapter.init();
+    expect(await adapter.executeCount({})).toBe(2);
+    expect(await adapter.getDistinctValues("total")).toEqual(["10", "20"]);
+  });
+
+  it("rejects a qualified table together with `schema`", () => {
+    expect(() => new PGLiteAdapter({ db, table: "sales.orders", schema: "x" })).toThrow(/invalid table/);
+  });
+});
+
+describe("contract (#58)", () => {
+  it("fields carry GridLite data types, not OIDs", async () => {
+    const db = await createTestDb();
+    await seedEmployees(db);
+    const adapter = new PGLiteAdapter({ db, table: "employees" });
+    await adapter.init();
+    const state = await firstState(adapter.createLiveQuery({ pageSize: 1, page: 0 }));
+    expect(state.fields).toEqual([
+      { name: "id", dataType: "number" },
+      { name: "name", dataType: "text" },
+      { name: "department", dataType: "text" },
+      { name: "salary", dataType: "number" },
+      { name: "active", dataType: "boolean" },
+      { name: "hired_date", dataType: "date" },
+    ]);
+    const group = adapter.createLiveGroupSummary({ grouping: [{ column: "department" }] });
+    expect("update" in group).toBe(false);
+    const g = await firstState(group);
+    expect(g.fields).toEqual([
+      { name: "department", dataType: "text" },
+      { name: "_count", dataType: "number" },
+    ]);
+    await group.destroy();
+  });
+
+  it("getDistinctValues on a jsonb column skips arrays and scalars", async () => {
+    const db = await createTestDb();
+    await db.query(`CREATE TABLE j (id INT, data JSONB)`);
+    await db.query(`INSERT INTO j VALUES (1, '{"a":1}'), (2, '[1,2]'), (3, '"s"'), (4, '{"b":2}'), (5, NULL)`);
+    const adapter = new PGLiteAdapter({ db, table: "j" });
+    await adapter.init();
+    expect(await adapter.getDistinctValues("data")).toEqual(["a", "b"]);
   });
 });

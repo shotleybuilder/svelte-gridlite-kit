@@ -26,8 +26,12 @@
 		ColumnSpacing,
 		ToolbarLayout
 	} from './types.js';
-	import type { QueryAdapter, LiveQueryHandle, LiveQueryState } from './adapter.js';
-	import { mapOidToDataType } from './query/schema.js';
+	import type {
+		QueryAdapter,
+		LiveHandle,
+		LiveQueryHandle,
+		LiveQueryState
+	} from './adapter.js';
 	import { MAX_GROUP_LEVELS } from './types.js';
 	import { groupKeyOf, isWithin, staleKeys } from './grouping.js';
 	import FilterBar from './components/FilterBar.svelte';
@@ -192,8 +196,8 @@
 	let groupLoading: Set<string> = $state(new Set());
 
 	// Live group subscription handles
-	let groupSummaryHandle: LiveQueryHandle | null = $state(null);
-	let groupHandles: Map<string, LiveQueryHandle> = $state(new Map());
+	let groupSummaryHandle: LiveHandle | null = $state(null);
+	let groupHandles: Map<string, LiveHandle> = $state(new Map());
 
 	// Row detail state
 	let rowDetailOpen = $state(false);
@@ -313,12 +317,9 @@
 			// Initialize the adapter (runs migrations, introspects schema, etc.)
 			await adapter.init();
 
-			// Get columns from the adapter (populated for table mode, empty for query mode)
+			// Columns are discovered by the adapter in both table and query mode (#48)
 			columns = await adapter.introspect();
 			allowedColumns = adapter.getAllowedColumns();
-
-			// Table mode returns columns from introspect(); query mode returns empty
-			// (columns will be derived from live query result fields later)
 
 			// Load persisted column state (labels, visibility, order, widths)
 			if (config?.id) {
@@ -437,11 +438,12 @@
 			reloading = false;
 			hasLoaded = true;
 
-			// In raw query mode, derive columns from result fields on first result
+			// Fallback for adapters whose introspect() returned nothing: use the
+			// result fields. Built-in adapters always introspect (#48).
 			if (columns.length === 0 && state.fields.length > 0) {
 				columns = state.fields.map((f) => ({
 					name: f.name,
-					dataType: mapOidToDataType(f.dataTypeID),
+					dataType: f.dataType,
 					postgresType: 'unknown',
 					nullable: true,
 					hasDefault: false
@@ -489,7 +491,7 @@
 	async function destroyAllGroupHandles() {
 		// Detach first so an overlapping rebuild can't destroy the same handles twice.
 		const handles = [groupSummaryHandle, ...groupHandles.values()].filter(
-			(h): h is LiveQueryHandle => h !== null
+			(h): h is LiveHandle => h !== null
 		);
 		groupSummaryHandle = null;
 		groupHandles.clear();

@@ -318,9 +318,10 @@
 	}
 
 	/** What the user typed for an `in` list, kept so "a, " doesn't snap back to "a". */
-	let listText = $state(formatInList(condition.value));
+	let listText = $state('');
 	$effect(() => {
-		// Follow outside changes (e.g. applyConfig), not our own edits
+		// Set from the condition on mount, then follow outside changes
+		// (e.g. applyConfig) but not our own edits
 		const formatted = formatInList(condition.value);
 		if (formatInList(parseInList(listText)) !== formatted) listText = formatted;
 	});
