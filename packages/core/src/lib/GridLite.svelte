@@ -50,13 +50,10 @@
 		toolbarLayout = 'airtable',
 		onRowClick = undefined,
 		onStateChange = undefined,
-		toolbarStart: toolbarStartProp = undefined,
-		toolbarEnd: toolbarEndProp = undefined,
-		rowDetail: rowDetailProp = undefined,
-		'toolbar-start': toolbarStartLegacy = undefined,
-		'toolbar-end': toolbarEndLegacy = undefined,
-		cell,
-		'row-detail': rowDetailLegacy = undefined
+		toolbarStart = undefined,
+		toolbarEnd = undefined,
+		rowDetail = undefined,
+		cell
 	}: {
 		adapter: QueryAdapter;
 		config?: GridConfig | undefined;
@@ -73,19 +70,9 @@
 		toolbarEnd?: Snippet;
 		/** Custom row detail content. */
 		rowDetail?: Snippet<[{ row: Record<string, unknown> | null; close: () => void }]>;
-		/** @deprecated Use `toolbarStart`; hyphenated names can't be declared as inline snippets. Removed in 0.11 (#63). */
-		'toolbar-start'?: Snippet;
-		/** @deprecated Use `toolbarEnd`. Removed in 0.11 (#63). */
-		'toolbar-end'?: Snippet;
+		/** Rich cell content; receives `{ value, row, column }`. */
 		cell?: Snippet<[{ value: unknown; row: Record<string, unknown>; column: string }]>;
-		/** @deprecated Use `rowDetail`. Removed in 0.11 (#63). */
-		'row-detail'?: Snippet<[{ row: Record<string, unknown> | null; close: () => void }]>;
 	} = $props();
-
-	// camelCase props win; hyphenated names are deprecated aliases (#61)
-	let toolbarStart = $derived(toolbarStartProp ?? toolbarStartLegacy);
-	let toolbarEnd = $derived(toolbarEndProp ?? toolbarEndLegacy);
-	let rowDetail = $derived(rowDetailProp ?? rowDetailLegacy);
 
 	// ─── Internal State ───────────────────────────────────────────────────────
 

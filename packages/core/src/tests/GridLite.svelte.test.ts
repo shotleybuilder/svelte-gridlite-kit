@@ -325,8 +325,8 @@ describe("#49 overlapping rebuilds", () => {
 
 // ─── #61 camelCase snippet props ────────────────────────────────────────────
 
-describe("#61 snippet props", () => {
-  it("accepts toolbarEnd (camelCase) and toolbar-end (deprecated alias)", async () => {
+describe("#61/#63 snippet props", () => {
+  it("accepts toolbarEnd; the hyphenated alias is gone", async () => {
     const { createRawSnippet } = await import("svelte");
     const snip = (text: string) =>
       createRawSnippet(() => ({ render: () => `<span class="snip">${text}</span>` }));
@@ -336,7 +336,7 @@ describe("#61 snippet props", () => {
     camel.unmount();
 
     const legacy = await setup({ props: { "toolbar-end": snip("legacy") } });
-    expect(legacy.container.querySelector(".snip")?.textContent).toBe("legacy");
+    expect(legacy.container.querySelector(".snip")).toBeNull();
   });
 });
 

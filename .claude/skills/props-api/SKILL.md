@@ -120,7 +120,7 @@ GridLite takes Svelte 5 snippet props for rich content. Declare them inside the 
 | `toolbarEnd` | — | Custom controls at the end of the toolbar |
 | `rowDetail` | `{ row, close }` | Custom row detail modal content |
 
-`toolbar-start`, `toolbar-end` and `row-detail` are deprecated aliases (since 0.10.2, removed in 0.11). Hyphenated names can't be declared as inline snippets.
+The hyphenated names `toolbar-start`, `toolbar-end` and `row-detail` were removed in 0.11.0 (deprecated since 0.10.2).
 
 **`cell`** overrides all cell rendering. Use `column` to branch per column:
 

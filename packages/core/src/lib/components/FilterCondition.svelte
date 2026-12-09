@@ -16,7 +16,7 @@
 	} from '../types.js';
 	import { isValidInterval } from '../types.js';
 	import { fuzzyMatch, highlightMatches } from '../utils/fuzzy.js';
-	import { getOperatorsForType } from '../utils/filters.js';
+	import { getOperatorsForType, parseInList, formatInList } from '../utils/filters.js';
 	import { onMount, tick } from 'svelte';
 
 	let {
@@ -301,8 +301,29 @@
 
 	function handleOperatorChange(event: Event) {
 		const operator = (event.target as HTMLSelectElement).value as FilterOperator;
-		onUpdate({ ...condition, operator });
+		// `in` holds a list; other operators hold a single value (#62)
+		let value = condition.value;
+		if (operator === 'in' && condition.operator !== 'in') {
+			value = parseInList(formatInList(value));
+		} else if (operator !== 'in' && Array.isArray(value)) {
+			value = value[0] ?? '';
+		}
+		onUpdate({ ...condition, operator, value });
 	}
+
+	function handleListChange(event: Event) {
+		const text = (event.target as HTMLInputElement).value;
+		listText = text;
+		onUpdate({ ...condition, value: parseInList(text) });
+	}
+
+	/** What the user typed for an `in` list, kept so "a, " doesn't snap back to "a". */
+	let listText = $state(formatInList(condition.value));
+	$effect(() => {
+		// Follow outside changes (e.g. applyConfig), not our own edits
+		const formatted = formatInList(condition.value);
+		if (formatInList(parseInList(listText)) !== formatted) listText = formatted;
+	});
 
 	function handleValueChange(event: Event) {
 		const value = (event.target as HTMLInputElement).value;
@@ -600,7 +621,18 @@
 	{:else}
 		<!-- Literal value mode (default) -->
 		<div class="value-input-wrapper" bind:this={valueSuggestionsRef}>
-			{#if columnDataType === 'boolean'}
+			{#if condition.operator === 'in'}
+				<input
+					bind:this={valueInputRef}
+					type="text"
+					class="value-input"
+					value={listText}
+					oninput={handleListChange}
+					disabled={valueDisabled}
+					placeholder="value1, value2, ..."
+					autocomplete="off"
+				/>
+			{:else if columnDataType === 'boolean'}
 				<select
 					class="value-input"
 					value={condition.value || ''}

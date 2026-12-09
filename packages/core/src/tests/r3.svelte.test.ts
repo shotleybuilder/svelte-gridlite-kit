@@ -255,3 +255,27 @@ describe("#50 small items", () => {
     expect((adapter.last("flat")!.descriptor as { pageSize: number }).pageSize).toBe(3);
   });
 });
+
+describe("#62 'is any of' from the FilterBar", () => {
+  it("typing a list sends an `in` filter with an array value", async () => {
+    const { container, adapter } = await setup({
+      config: { defaultFilters: [{ id: "i", field: "dept", operator: "equals", value: "" }] },
+      features: { filtering: true },
+    });
+    await fireEvent.click(container.querySelector(".filter-toggle-btn")!);
+    await settle();
+    const select = container.querySelector<HTMLSelectElement>(".operator-select")!;
+    expect([...select.options].map((o) => o.value)).toContain("in");
+    await fireEvent.change(select, { target: { value: "in" } });
+    await settle();
+
+    const input = container.querySelector<HTMLInputElement>('input[placeholder="value1, value2, ..."]')!;
+    await fireEvent.input(input, { target: { value: "A, C" } });
+    await wait(300); // FilterBar debounce
+    await settle();
+
+    const filters = (adapter.last("flat")!.descriptor as { filters: FilterNode[] }).filters;
+    expect(filters).toEqual([expect.objectContaining({ field: "dept", operator: "in", value: ["A", "C"] })]);
+    expect([...container.querySelectorAll("tbody tr")]).toHaveLength(3);
+  });
+});

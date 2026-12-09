@@ -10,7 +10,10 @@
  * two adapters to the same results.
  *
  * - Three-valued logic: a comparison with NULL is unknown, NOT(unknown) is
- *   unknown, and only rows where the filter is true are kept.
+ *   unknown, and only rows where the filter is true are kept. Negative
+ *   operators (not_equals, not_contains, jsonb_not_has_key) are the exception
+ *   since 0.11.0: they include NULL rows, as `IS DISTINCT FROM` /
+ *   `(col IS NULL OR …)` do in core's SQL (#62).
  * - Filter values are coerced to the column's type, as Postgres coerces
  *   parameters: "95000" equals 95000 on a number column; "true" equals true.
  *   A value that can't be coerced is an error, as it is in Postgres.
@@ -198,7 +201,6 @@ function jsonbText(value: unknown): string {
 
 // ─── Three-valued logic ─────────────────────────────────────────────────────
 
-const not3 = (t: Truth): Truth => (t === null ? null : !t);
 
 function and3(values: Truth[]): Truth {
   let unknown = false;
@@ -264,10 +266,11 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     const other = c.valueColumn;
     const cmp = comparator(c.operator);
     if (!cmp) throw new QueryError(`Operator "${c.operator}" does not support column-to-column comparison`);
+    const distinct = c.operator === "not_equals"; // IS DISTINCT FROM (#62)
     return (row) => {
       const a = cell(row);
       const b = cellValue(row[other], kind);
-      if (a === null || b === null) return null;
+      if (a === null || b === null) return distinct ? (a === null) !== (b === null) : null;
       return cmp(compareValues(a, b, kind));
     };
   }
@@ -279,7 +282,8 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
       const negate = c.operator === "not_equals";
       return (row) => {
         const a = cell(row);
-        if (a === null) return null;
+        // not_equals is IS DISTINCT FROM: NULL is distinct from any value (#62)
+        if (a === null) return negate ? true : null;
         const eq = equalValues(a, v, kind);
         return negate ? !eq : eq;
       };
@@ -293,7 +297,8 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
       const negate = c.operator === "not_contains";
       return (row) => {
         const t = ilike(sqlText(row[field], type), needle, mode);
-        return negate ? not3(t) : t;
+        // not_contains is (col IS NULL OR col NOT ILIKE …) (#62)
+        return negate ? (t === null ? true : !t) : t;
       };
     }
     case "greater_than":
@@ -340,7 +345,8 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
       const negate = c.operator === "jsonb_not_has_key";
       return (row) => {
         const t = hasKey(row[field], key);
-        return negate ? not3(t) : t;
+        // jsonb_not_has_key is (col IS NULL OR NOT (col ? key)) (#62)
+        return negate ? (t === null ? true : !t) : t;
       };
     }
     default:

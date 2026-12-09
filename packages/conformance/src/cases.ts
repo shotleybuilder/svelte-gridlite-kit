@@ -36,9 +36,11 @@ export const CASES: Case[] = [
   flat("equals number", [leaf("salary", "equals", 95000)]),
   flat("equals boolean given as string", [leaf("active", "equals", "true")]),
   flat("equals date given as string", [leaf("hired", "equals", "2020-01-15")]),
-  flat("not_equals text drops NULLs", [leaf("dept", "not_equals", "Eng")]),
+  flat("not_equals text includes NULLs", [leaf("dept", "not_equals", "Eng")]),
   flat("not_equals number given as string", [leaf("salary", "not_equals", "95000")]),
   flat("not_equals boolean given as string", [leaf("active", "not_equals", "true")]),
+  flat("not_equals under OR with a NULL cell", [leaf("salary", "not_equals", "95000"), leaf("dept", "equals", "nope")], { filterLogic: "or" }),
+  flat("NOT inside AND keeps NULL rows only when the rest matches", [leaf("dept", "not_equals", "Eng"), leaf("active", "equals", "false")]),
 
   // ── LIKE family: case-insensitive, metacharacters literal (#47, #54) ──────
   flat("contains", [leaf("name", "contains", "a")]),
@@ -46,7 +48,7 @@ export const CASES: Case[] = [
   flat("contains % matches literally", [leaf("name", "contains", "%")]),
   flat("contains _ matches literally", [leaf("name", "contains", "_")]),
   flat("contains backslash", [leaf("name", "contains", "\\")]),
-  flat("not_contains drops NULLs", [leaf("dept", "not_contains", "a")]),
+  flat("not_contains includes NULLs", [leaf("dept", "not_contains", "a")]),
   flat("starts_with", [leaf("name", "starts_with", "g")]),
   flat("ends_with", [leaf("name", "ends_with", "E")]),
 
@@ -76,7 +78,7 @@ export const CASES: Case[] = [
     group("or", leaf("dept", "in", ["Marketing"]), leaf("salary", "greater_than", "115000")),
   ]),
   flat("jsonb_has_key", [leaf("meta", "jsonb_has_key", "remote")]),
-  flat("jsonb_not_has_key drops NULLs", [leaf("meta", "jsonb_not_has_key", "remote")]),
+  flat("jsonb_not_has_key includes NULLs", [leaf("meta", "jsonb_not_has_key", "remote")]),
   flat("jsonb_has_key under OR", [leaf("meta", "jsonb_has_key", "lead"), leaf("dept", "equals", "Eng")], {
     filterLogic: "or",
   }),

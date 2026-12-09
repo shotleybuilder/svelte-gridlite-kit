@@ -10,6 +10,7 @@ import { PGlite } from "@electric-sql/pglite";
 import {
   quoteIdentifier,
   resolveFrom,
+  buildWhereClause,
   buildWhereClauseFromNodes,
   buildGroupByClause,
   buildPaginationClause,
@@ -508,5 +509,28 @@ describe("R1 semantics (PGLite)", () => {
     });
     const res = await db.query<{ total: number }>(q.sql, q.params);
     expect(Number(res.rows[0].total)).toBe(2);
+  });
+});
+
+// ─── #62: negative operators include NULL rows (PGLite semantics) ────────────
+
+describe("negative operators include NULLs (#62)", () => {
+  it("not_equals, not_contains and jsonb_not_has_key keep NULL rows; positive ones don't", async () => {
+    const db = await PGlite.create();
+    await db.query(`CREATE TABLE t (id INT, name TEXT, n INT, j JSONB)`);
+    await db.query(`INSERT INTO t VALUES (1, 'a', 1, '{"k":1}'), (2, NULL, NULL, NULL), (3, 'b', 2, '{}')`);
+    const ids = async (op: string, field: string, value: unknown) => {
+      const w = buildWhereClause([{ id: "x", field, operator: op, value } as FilterCondition]);
+      const r = await db.query<{ id: number }>(`SELECT id FROM t ${w.sql} ORDER BY id`, w.params);
+      return r.rows.map((x) => x.id);
+    };
+    expect(await ids("not_equals", "name", "a")).toEqual([2, 3]);
+    expect(await ids("not_equals", "n", 1)).toEqual([2, 3]);
+    expect(await ids("not_contains", "name", "a")).toEqual([2, 3]);
+    expect(await ids("jsonb_not_has_key", "j", "k")).toEqual([2, 3]);
+    // Positive operators still never match NULL
+    expect(await ids("equals", "name", "a")).toEqual([1]);
+    expect(await ids("contains", "name", "")).toEqual([1, 2, 3]); // unfilled: skipped
+    await db.close();
   });
 });

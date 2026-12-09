@@ -69,7 +69,7 @@ Inject buttons into the toolbar with the `toolbarStart` and `toolbarEnd` snippet
 </GridLite>
 ```
 
-The hyphenated names (`toolbar-start`, `toolbar-end`, `row-detail`) still work as props but are deprecated: they can't be declared inline, and they will be removed in 0.11.
+The hyphenated names (`toolbar-start`, `toolbar-end`, `row-detail`) were removed in 0.11.0; use the camelCase names above.
 
 Works with all `toolbarLayout` presets including `aggrid`.
 

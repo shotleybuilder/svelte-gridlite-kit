@@ -173,7 +173,8 @@ function buildComparisonSQL(
     case "equals":
       return { sql: `${lhs} = ${rhs}`, params: [] };
     case "not_equals":
-      return { sql: `${lhs} != ${rhs}`, params: [] };
+      // Negative operators include NULLs (#62)
+      return { sql: `${lhs} IS DISTINCT FROM ${rhs}`, params: [] };
     case "greater_than":
     case "is_after":
       return { sql: `${lhs} > ${rhs}`, params: [] };
@@ -240,8 +241,13 @@ function buildConditionSQL(
     case "equals":
       return { sql: `${quotedCol} = ${p()}`, params: [condition.value] };
 
+    // Negative operators include NULL rows (#62): a NULL cell is "not equal
+    // to", "doesn't contain" and "doesn't have" any value.
     case "not_equals":
-      return { sql: `${quotedCol} != ${p()}`, params: [condition.value] };
+      return {
+        sql: `${quotedCol} IS DISTINCT FROM ${p()}`,
+        params: [condition.value],
+      };
 
     case "contains":
       return {
@@ -251,7 +257,7 @@ function buildConditionSQL(
 
     case "not_contains":
       return {
-        sql: `${quotedCol} NOT ILIKE '%%' || ${p()} || '%%' ${LIKE_ESCAPE}`,
+        sql: `(${quotedCol} IS NULL OR ${quotedCol} NOT ILIKE '%%' || ${p()} || '%%' ${LIKE_ESCAPE})`,
         params: [escapeLike(condition.value)],
       };
 
@@ -318,7 +324,7 @@ function buildConditionSQL(
 
     case "jsonb_not_has_key":
       return {
-        sql: `NOT (${quotedCol} ? ${p()}::text)`,
+        sql: `(${quotedCol} IS NULL OR NOT (${quotedCol} ? ${p()}::text))`,
         params: [condition.value],
       };
 
@@ -1043,9 +1049,6 @@ export interface QueryOptions {
   /** Sort configuration */
   sorting?: SortConfig[];
 
-  /** Group configuration */
-  grouping?: GroupConfig[];
-
   /** Current page (0-indexed) */
   page?: number;
 
@@ -1065,8 +1068,10 @@ export interface QueryOptions {
 /**
  * Build a complete parameterized SELECT query from grid state.
  *
- * This is the main entry point for the query builder. It composes
- * WHERE, ORDER BY, GROUP BY, and LIMIT/OFFSET clauses into a single query.
+ * This is the main entry point for flat queries. It composes WHERE,
+ * ORDER BY and LIMIT/OFFSET. Grouped queries use buildGroupSummaryQuery,
+ * buildGroupCountQuery and buildGroupDetailQuery (QueryOptions.grouping was
+ * removed in 0.11.0: it produced invalid SQL, #62).
  */
 export function buildQuery(options: QueryOptions): ParameterizedQuery {
   const {
@@ -1075,7 +1080,6 @@ export function buildQuery(options: QueryOptions): ParameterizedQuery {
     filters = [],
     filterLogic = "and",
     sorting = [],
-    grouping = [],
     page,
     pageSize,
     allowedColumns,
@@ -1084,12 +1088,6 @@ export function buildQuery(options: QueryOptions): ParameterizedQuery {
   } = options;
 
   const fromClause = resolveFrom(table, source);
-
-  // GROUP BY affects SELECT columns
-  const { selectColumns, groupBy } = buildGroupByClause(
-    grouping,
-    allowedColumns,
-  );
 
   // WHERE clause from filters + global search
   const where = buildFilterAndSearchParts({
@@ -1113,10 +1111,9 @@ export function buildQuery(options: QueryOptions): ParameterizedQuery {
 
   // Compose
   const parts = [
-    `SELECT ${selectColumns}`,
+    `SELECT *`,
     `FROM ${fromClause}`,
     whereSQL,
-    groupBy,
     orderBy,
     pagination,
   ].filter(Boolean);

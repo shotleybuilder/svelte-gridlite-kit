@@ -96,7 +96,8 @@ describe("buildWhereClause — string operators", () => {
 
   it("not_equals", () => {
     const result = buildWhereClause([fc("name", "not_equals", "Bob")]);
-    expect(result.sql).toBe('WHERE "name" != $1');
+    // Includes NULL rows (#62)
+    expect(result.sql).toBe('WHERE "name" IS DISTINCT FROM $1');
     expect(result.params).toEqual(["Bob"]);
   });
 
@@ -108,7 +109,9 @@ describe("buildWhereClause — string operators", () => {
 
   it("not_contains", () => {
     const result = buildWhereClause([fc("name", "not_contains", "test")]);
-    expect(result.sql).toBe(`WHERE "name" NOT ILIKE '%%' || $1 || '%%' ESCAPE '\\'`);
+    expect(result.sql).toBe(
+      `WHERE ("name" IS NULL OR "name" NOT ILIKE '%%' || $1 || '%%' ESCAPE '\\')`,
+    );
     expect(result.params).toEqual(["test"]);
   });
 
@@ -209,7 +212,7 @@ describe("buildWhereClause — JSONB operators", () => {
     const result = buildWhereClause([
       fc("data", "jsonb_not_has_key", "Making"),
     ]);
-    expect(result.sql).toBe('WHERE NOT ("data" ? $1::text)');
+    expect(result.sql).toBe('WHERE ("data" IS NULL OR NOT ("data" ? $1::text))');
     expect(result.params).toEqual(["Making"]);
   });
 
@@ -541,16 +544,6 @@ describe("buildQuery", () => {
       pageSize: 10,
     });
     expect(result.sql).toBe('SELECT * FROM "users" LIMIT 10 OFFSET 20');
-  });
-
-  it("with grouping", () => {
-    const result = buildQuery({
-      table: "orders",
-      grouping: [{ column: "status" }],
-    });
-    expect(result.sql).toContain('GROUP BY "status"');
-    expect(result.sql).toContain('COUNT(*) AS "_count"');
-    expect(result.sql).not.toContain("SELECT *");
   });
 
   it("all clauses composed together", () => {
@@ -1686,8 +1679,8 @@ describe("JSONB filtering (PGLite integration)", () => {
       `SELECT name FROM items ${where.sql} ORDER BY name`,
       where.params,
     );
-    // NULL tags rows are excluded by NOT (col ? key) — NULL ? key = NULL which is falsy
-    expect(result.rows.map((r) => r.name)).toEqual(["Item B", "Item D"]);
+    // NULL tags rows are included: a NULL value doesn't have the key (#62)
+    expect(result.rows.map((r) => r.name)).toEqual(["Item B", "Item D", "Item E"]);
   });
 
   it("jsonb_has_key combined with text filter", async () => {
