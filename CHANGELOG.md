@@ -1,5 +1,42 @@
 # Changelog
 
+## core 0.10.2 — 2026-12-09
+
+Release R2: GridLite query lifecycle. Typing in filters and search no longer remounts the grid, overlapping queries no longer leak or show stale rows, and GridLite now has component tests. Core only; both adapters are unchanged and work with core 0.10.2.
+
+### Fixed
+
+- **Filter and search inputs keep focus while results reload** (#44). Every reload replaced the whole grid, toolbar included, with "Loading...", so the input being typed in was destroyed and the page scrolled back to the top. The full-screen loader now shows only until the first result. Later reloads keep the previous rows on screen, dimmed, with `aria-busy="true"` on `<tbody>`.
+- **Filter edits from the FilterBar are debounced** (#44): typing "car" runs one query after 250ms instead of three. Programmatic `setFilters()` and `applyConfig()` still run immediately.
+- **Overlapping changes leaked live queries and could show stale results** (#49). Each change starts a rebuild without waiting for the previous one. Two rebuilds could each create a live query (one never destroyed), and a slow count could finish last and win. Every rebuild now takes a generation number and stops after each await if a newer one has started. Handles are detached before they're destroyed, and a replaced handle's late emissions (e.g. after a table write) are ignored.
+- **Unmounting during a rebuild left a live query running** (#49). In-flight rebuilds now stop when the component is destroyed.
+- **A query error removed the toolbar** (#49), so the filter that caused it couldn't be undone. Query errors now show as a banner (`role="alert"`, class `gridlite-error`) above the table with the toolbar still usable, and clear on the next successful query. Grouped-query errors no longer stick until remount. (Initialisation errors, where there is no schema to build a grid from, still replace the grid.)
+- **Totals didn't follow live data changes** (#49). When rows are inserted or deleted, the row (or group) count is refreshed, and the current page is clamped if it no longer exists. `onStateChange` fires again when the count settles with a different total, so `pagination.totalRows` is no longer one change behind.
+
+### Added
+
+- **`toolbarStart`, `toolbarEnd` and `rowDetail` snippet props** (#61). The hyphenated names couldn't be declared as inline snippets in Svelte 5, so they had to be defined elsewhere and passed as props. Now:
+
+  ```svelte
+  <GridLite {adapter}>
+    {#snippet toolbarEnd()}<button onclick={exportCSV}>Export</button>{/snippet}
+  </GridLite>
+  ```
+
+- **Component tests** (#40): a jsdom vitest project with `@testing-library/svelte` and an in-memory fake `QueryAdapter` (`packages/core/src/tests/`). 18 tests cover the `config.default*` initialisers, an `applyConfig()` round-trip, and regressions for #44, #49 and #61. Core now runs on vitest 3.
+
+### Deprecated
+
+- **`toolbar-start`, `toolbar-end` and `row-detail`** still work, but they will be removed in 0.11 (#63). Use `toolbarStart`, `toolbarEnd` and `rowDetail`.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.10.1 → 0.10.2
+
+### Migration
+
+None required. Rename the hyphenated snippet props before 0.11. If your tests waited for the "Loading..." text to come back after a filter change, wait for `tbody[aria-busy="false"]` instead.
+
 ## core 0.10.1, pglite 0.8.1 — 2026-12-09
 
 Release R1: security and correctness fixes from the 2026-12-09 code review. No API changes; tanstack-db is unchanged and works with core 0.10.1.

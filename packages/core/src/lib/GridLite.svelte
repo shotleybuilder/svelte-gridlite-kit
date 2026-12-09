@@ -48,10 +48,13 @@
 		toolbarLayout = 'airtable',
 		onRowClick = undefined,
 		onStateChange = undefined,
-		'toolbar-start': toolbarStart,
-		'toolbar-end': toolbarEnd,
+		toolbarStart: toolbarStartProp = undefined,
+		toolbarEnd: toolbarEndProp = undefined,
+		rowDetail: rowDetailProp = undefined,
+		'toolbar-start': toolbarStartLegacy = undefined,
+		'toolbar-end': toolbarEndLegacy = undefined,
 		cell,
-		'row-detail': rowDetail
+		'row-detail': rowDetailLegacy = undefined
 	}: {
 		adapter: QueryAdapter;
 		config?: GridConfig | undefined;
@@ -62,11 +65,25 @@
 		toolbarLayout?: ToolbarLayout;
 		onRowClick?: ((row: Record<string, unknown>) => void) | undefined;
 		onStateChange?: ((state: GridState) => void) | undefined;
+		/** Custom controls at the start of the toolbar. */
+		toolbarStart?: Snippet;
+		/** Custom controls at the end of the toolbar. */
+		toolbarEnd?: Snippet;
+		/** Custom row detail content. */
+		rowDetail?: Snippet<[{ row: Record<string, unknown> | null; close: () => void }]>;
+		/** @deprecated Use `toolbarStart`; hyphenated names can't be declared as inline snippets. Removed in 0.11 (#63). */
 		'toolbar-start'?: Snippet;
+		/** @deprecated Use `toolbarEnd`. Removed in 0.11 (#63). */
 		'toolbar-end'?: Snippet;
 		cell?: Snippet<[{ value: unknown; row: Record<string, unknown>; column: string }]>;
+		/** @deprecated Use `rowDetail`. Removed in 0.11 (#63). */
 		'row-detail'?: Snippet<[{ row: Record<string, unknown> | null; close: () => void }]>;
 	} = $props();
+
+	// camelCase props win; hyphenated names are deprecated aliases (#61)
+	let toolbarStart = $derived(toolbarStartProp ?? toolbarStartLegacy);
+	let toolbarEnd = $derived(toolbarEndProp ?? toolbarEndLegacy);
+	let rowDetail = $derived(rowDetailProp ?? rowDetailLegacy);
 
 	// ─── Internal State ───────────────────────────────────────────────────────
 
@@ -86,6 +103,21 @@
 	let pageSize = $state(config?.pagination?.pageSize ?? 25);
 	let totalRows = $state(0);
 	let searchDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+	let filterDebounceTimer: ReturnType<typeof setTimeout> | undefined;
+	const FILTER_DEBOUNCE_MS = 250;
+
+	// Query lifecycle (#44, #49)
+	/** Bumped by every rebuild; a rebuild that sees a newer value after an await is stale. */
+	let queryGen = 0;
+	let isDestroyed = false;
+	/** True once the first result (or error) has arrived; the full-screen loader shows only before that. */
+	let hasLoaded = $state(false);
+	/** True while a newer query is loading; previous rows stay visible. */
+	let reloading = $state(false);
+	/** Error from the grouped queries (flat-query errors live in storeState.error). */
+	let groupError: string | null = $state(null);
+	/** totalRows as last reported through onStateChange. */
+	let lastNotifiedTotal: number | undefined;
 
 	// Toolbar UI state
 	let filterExpanded = $state(false);
@@ -311,19 +343,33 @@
 		}
 	}
 
+	/**
+	 * Rebuild the live query from current state.
+	 *
+	 * Rebuilds can overlap (every setter calls this without awaiting), so each one
+	 * takes a generation number and bails out after any await if a newer rebuild
+	 * started or the component was destroyed (#49). Handles are detached before
+	 * they're destroyed, so two rebuilds never destroy the same handle or leak one.
+	 */
 	async function rebuildQuery() {
-		if (!initialized) return;
+		if (!initialized || isDestroyed) return;
+		const gen = ++queryGen;
+		const stale = () => gen !== queryGen || isDestroyed;
 
-		// Destroy previous store
-		if (store) {
-			await store.destroy();
-			store = null;
-		}
+		// This rebuild reads current state, so it supersedes any pending debounced one.
+		clearTimeout(filterDebounceTimer);
+		groupError = null;
+		reloading = true;
+
+		const oldStore = store;
+		store = null;
+		if (oldStore) await oldStore.destroy();
+		if (stale()) return;
 
 		const currentlyGrouped = grouping.filter((g) => g.column !== '').length > 0;
 		if (currentlyGrouped) {
 			// Grouped mode — use two-query strategy
-			await rebuildGroupedQuery();
+			await rebuildGroupedQuery(gen);
 			return;
 		}
 
@@ -332,17 +378,21 @@
 
 		// Get total count for pagination
 		if (usePagination) {
-			await updateTotalCount();
+			const total = await countRows();
+			if (stale()) return;
+			totalRows = total;
+			notifyIfTotalsChanged();
 		}
 
 		// Clear grouped state when not grouping
 		await destroyAllGroupHandles();
+		if (stale()) return;
 		groupData = [];
 		expandedGroups = new Set();
 		totalGroups = 0;
 
 		// Create live query via adapter
-		store = adapter.createLiveQuery({
+		const handle = adapter.createLiveQuery({
 			filters,
 			filterLogic,
 			sorting,
@@ -350,8 +400,21 @@
 			pageSize: usePagination ? pageSize : undefined,
 			globalSearch: globalFilter || undefined
 		});
-		store.subscribe((state) => {
+		store = handle;
+		let firstResult = true;
+		handle.subscribe((state) => {
+			// A replaced handle can still emit (e.g. after a table write); ignore it.
+			if (store !== handle) return;
+
+			if (state.loading) {
+				// Keep the previous rows on screen until the new ones arrive (#44).
+				reloading = true;
+				return;
+			}
+
 			storeState = state;
+			reloading = false;
+			hasLoaded = true;
 
 			// In raw query mode, derive columns from result fields on first result
 			if (columns.length === 0 && state.fields.length > 0) {
@@ -364,7 +427,34 @@
 				}));
 				allowedColumns = columns.map((c) => c.name);
 			}
+
+			// Later emissions mean the data changed: keep totals live (#49).
+			if (!firstResult && !state.error) refreshTotals(gen);
+			firstResult = false;
 		});
+	}
+
+	/** Re-count after a live data change, clamp the page, and report new totals. */
+	async function refreshTotals(gen: number) {
+		if (features.pagination === false) return;
+		const grouped = grouping.some((g) => g.column !== '');
+		const total = grouped
+			? await countGroups().catch(() => totalGroups)
+			: await countRows();
+		if (gen !== queryGen || isDestroyed) return;
+
+		if (grouped) totalGroups = total;
+		totalRows = total;
+
+		const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+		if (page > lastPage) {
+			// Rows were deleted from under the current page.
+			page = lastPage;
+			rebuildQuery();
+			notifyStateChange();
+			return;
+		}
+		notifyIfTotalsChanged();
 	}
 
 	/** Clean aggregations (remove entries with empty column names) */
@@ -376,17 +466,28 @@
 	}
 
 	async function destroyAllGroupHandles() {
-		if (groupSummaryHandle) {
-			await groupSummaryHandle.destroy();
-			groupSummaryHandle = null;
-		}
-		for (const handle of groupHandles.values()) {
-			await handle.destroy();
-		}
+		// Detach first so an overlapping rebuild can't destroy the same handles twice.
+		const handles = [groupSummaryHandle, ...groupHandles.values()].filter(
+			(h): h is LiveQueryHandle => h !== null
+		);
+		groupSummaryHandle = null;
 		groupHandles.clear();
+		await Promise.all(handles.map((h) => h.destroy()));
 	}
 
-	async function rebuildGroupedQuery() {
+	function countGroups(): Promise<number> {
+		const top = cleanAgg(grouping.filter((g) => g.column !== '')[0]);
+		return adapter.executeGroupCount({
+			grouping: [top],
+			filters,
+			filterLogic,
+			globalSearch: globalFilter || undefined,
+			aggregateFilters
+		});
+	}
+
+	async function rebuildGroupedQuery(gen: number) {
+		const stale = () => gen !== queryGen || isDestroyed;
 		// Derive directly from `grouping` — the $: validGrouping reactive declaration
 		// may not have re-run yet when called synchronously from applyConfig()
 		const groupingSnapshot = grouping.filter((g) => g.column !== '');
@@ -395,6 +496,7 @@
 		try {
 			// Destroy previous group subscriptions
 			await destroyAllGroupHandles();
+			if (stale()) return;
 
 			const usePagination = features.pagination !== false;
 
@@ -407,14 +509,11 @@
 
 			// Get total group count for pagination
 			if (usePagination) {
-				totalGroups = await adapter.executeGroupCount({
-					grouping: [topGroupConfig],
-					filters,
-					filterLogic,
-					globalSearch: globalFilter || undefined,
-					aggregateFilters
-				});
-				totalRows = totalGroups;
+				const total = await countGroups();
+				if (stale()) return;
+				totalGroups = total;
+				totalRows = total;
+				notifyIfTotalsChanged();
 			}
 
 			// Re-check after await — grouping may have been cleared
@@ -422,7 +521,7 @@
 
 			// Create live subscription for top-level group summaries
 			const topCol = groupingSnapshot[0].column;
-			groupSummaryHandle = adapter.createLiveGroupSummary({
+			const summaryHandle = adapter.createLiveGroupSummary({
 				grouping: [topGroupConfig],
 				filters,
 				filterLogic,
@@ -432,13 +531,24 @@
 				pageSize: usePagination ? pageSize : undefined,
 				aggregateFilters
 			});
+			groupSummaryHandle = summaryHandle;
+			let firstSummary = true;
 
-			groupSummaryHandle.subscribe((state) => {
-				if (state.loading) return;
-				if (state.error) {
-					error = state.error.message;
+			summaryHandle.subscribe((state) => {
+				if (groupSummaryHandle !== summaryHandle) return; // replaced
+				if (state.loading) {
+					reloading = true;
 					return;
 				}
+				reloading = false;
+				hasLoaded = true;
+				if (state.error) {
+					groupError = state.error.message;
+					return;
+				}
+				groupError = null;
+				if (!firstSummary) refreshTotals(gen);
+				firstSummary = false;
 
 				// Build GroupRow[] from live summary results
 				const newGroupData: GroupRow[] = state.rows.map((row) => {
@@ -473,35 +583,32 @@
 					}
 				}
 
-				// Unlock the template gate
-				storeState = { ...storeState, loading: false };
 			});
 
 			// Subscribe expanded groups (e.g. after a filter/sort change that rebuilds)
 			// Wait for initial summary data to arrive first
 			await new Promise<void>((resolve) => {
-				if (groupData.length > 0 || !groupSummaryHandle) {
-					resolve();
-					return;
-				}
-				let unsub: (() => void) | undefined;
-				unsub = groupSummaryHandle.subscribe((state) => {
-					if (!state.loading) {
-						unsub?.();
+				let done = false;
+				const unsub = summaryHandle.subscribe((state) => {
+					if (!done && !state.loading) {
+						done = true;
+						queueMicrotask(() => unsub());
 						resolve();
 					}
 				});
 			});
+			if (stale()) return;
 
 			// Re-subscribe expanded groups
 			for (const group of groupData) {
 				const key = groupKey(group);
 				if (expandedGroups.has(key)) {
 					await fetchGroupChildren(group);
+					if (stale()) return;
 				}
 			}
 		} catch (err) {
-			error = err instanceof Error ? err.message : String(err);
+			if (!stale()) groupError = err instanceof Error ? err.message : String(err);
 		}
 	}
 
@@ -567,6 +674,7 @@
 
 				const subCol = groupingSnapshot[nextDepth].column;
 				handle.subscribe((state) => {
+					if (groupHandles.get(key) !== handle) return; // replaced or collapsed
 					if (state.loading) return;
 
 					const subGroups: GroupRow[] = state.rows.map((row) => {
@@ -612,6 +720,7 @@
 				groupHandles.set(key, handle);
 
 				handle.subscribe((state) => {
+					if (groupHandles.get(key) !== handle) return; // replaced or collapsed
 					if (state.loading) return;
 
 					updateGroupInTree(key, { children: state.rows });
@@ -660,15 +769,15 @@
 		return node;
 	}
 
-	async function updateTotalCount() {
+	async function countRows(): Promise<number> {
 		try {
-			totalRows = await adapter.executeCount({
+			return await adapter.executeCount({
 				filters,
 				filterLogic,
 				globalSearch: globalFilter || undefined
 			});
 		} catch {
-			totalRows = 0;
+			return 0;
 		}
 	}
 
@@ -764,7 +873,13 @@
 		notifyStateChange();
 	}
 
+	/** Report state again when a count settles with a different total than last reported (#49). */
+	function notifyIfTotalsChanged() {
+		if (totalRows !== lastNotifiedTotal) notifyStateChange();
+	}
+
 	function notifyStateChange() {
+		lastNotifiedTotal = totalRows;
 		if (onStateChange) {
 			onStateChange({
 				columnVisibility: Object.fromEntries(columns.map((c) => [c.name, isColumnVisible(c.name)])),
@@ -832,8 +947,19 @@
 
 	// ─── FilterBar handlers ───────────────────────────────────────────────────
 
+	/**
+	 * Filter edits from the FilterBar. State updates immediately (so the inputs
+	 * stay in sync), but the query is debounced: typing "car" runs one query,
+	 * not three (#44). Programmatic setFilters() still rebuilds immediately.
+	 */
 	function handleFiltersChange(newFilters: FilterNode[]) {
-		setFilters(newFilters, filterLogic);
+		filters = newFilters;
+		page = 0;
+		clearTimeout(filterDebounceTimer);
+		filterDebounceTimer = setTimeout(() => {
+			rebuildQuery();
+			notifyStateChange();
+		}, FILTER_DEBOUNCE_MS);
 	}
 
 	function handleLogicChange(newLogic: FilterLogic) {
@@ -1243,20 +1369,18 @@
 	});
 
 	onDestroy(() => {
+		// Any in-flight rebuild sees this and exits without creating a query (#49).
+		isDestroyed = true;
+		queryGen++;
 		clearTimeout(searchDebounceTimer);
+		clearTimeout(filterDebounceTimer);
 		if (resizingColumn) {
 			handleResizeEnd();
 		}
-		if (store) {
-			store.destroy();
-		}
-		if (groupSummaryHandle) {
-			groupSummaryHandle.destroy();
-		}
-		for (const handle of groupHandles.values()) {
-			handle.destroy();
-		}
-		groupHandles.clear();
+		const oldStore = store;
+		store = null;
+		oldStore?.destroy();
+		destroyAllGroupHandles();
 	});
 </script>
 
@@ -1264,11 +1388,12 @@
 
 <div class={containerClass}>
 	{#if error}
+		<!-- Initialisation failed: there is no schema to build a grid from -->
 		<div class="gridlite-empty">{error}</div>
-	{:else if !initialized || storeState.loading}
+	{:else if !initialized || !hasLoaded}
+		<!-- Full-screen loader only until the first result; later reloads keep the
+		     grid (and focused inputs) mounted (#44) -->
 		<div class="gridlite-loading">Loading...</div>
-	{:else if storeState.error}
-		<div class="gridlite-empty">Error: {storeState.error.message}</div>
 	{:else}
 		{#if toolbarLayout !== 'aggrid'}
 			<div class="gridlite-toolbar">
@@ -1580,6 +1705,14 @@
 			</div>
 		{/if}
 
+		{#if storeState.error || groupError}
+			<!-- Query errors leave the toolbar in place so the user can undo the
+			     filter that caused them (#49) -->
+			<div class="gridlite-error" role="alert">
+				Error: {storeState.error?.message ?? groupError}
+			</div>
+		{/if}
+
 		<div class="gridlite-body" class:gridlite-aggrid-body={toolbarLayout === 'aggrid'}>
 		<div class="gridlite-table-wrap">
 		<table
@@ -1666,7 +1799,11 @@
 					{/each}
 				</tr>
 			</thead>
-			<tbody class={`gridlite-tbody ${classNames.tbody ?? ''}`}>
+			<tbody
+				class={`gridlite-tbody ${classNames.tbody ?? ''}`}
+				class:gridlite-reloading={reloading}
+				aria-busy={reloading}
+			>
 				{#if isGrouped}
 					<!-- Grouped view: flattened tree of group headers and child rows -->
 					{#if flatGroupItems.length === 0}

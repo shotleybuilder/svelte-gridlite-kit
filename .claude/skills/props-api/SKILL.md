@@ -88,7 +88,7 @@ interface ColumnConfig {
 }
 ```
 
-> **Note:** `format()` returns plain strings only. For rich HTML (badges, links, buttons), use the `cell` slot instead. See [Slots](#slots) below.
+> **Note:** `format()` returns plain strings only. For rich HTML (badges, links, buttons), use the `cell` snippet instead. See [Snippets](#snippets) below.
 
 ## RowHeight
 
@@ -107,55 +107,57 @@ interface ColumnConfig {
 | `'shadcn'` | Search left, data controls middle, view controls right |
 | `'aggrid'` | Sidebar panel (experimental, see issue #1) |
 
-## Slots
+## Snippets
 
-GridLite exposes named slots for rich content rendering:
+GridLite takes Svelte 5 snippet props for rich content. Declare them inside the `<GridLite>` tag, or pass a snippet defined elsewhere as a prop:
 
-| Slot | Props | Purpose |
+| Snippet | Argument | Purpose |
 |---|---|---|
-| `cell` | `let:value let:row let:column` | Rich HTML cell content (badges, links, buttons) |
-| `toolbar-start` | — | Custom controls at the start of the toolbar |
-| `toolbar-end` | — | Custom controls at the end of the toolbar |
-| `row-detail` | `let:row let:close` | Custom row detail modal content |
+| `cell` | `{ value, row, column }` | Rich HTML cell content (badges, links, buttons) |
+| `toolbarStart` | — | Custom controls at the start of the toolbar |
+| `toolbarEnd` | — | Custom controls at the end of the toolbar |
+| `rowDetail` | `{ row, close }` | Custom row detail modal content |
 
-**Cell slot** — Overrides all cell rendering. Use `column` to branch per-column:
+`toolbar-start`, `toolbar-end` and `row-detail` are deprecated aliases (since 0.10.2, removed in 0.11). Hyphenated names can't be declared as inline snippets.
+
+**`cell`** overrides all cell rendering. Use `column` to branch per column:
 
 ```svelte
 <GridLite {adapter} config={...}>
-  <svelte:fragment slot="cell" let:value let:row let:column>
+  {#snippet cell({ value, row, column })}
     {#if column === 'status'}
       <span class="badge">{value}</span>
     {:else}
       {value ?? ''}
     {/if}
-  </svelte:fragment>
+  {/snippet}
 </GridLite>
 ```
 
-When no `cell` slot is provided, `format()` functions are used as fallback, then raw values.
+When no `cell` snippet is provided, `format()` functions are used as fallback, then raw values.
 
-**Toolbar slots** — Inject custom buttons into both standard and aggrid toolbar layouts:
+**`toolbarStart` / `toolbarEnd`** inject custom buttons into both the standard and aggrid toolbar layouts:
 
 ```svelte
 <GridLite {adapter} config={...}>
-  <svelte:fragment slot="toolbar-start">
-    <button on:click={saveView}>Save View</button>
-  </svelte:fragment>
-  <svelte:fragment slot="toolbar-end">
-    <button on:click={exportCSV}>Export</button>
-  </svelte:fragment>
+  {#snippet toolbarStart()}
+    <button onclick={saveView}>Save View</button>
+  {/snippet}
+  {#snippet toolbarEnd()}
+    <button onclick={exportCSV}>Export</button>
+  {/snippet}
 </GridLite>
 ```
 
-**Row detail slot** — Override the default key-value detail modal. Falls back to built-in layout when not provided:
+**`rowDetail`** overrides the default key-value detail modal. The built-in layout is used when it isn't provided:
 
 ```svelte
 <GridLite {adapter} config={...} features={{ rowDetail: true }}>
-  <div slot="row-detail" let:row let:close>
-    <h3>{row.name}</h3>
-    <p>Price: ${row.price}</p>
-    <button on:click={close}>Close</button>
-  </div>
+  {#snippet rowDetail({ row, close })}
+    <h3>{row?.name}</h3>
+    <p>Price: ${row?.price}</p>
+    <button onclick={close}>Close</button>
+  {/snippet}
 </GridLite>
 ```
 

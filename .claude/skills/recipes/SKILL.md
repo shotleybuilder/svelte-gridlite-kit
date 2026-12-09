@@ -1,6 +1,6 @@
 ---
 name: gridlite-recipes
-description: "GridLite common integration patterns: custom cell formatters, rich cell rendering via slots, toolbar slots, row detail modal, raw query mode, programmatic refresh. Use for copy-paste examples."
+description: "GridLite common integration patterns: custom cell formatters, rich cell rendering via snippets, toolbar snippets, row detail modal, raw query mode, programmatic refresh. Use for copy-paste examples."
 user-invocable: true
 ---
 
@@ -29,13 +29,13 @@ Use `format()` for simple text-only formatting:
 />
 ```
 
-## Rich Cell Rendering (HTML via Slot)
+## Rich Cell Rendering (HTML via Snippet)
 
-Use `<slot name="cell">` for badges, links, buttons, or any HTML:
+Pass a `cell` snippet for badges, links, buttons, or any HTML:
 
 ```svelte
 <GridLite {adapter} config={{ id: 'grid' }}>
-  <svelte:fragment slot="cell" let:value let:row let:column>
+  {#snippet cell({ value, row, column })}
     {#if column === 'status'}
       <span class="badge" class:active={value === 'active'}>
         {value}
@@ -47,27 +47,29 @@ Use `<slot name="cell">` for badges, links, buttons, or any HTML:
     {:else}
       {value ?? ''}
     {/if}
-  </svelte:fragment>
+  {/snippet}
 </GridLite>
 ```
 
-The cell slot receives `value` (cell value), `row` (full row object), and `column` (column name string). When no cell slot is provided, `format()` is used as fallback.
+The `cell` snippet receives `{ value, row, column }`: the cell value, the full row object, and the column name. When no `cell` snippet is provided, `format()` is used as fallback.
 
 ## Custom Toolbar Buttons
 
-Inject buttons into the toolbar with `toolbar-start` and `toolbar-end` slots:
+Inject buttons into the toolbar with the `toolbarStart` and `toolbarEnd` snippets:
 
 ```svelte
 <GridLite {adapter} config={{ id: 'grid' }}>
-  <svelte:fragment slot="toolbar-start">
-    <button on:click={saveView}>Save View</button>
-  </svelte:fragment>
-  <svelte:fragment slot="toolbar-end">
-    <button on:click={exportCSV}>Export CSV</button>
-    <button on:click={reparse}>Reparse</button>
-  </svelte:fragment>
+  {#snippet toolbarStart()}
+    <button onclick={saveView}>Save View</button>
+  {/snippet}
+  {#snippet toolbarEnd()}
+    <button onclick={exportCSV}>Export CSV</button>
+    <button onclick={reparse}>Reparse</button>
+  {/snippet}
 </GridLite>
 ```
+
+The hyphenated names (`toolbar-start`, `toolbar-end`, `row-detail`) still work as props but are deprecated: they can't be declared inline, and they will be removed in 0.11.
 
 Works with all `toolbarLayout` presets including `aggrid`.
 
@@ -101,18 +103,18 @@ Default (auto-generated key-value layout):
 />
 ```
 
-Custom row detail content via `row-detail` slot:
+Custom row detail content via the `rowDetail` snippet:
 
 ```svelte
 <GridLite {adapter} config={{ id: 'grid' }} features={{ rowDetail: true }}>
-  <div slot="row-detail" let:row let:close>
-    <h3>{row.name}</h3>
+  {#snippet rowDetail({ row, close })}
+    <h3>{row?.name}</h3>
     <dl>
-      <dt>Email</dt><dd>{row.email}</dd>
-      <dt>Department</dt><dd>{row.department}</dd>
+      <dt>Email</dt><dd>{row?.email}</dd>
+      <dt>Department</dt><dd>{row?.department}</dd>
     </dl>
-    <button on:click={close}>Close</button>
-  </div>
+    <button onclick={close}>Close</button>
+  {/snippet}
 </GridLite>
 ```
 

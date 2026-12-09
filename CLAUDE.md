@@ -46,7 +46,7 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 ### Testing
 ```bash
 pnpm test:run                  # Run all tests across all packages
-pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (303 tests)
+pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (321 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (73 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (78 tests)
 ```
@@ -220,7 +220,8 @@ features={{
 ## Testing Strategy
 
 - Test framework: Vitest
-- **Core tests** (`packages/core/`): Query builder, pure functions — ~303 tests
+- **Core tests** (`packages/core/`): Query builder, pure functions — ~303 tests (`unit` project, Node)
+- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 18 tests (`component` project, jsdom; see `vitest.workspace.ts`)
 - **PGLite tests** (`packages/pglite/`): Adapter, live queries, schema, migrations, views — ~73 tests
 - **TanStack DB tests** (`packages/tanstack-db/`): Adapter, operators, query translation, storage — ~78 tests
 - PGLite can be instantiated in-memory for tests (no IndexedDB needed)

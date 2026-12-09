@@ -3,7 +3,7 @@
   =============================
   Two approaches:
   1. format() functions — return plain strings (simple formatting)
-  2. <slot name="cell"> — full HTML/component rendering (badges, links, buttons)
+  2. {#snippet cell(...)} — full HTML/component rendering (badges, links, buttons)
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -57,22 +57,13 @@
 	}
 </script>
 
-<!-- Custom toolbar buttons. GridLite's prop is named 'toolbar-end', which is not a
-     valid snippet identifier, so define it under another name and pass it explicitly. -->
-{#snippet exportButton()}
-	<button class="toolbar-btn" onclick={() => alert('Export clicked')}>
-		Export CSV
-	</button>
-{/snippet}
-
 <main>
 	<h1>Custom Cell Rendering</h1>
-	<p>Rich HTML cells via <code>&lt;slot name="cell"&gt;</code>: badges, colored tags, links, and action buttons.</p>
+	<p>Rich HTML cells via a <code>cell</code> snippet: badges, colored tags, links, and action buttons.</p>
 
 	{#if ready && adapter}
 		<GridLite
 			{adapter}
-			toolbar-end={exportButton}
 			config={{
 				id: 'custom-cells',
 				columns: [
@@ -96,6 +87,12 @@
 			}}
 		>
 			<!-- Rich cell rendering via snippet -->
+			{#snippet toolbarEnd()}
+				<button class="toolbar-btn" onclick={() => alert('Export clicked')}>
+					Export CSV
+				</button>
+			{/snippet}
+
 			{#snippet cell({ value, row, column })}
 				{#if column === 'price'}
 					<span class="price">${Number(value).toFixed(2)}</span>
