@@ -274,6 +274,7 @@ describe('full column pipeline', () => {
 
 		// Only 3 visible — title, making_review, making_classification hidden
 		expect(names(visible)).toEqual(['law_name', 'family', 'function']);
+		expect(names(ordered)).toEqual(['law_name', 'family', 'function']);
 		// This matches the bug screenshot! But the ColumnPicker would also show them as hidden
 	});
 

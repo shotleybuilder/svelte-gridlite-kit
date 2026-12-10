@@ -1,0 +1,19 @@
+{
+	"plugins": ["prettier-plugin-svelte"],
+	"overrides": [
+		{
+			"files": ["*.svelte", "*.svelte.ts"],
+			"options": {
+				"parser": "svelte",
+				"useTabs": true,
+				"singleQuote": true,
+				"trailingComma": "none",
+				"printWidth": 100
+			}
+		},
+		{
+			"files": ["*.svelte.ts"],
+			"options": { "parser": "typescript" }
+		}
+	]
+}

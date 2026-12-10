@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+.svelte-kit
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+pnpm-workspace.yaml
+# Prose is written by hand; Prettier would rewrap it
+*.md
+.claude

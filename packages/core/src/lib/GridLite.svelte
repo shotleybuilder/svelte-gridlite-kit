@@ -101,7 +101,6 @@
 	// ─── Internal State ───────────────────────────────────────────────────────
 
 	let columns: ColumnMetadata[] = $state([]);
-	let allowedColumns: string[] = $state([]);
 	let initialized = $state(false);
 	let error: string | null = $state(null);
 
@@ -355,7 +354,6 @@
 			const discovered = await target.introspect();
 			if (stale()) return;
 			columns = discovered;
-			allowedColumns = target.getAllowedColumns();
 
 			// Load persisted column state (labels, visibility, order, widths)
 			if (config?.id) {
@@ -422,7 +420,6 @@
 		groupError = null;
 		storeState = { rows: [], fields: [], loading: true, error: null };
 		columns = [];
-		allowedColumns = [];
 		customLabels = {};
 		columnVisibility = {};
 		columnOrder = untrack(() => config?.defaultColumnOrder ?? []);
@@ -550,7 +547,6 @@
 					nullable: true,
 					hasDefault: false
 				}));
-				allowedColumns = columns.map((c) => c.name);
 			}
 
 			// Later emissions mean the data changed: keep totals live (#49).
@@ -2217,7 +2213,7 @@
 								</div>
 								{#if features.columnResizing}
 									<!-- A focusable separator is the WAI-ARIA window splitter pattern -->
-									<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+									<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
 									<div
 										class="gridlite-resize-handle"
 										class:resizing={resizingColumn === col.name}

@@ -14,12 +14,16 @@
     "check": "node scripts/release/check-peers.mjs && pnpm prepare:core && pnpm -r check",
     "prepare:core": "pnpm --filter @shotleybuilder/svelte-gridlite-kit exec svelte-kit sync && pnpm --filter @shotleybuilder/svelte-gridlite-kit exec svelte-package",
     "check:peers": "node scripts/release/check-peers.mjs",
-    "lint": "pnpm -r lint",
-    "format": "pnpm -r format",
+    "lint": "prettier --check . && pnpm --filter @shotleybuilder/svelte-gridlite-kit exec eslint .",
+    "format": "prettier --write .",
     "package": "pnpm --filter @shotleybuilder/svelte-gridlite-kit package"
   },
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "pnpm@12.28.0"
+  "packageManager": "pnpm@12.28.0",
+  "devDependencies": {
+    "prettier": "^3.8.1",
+    "prettier-plugin-svelte": "^3.5.1"
+  }
 }

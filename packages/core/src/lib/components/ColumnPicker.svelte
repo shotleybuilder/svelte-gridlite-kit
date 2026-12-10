@@ -402,7 +402,7 @@
 					<span>Visible</span>
 					<span class="gridlite-column-picker-section-count">{totalVisible}</span>
 				</div>
-				{#each visibleCols as col, i (col.name)}
+				{#each visibleCols as col (col.name)}
 					{@const globalIdx = allItems.indexOf(col)}
 					{@const isSelected = selectedColumns.has(col.name)}
 					{@const isDragged = draggedColumns.includes(col.name)}
