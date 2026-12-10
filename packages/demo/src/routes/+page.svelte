@@ -11,6 +11,7 @@
     /examples/custom-cells  — Currency, date, boolean, rating formatters
     /examples/raw-query     — JOIN, aggregate, CTE queries via `query` prop
     /examples/record-panel  — Non-modal row detail beside the grid (#65)
+    /examples/infinite-scroll — 100k rows behind one scrollbar (#64)
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

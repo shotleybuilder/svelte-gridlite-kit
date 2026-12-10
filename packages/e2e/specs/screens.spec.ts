@@ -22,6 +22,7 @@ const ROUTES = [
   "/examples/raw-query",
   "/examples/record-panel",
   "/examples/persistence",
+  "/examples/infinite-scroll",
 ];
 
 /**

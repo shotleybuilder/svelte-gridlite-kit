@@ -25,6 +25,17 @@
 	import type { QueryAdapter, LiveHandle, LiveQueryHandle, LiveQueryState } from './adapter.js';
 	import { MAX_GROUP_LEVELS } from './types.js';
 	import { displayValue } from './utils/formatters.js';
+	import { BlockLoader } from './utils/blocks.js';
+	import {
+		BLOCK_SIZE,
+		FALLBACK_ROW_PX,
+		blocksFor,
+		layout,
+		reachableRows,
+		scrollToShow,
+		visibleRange,
+		windowRange
+	} from './utils/window.js';
 	import { groupKeyOf, isWithin, staleKeys } from './grouping.js';
 	import FilterBar from './components/FilterBar.svelte';
 	import SortBar from './components/SortBar.svelte';
@@ -382,6 +393,7 @@
 		store = null;
 		oldStore?.destroy();
 		await destroyAllGroupHandles();
+		stopScroll();
 		initialized = false;
 		hasLoaded = false;
 		error = null;
@@ -468,13 +480,15 @@
 
 		const currentlyGrouped = grouping.filter((g) => g.column !== '').length > 0;
 		if (currentlyGrouped) {
-			// Grouped mode — use two-query strategy
+			// Grouped mode — use two-query strategy (scroll mode pages when grouped)
+			stopScroll();
 			await rebuildGroupedQuery(gen);
 			return;
 		}
 
 		// Build descriptor from current UI state
 		const usePagination = mode === 'paged';
+		const scrolling = mode === 'scroll';
 
 		// Get total count for pagination
 		if (usePagination) {
@@ -483,6 +497,12 @@
 			totalRows = total;
 			notifyIfTotalsChanged();
 		}
+		// Scroll mode sizes the scrollbar from the count, applied with the new rows
+		let scrollTotal = 0;
+		if (scrolling) {
+			scrollTotal = await countRows();
+			if (stale()) return;
+		}
 
 		// Clear grouped state when not grouping
 		await destroyAllGroupHandles();
@@ -490,6 +510,12 @@
 		groupData = [];
 		expandedGroups = new Set();
 		totalGroups = 0;
+
+		if (scrolling) {
+			startScroll(gen, scrollTotal);
+			return;
+		}
+		stopScroll();
 
 		// Unpaginated mode fetches at most maxRows (+1 to detect more) (#60)
 		const cap = usePagination ? null : rowCapFor(config);
@@ -952,6 +978,7 @@
 	}
 
 	export function setPage(newPage: number) {
+		if (mode === 'scroll') return; // one scrolling result: no pages
 		page = Math.max(0, Math.min(newPage, totalPages - 1));
 		rebuildQuery();
 		notifyStateChange();
@@ -960,6 +987,11 @@
 	export function setPageSize(newPageSize: number) {
 		pageSize = newPageSize;
 		page = 0;
+		if (mode === 'scroll') {
+			// Kept for paged mode; blocks have their own size
+			notifyStateChange();
+			return;
+		}
 		rebuildQuery();
 		notifyStateChange();
 	}
@@ -1004,7 +1036,7 @@
 		if (search !== undefined) globalSearch = search;
 		if (options.aggregateFilters !== undefined) aggregateFilters = options.aggregateFilters;
 		if (options.pageSize !== undefined) pageSize = options.pageSize;
-		page = options.page ?? 0;
+		page = mode === 'scroll' ? 0 : (options.page ?? 0);
 		if (options.columnVisibility !== undefined) columnVisibility = options.columnVisibility;
 		if (options.columnOrder !== undefined) columnOrder = options.columnOrder;
 		if (options.columnSizing !== undefined) columnSizing = options.columnSizing;
@@ -1399,6 +1431,25 @@
 			return;
 		}
 		const tr = td.parentElement as HTMLTableRowElement;
+		if (mode === 'scroll') {
+			// By absolute index: the next row may not be rendered or loaded yet
+			const index = Number(tr.dataset.index);
+			const pageRows = Math.max(1, Math.floor((viewportPx - headPx) / rowPx) - 1);
+			const jump = event.ctrlKey || event.metaKey;
+			let to: number | null = null;
+			if (event.key === 'ArrowDown') to = index + 1;
+			else if (event.key === 'ArrowUp') to = index - 1;
+			else if (event.key === 'PageDown') to = index + pageRows;
+			else if (event.key === 'PageUp') to = index - pageRows;
+			else if (jump && event.key === 'Home') to = 0;
+			else if (jump && event.key === 'End') to = scrollRows - 1;
+			if (to !== null) {
+				event.preventDefault();
+				event.stopPropagation();
+				void focusRow(to, td.cellIndex);
+				return;
+			}
+		}
 		const dataRow = (el: Element | null, dir: 'next' | 'prev'): HTMLTableRowElement | null => {
 			let cur = el;
 			do {
@@ -1439,6 +1490,11 @@
 
 	/** First data cell: in the tab order until another cell is focused. */
 	let firstCellId = $derived.by(() => {
+		if (mode === 'scroll') {
+			const first = scrollItems.find((i) => i.kind === 'row' && i.row);
+			const col = orderedColumns[0];
+			return first && col ? cellId(first.key, col.name) : null;
+		}
 		if (isGrouped) {
 			const first = flatGroupItems.find((i) => i.type === 'child');
 			const col = nonGroupedColumns[0];
@@ -1452,9 +1508,12 @@
 	let tabCell = $derived.by(() => {
 		if (activeCell === null) return firstCellId;
 		const [rowKey] = activeCell.split('\u0000');
-		const present = isGrouped
-			? flatGroupItems.some((i) => i.key === rowKey)
-			: flatRowKeys.includes(rowKey);
+		const present =
+			mode === 'scroll'
+				? scrollItems.some((i) => i.kind === 'row' && i.row && i.key === rowKey)
+				: isGrouped
+					? flatGroupItems.some((i) => i.key === rowKey)
+					: flatRowKeys.includes(rowKey);
 		return present ? activeCell : firstCellId;
 	});
 
@@ -1681,7 +1740,15 @@
 				: null;
 		const reason = nextId === null ? 'close' : current === null ? 'open' : 'navigate';
 		const index = nextId === null ? -1 : detailIds.indexOf(nextId);
-		const row = index >= 0 ? detailRows[index] : null;
+		const row =
+			nextId === null
+				? null
+				: mode === 'scroll'
+					? scrollRowById(nextId)
+					: index >= 0
+						? detailRows[index]
+						: null;
+		if (nextId === null) pendingStep = null;
 		detailRowId = nextId;
 		detailSnapshot = row;
 		onDetailChange?.({ id: nextId, row, reason });
@@ -1706,6 +1773,17 @@
 	}
 
 	function stepDetail(delta: -1 | 1) {
+		if (mode === 'scroll') {
+			// By absolute index: the neighbour may be in a block that isn't loaded yet
+			if (scrollDetailIndex < 0) return;
+			const target = scrollDetailIndex + delta;
+			if (target < 0 || target >= scrollRows) return;
+			revealRow(target);
+			const row = loader?.row(target);
+			if (row) void requestDetail(idOf(row));
+			else pendingStep = target;
+			return;
+		}
 		if (detailIndex < 0) return;
 		const target = detailIds[detailIndex + delta];
 		if (target !== undefined) void requestDetail(target);
@@ -1768,6 +1846,324 @@
 
 	let flatGroupItems = $derived(isGrouped ? flattenGroupTree(groupData) : []);
 
+	// ─── Infinite scroll (#64) ────────────────────────────────────────────────
+	//
+	// One scrollbar for every matching row. The result is cut into blocks of
+	// BLOCK_SIZE rows, each an ordinary paged live query (utils/blocks.ts); the
+	// body renders the rows around the viewport, pinned rows (focused, open) and
+	// spacers sized from the measured row height (utils/window.ts).
+
+	const SETTLE_MS = 100;
+	let loader: BlockLoader | null = null;
+	/** Bumped whenever the loader's rows change; the scroll deriveds read it. */
+	let blocksVersion = $state(0);
+	let scrollEl: HTMLDivElement | undefined = $state();
+	let scrollTop = $state(0);
+	let viewportPx = $state(0);
+	let headPx = $state(0);
+	let rowPx = $state(FALLBACK_ROW_PX);
+	/** Focus is in the table (cleared when focus moves elsewhere on the page). */
+	let gridFocused = $state(false);
+	let pendingFocus: { index: number; col: number } | null = null;
+	/** prev/next waiting for the target row's block. */
+	let pendingStep: number | null = $state(null);
+	let scrollFrame = 0;
+
+	let fixedLayout = $derived(!!features.columnResizing || mode === 'scroll');
+	/** Rows behind the scrollbar: all of them, up to the browser's height limit. */
+	let scrollRows = $derived(mode === 'scroll' ? reachableRows(totalRows, rowPx) : 0);
+	let scrollWindow = $derived(
+		windowRange(visibleRange(scrollTop, viewportPx - headPx, rowPx, scrollRows), scrollRows)
+	);
+	let scrollError = $derived.by(() => {
+		void blocksVersion;
+		return mode === 'scroll' ? (loader?.error ?? null) : null;
+	});
+
+	function scrollRowById(id: string): Record<string, unknown> | null {
+		const key = config?.rowKey;
+		if (!loader || !key) return null;
+		const i = loader.indexOf(key, id);
+		return i >= 0 ? (loader.row(i) ?? null) : null;
+	}
+
+	/** Rows kept rendered and live outside the window: the focused and the open one. */
+	let pinnedIndexes = $derived.by(() => {
+		void blocksVersion;
+		const key = config?.rowKey;
+		if (mode !== 'scroll' || !loader || !key) return [] as number[];
+		const focusId = gridFocused && activeCell ? activeCell.split('\u0000')[0] : null;
+		const out: number[] = [];
+		for (const id of [focusId, detailRowId]) {
+			if (id === null) continue;
+			const i = loader.indexOf(key, id);
+			if (i >= 0) out.push(i);
+		}
+		return out;
+	});
+
+	type ScrollItem =
+		| { kind: 'spacer'; key: string; height: number }
+		| { kind: 'row'; key: string; index: number; row: Record<string, unknown> | null };
+
+	let scrollItems = $derived.by((): ScrollItem[] => {
+		void blocksVersion;
+		const key = config?.rowKey;
+		if (mode !== 'scroll' || !loader || !key) return [];
+		const ranges: [number, number][] = [
+			scrollWindow,
+			...pinnedIndexes.map((i) => [i, i + 1] as [number, number])
+		];
+		const items: ScrollItem[] = [];
+		const seen = new Map<string, number>();
+		let spacers = 0;
+		for (const seg of layout(ranges, scrollRows, rowPx)) {
+			if (seg.kind === 'spacer') {
+				items.push({ kind: 'spacer', key: `~s${spacers++}`, height: seg.height });
+				continue;
+			}
+			for (let i = seg.start; i < seg.end; i++) {
+				const row = loader.row(i) ?? null;
+				// Rows briefly repeat across blocks during a write; keys must not
+				const base = row ? String(row[key]) : `~p${i}`;
+				const n = seen.get(base) ?? 0;
+				seen.set(base, n + 1);
+				items.push({ kind: 'row', key: n === 0 ? base : `${base}~${n}`, index: i, row });
+			}
+		}
+		return items;
+	});
+
+	/** The open row's absolute index among loaded rows (scroll mode). */
+	let scrollDetailIndex = $derived.by(() => {
+		void blocksVersion;
+		const key = config?.rowKey;
+		if (mode !== 'scroll' || detailRowId === null || !loader || !key) return -1;
+		return loader.indexOf(key, detailRowId);
+	});
+
+	/** Start a new result: count first, then blocks; the old rows stay until they arrive. */
+	function startScroll(gen: number, total: number) {
+		const key = config!.rowKey!;
+		// The rowKey breaks ties, so blocks tile the result without repeats or gaps
+		const tiebroken = sorting.some((s) => s.column === key)
+			? sorting
+			: [...sorting, { column: key, direction: 'asc' as const }];
+		loader ??= new BlockLoader(adapter, {
+			blockSize: BLOCK_SIZE,
+			settleMs: SETTLE_MS,
+			onChange: () => blocksVersion++,
+			onData: () => void refreshTotals(queryGen)
+		});
+		const rows = reachableRows(total, rowPx);
+		const first = windowRange(visibleRange(0, (viewportPx || 600) - headPx, rowPx, rows), rows);
+		pendingStep = null;
+		pendingFocus = null;
+		loader.reset(
+			{
+				filters,
+				filterLogic,
+				sorting: tiebroken,
+				globalSearch: globalSearch || undefined
+			},
+			// Block 0 even when empty, so a query error still surfaces
+			rows > 0 ? blocksFor(first[0], first[1]) : [0],
+			() => {
+				if (gen !== queryGen || isDestroyed) return;
+				totalRows = total;
+				scrollTop = 0;
+				if (scrollEl) scrollEl.scrollTop = 0;
+				storeState = { rows: [], fields: storeState.fields, loading: false, error: null };
+				hasLoaded = true;
+				reloading = false;
+				notifyIfTotalsChanged();
+			}
+		);
+		watchDetail();
+	}
+
+	function stopScroll() {
+		if (loader) {
+			loader.destroy();
+			loader = null;
+			blocksVersion++;
+		}
+		pendingStep = null;
+		pendingFocus = null;
+		watchDetail();
+	}
+
+	// Keep the wanted blocks (window + pinned rows) live
+	$effect(() => {
+		if (mode !== 'scroll') return;
+		const [a, b] = scrollWindow;
+		const wanted = blocksFor(a, b);
+		const pins = pinnedIndexes.map((i) => Math.floor(i / BLOCK_SIZE));
+		untrack(() => loader?.want(wanted, pins));
+	});
+
+	function handleScroll() {
+		if (mode !== 'scroll' || scrollFrame) return;
+		const raf = globalThis.requestAnimationFrame ?? ((cb: () => void) => setTimeout(cb, 16));
+		scrollFrame = raf(() => {
+			scrollFrame = 0;
+			if (scrollEl) scrollTop = scrollEl.scrollTop;
+		}) as number;
+	}
+
+	// The viewport's height (and a re-measure when the grid is resized)
+	$effect(() => {
+		const el = scrollEl;
+		if (!el || mode !== 'scroll') return;
+		viewportPx = el.clientHeight;
+		if (typeof ResizeObserver === 'undefined') return;
+		const ro = new ResizeObserver(() => {
+			viewportPx = el.clientHeight;
+			measureRows();
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+
+	/**
+	 * Measure the row height across the rendered window (rows can be fractional
+	 * under border-collapse). On a change, keep the same first row in view.
+	 */
+	function measureRows() {
+		const el = scrollEl;
+		if (!el || mode !== 'scroll') return;
+		headPx = el.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+		const [a, b] = scrollWindow;
+		const first = el.querySelector(`tr[data-index="${a}"]`);
+		const last = el.querySelector(`tr[data-index="${b - 1}"]`);
+		if (!first || !last) return;
+		const h = (last.getBoundingClientRect().bottom - first.getBoundingClientRect().top) / (b - a);
+		if (!(h > 0) || Math.abs(h - rowPx) < 0.25) return;
+		const index = Math.floor(el.scrollTop / rowPx);
+		rowPx = h;
+		el.scrollTop = index * h;
+		scrollTop = el.scrollTop;
+	}
+
+	// After each render: measure, restore focus, finish a waiting focus or prev/next
+	$effect(() => {
+		if (mode !== 'scroll') return;
+		void scrollItems;
+		void rowHeight;
+		void columnSpacing;
+		untrack(() => {
+			measureRows();
+			if (pendingFocus) {
+				tryPendingFocus();
+			} else if (gridFocused && activeCell) {
+				// A pinned row can be moved in the DOM, which drops focus to the body
+				const active = document.activeElement;
+				if (!active || active === document.body)
+					cellElement(activeCell)?.focus({ preventScroll: true });
+			}
+			if (pendingStep !== null) {
+				const row = loader?.row(pendingStep);
+				if (row) {
+					pendingStep = null;
+					void requestDetail(idOf(row));
+				}
+			}
+		});
+	});
+
+	function cellElement(id: string): HTMLElement | undefined {
+		return [...(scrollEl?.querySelectorAll<HTMLElement>('td[data-cell]') ?? [])].find(
+			(td) => td.dataset.cell === id
+		);
+	}
+
+	/** Scroll row `index` into view (only as far as needed). */
+	function revealRow(index: number) {
+		const next = scrollToShow(index, scrollTop, Math.max(rowPx, viewportPx - headPx), rowPx);
+		if (next === scrollTop) return;
+		scrollTop = next;
+		if (scrollEl) scrollEl.scrollTop = next;
+	}
+
+	/** Keyboard navigation in scroll mode: show the row, then focus it once loaded. */
+	async function focusRow(index: number, col: number) {
+		if (scrollRows === 0) return;
+		const target = Math.max(0, Math.min(index, scrollRows - 1));
+		revealRow(target);
+		pendingFocus = { index: target, col };
+		await tick();
+		tryPendingFocus();
+	}
+
+	function tryPendingFocus() {
+		if (!pendingFocus || !scrollEl) return;
+		const tr = scrollEl.querySelector(`tr[data-index="${pendingFocus.index}"]`);
+		const td = tr?.children[pendingFocus.col] as HTMLElement | undefined;
+		if (td?.dataset.cell === undefined) return; // a placeholder: wait for its block
+		pendingFocus = null;
+		activeCell = td.dataset.cell;
+		td.focus({ preventScroll: true });
+	}
+
+	// ─── Open row watch (scroll mode) ─────────────────────────────────────────
+	//
+	// The open row may be scrolled out of the loaded blocks, so whether it is
+	// still in the result comes from a one-row live query: the view's filters
+	// AND rowKey = id. An empty result means 'left-view'; it also keeps the
+	// detail's row live. Errors say nothing (unknown, not gone).
+
+	let detailWatch: LiveQueryHandle | null = null;
+	let watchedId: string | null = null;
+	let watchedInView: boolean | null = null;
+
+	function watchDetail() {
+		const old = detailWatch;
+		detailWatch = null;
+		void old?.destroy();
+		const id = detailRowId;
+		const key = config?.rowKey;
+		if (id !== watchedId) {
+			watchedId = id;
+			watchedInView = null;
+		}
+		if (mode !== 'scroll' || id === null || !key || !initialized || isDestroyed) return;
+		const handle = adapter.createLiveQuery({
+			filters: [
+				// The view's filters as one group, so OR logic can't admit other rows
+				...(filters.length > 0
+					? [{ id: '__gridlite_view', logic: filterLogic, children: filters }]
+					: []),
+				{ id: '__gridlite_row', field: key, operator: 'equals' as const, value: id }
+			],
+			filterLogic: 'and',
+			globalSearch: globalSearch || undefined,
+			page: 0,
+			pageSize: 1
+		});
+		detailWatch = handle;
+		handle.subscribe((s) => {
+			if (detailWatch !== handle || s.loading || s.error) return;
+			const row = s.rows[0];
+			if (row) {
+				detailSnapshot = row;
+				watchedInView = true;
+				return;
+			}
+			const was = watchedInView;
+			watchedInView = false;
+			if (was && detailRowId === id) {
+				onDetailChange?.({ id, row: detailSnapshot, reason: 'left-view' });
+				if (features.rowDetailCloseWhenHidden) closeDetail();
+			}
+		});
+	}
+
+	$effect(() => {
+		void detailRowId;
+		void mode;
+		untrack(watchDetail);
+	});
+
 	// ─── Unpaginated row cap (#60) ────────────────────────────────────────────
 
 	const DEFAULT_MAX_ROWS = 1000;
@@ -1780,7 +2176,9 @@
 
 	let rowCap = $derived(mode === 'capped' ? rowCapFor(config) : null);
 	let truncated = $derived(rowCap !== null && storeState.rows.length > rowCap);
-	let visibleRows = $derived(truncated ? storeState.rows.slice(0, rowCap!) : storeState.rows);
+	let visibleRows = $derived(
+		mode === 'scroll' ? [] : truncated ? storeState.rows.slice(0, rowCap!) : storeState.rows
+	);
 	let flatRowKeys = $derived(rowKeys(visibleRows));
 	/** Total matching rows when the cap cut the result short; counted on demand. */
 	let cappedTotal: number | null = $state(null);
@@ -1796,12 +2194,23 @@
 		detailRows.map((r, i) => (config?.rowKey ? String(r[config.rowKey]) : `#${i}`))
 	);
 	let detailIndex = $derived(detailRowId === null ? -1 : detailIds.indexOf(detailRowId));
+	let detailHasPrev = $derived(mode === 'scroll' ? scrollDetailIndex > 0 : detailIndex > 0);
+	let detailHasNext = $derived(
+		mode === 'scroll'
+			? scrollDetailIndex >= 0 && scrollDetailIndex < scrollRows - 1
+			: detailIndex >= 0 && detailIndex < detailRows.length - 1
+	);
 	/** The open row: live when on screen, else the last snapshot (null after a deep link). */
 	let rowDetailRow = $derived(detailIndex >= 0 ? detailRows[detailIndex] : detailSnapshot);
 
 	// Keep the snapshot fresh while the row is on screen; report when it leaves.
 	let lastDetail: { id: string | null; inView: boolean } = { id: null, inView: false };
 	$effect(() => {
+		if (mode === 'scroll') {
+			// Scroll mode watches the open row with a query of its own (watchDetail)
+			lastDetail = { id: detailRowId, inView: false };
+			return;
+		}
 		const id = detailRowId;
 		const inView = detailIndex >= 0;
 		if (inView) detailSnapshot = detailRows[detailIndex];
@@ -1841,10 +2250,17 @@
 		store = null;
 		oldStore?.destroy();
 		destroyAllGroupHandles();
+		stopScroll();
+		cancelAnimationFrame?.(scrollFrame);
 	});
 </script>
 
-<svelte:window onclick={closeViewMenus} />
+<svelte:window
+	onclick={closeViewMenus}
+	onfocusin={(e) => {
+		if (scrollEl && !scrollEl.contains(e.target as Node)) gridFocused = false;
+	}}
+/>
 
 <!-- Toolbar controls, shared by every toolbar layout (#60, #1) -->
 {#snippet columnsControl()}
@@ -2085,8 +2501,8 @@
 			close: closeDetail,
 			prev: () => stepDetail(-1),
 			next: () => stepDetail(1),
-			hasPrev: detailIndex > 0,
-			hasNext: detailIndex >= 0 && detailIndex < detailRows.length - 1
+			hasPrev: detailHasPrev,
+			hasNext: detailHasNext
 		})}
 	{:else if rowDetailRow}
 		{@const record = rowDetailRow}
@@ -2117,15 +2533,28 @@
 			oncontextmenu={(e) => handleCellContextMenu(e, row, col)}
 			onkeydown={(e) => handleCellKeydown(e, row, col)}
 		>
-			{#if cell}
-				{@render cell({ value: row[col.name], row, column: col.name })}
-			{:else if format}
-				{format(row[col.name])}
+			{#if mode === 'scroll'}
+				<!-- Every row one line high: the scroll maths assume it (#64) -->
+				<div class="gridlite-cell-clip">{@render cellContent(row, col, format)}</div>
 			{:else}
-				{displayValue(row[col.name])}
+				{@render cellContent(row, col, format)}
 			{/if}
 		</td>
 	{/each}
+{/snippet}
+
+{#snippet cellContent(
+	row: Record<string, unknown>,
+	col: ColumnMetadata,
+	format: ((value: unknown) => string) | undefined
+)}
+	{#if cell}
+		{@render cell({ value: row[col.name], row, column: col.name })}
+	{:else if format}
+		{format(row[col.name])}
+	{:else}
+		{displayValue(row[col.name])}
+	{/if}
 {/snippet}
 
 <div class={containerClass} bind:this={containerEl}>
@@ -2160,11 +2589,11 @@
 			</div>
 		{/if}
 
-		{#if storeState.error || groupError}
+		{#if storeState.error || groupError || scrollError}
 			<!-- Query errors leave the toolbar in place so the user can undo the
 			     filter that caused them (#49) -->
 			<div class="gridlite-error" role="alert">
-				Error: {storeState.error?.message ?? groupError}
+				Error: {storeState.error?.message ?? scrollError?.message ?? groupError}
 			</div>
 		{/if}
 
@@ -2176,13 +2605,21 @@
 			<!-- Table, row-cap notice and pagination stack in one column, so in the
 		     aggrid layout the sidebar sits beside all three (#1) -->
 			<div class="gridlite-main">
-				<div class="gridlite-table-wrap">
+				<div
+					class="gridlite-table-wrap"
+					class:gridlite-scroll-wrap={mode === 'scroll'}
+					bind:this={scrollEl}
+					onscroll={handleScroll}
+					onfocusin={() => (gridFocused = true)}
+				>
+					<!-- Scroll mode fixes column widths, so they don't change with the rows on screen -->
 					<table
 						class={`gridlite-table ${classNames.table ?? ''}`}
-						style={features.columnResizing ? 'table-layout: fixed;' : ''}
+						style={fixedLayout ? 'table-layout: fixed;' : ''}
+						aria-rowcount={mode === 'scroll' ? scrollRows + 1 : undefined}
 					>
 						<thead class={`gridlite-thead ${classNames.thead ?? ''}`}>
-							<tr class={classNames.tr ?? ''}>
+							<tr class={classNames.tr ?? ''} aria-rowindex={mode === 'scroll' ? 1 : undefined}>
 								{#each isGrouped ? nonGroupedColumns : orderedColumns as col (col.name)}
 									{@const sortDir = sorting.find((s) => s.column === col.name)?.direction}
 									<th
@@ -2194,7 +2631,7 @@
 										class={`gridlite-th ${classNames.th ?? ''}`}
 										class:dragging={draggedColumnId === col.name}
 										class:drag-over={dragOverColumnId === col.name && draggedColumnId !== col.name}
-										style={features.columnResizing ? `width: ${getColumnWidth(col.name)}px;` : ''}
+										style={fixedLayout ? `width: ${getColumnWidth(col.name)}px;` : ''}
 										ondragover={(e) => handleDragOver(e, col.name)}
 										ondrop={(e) => handleDrop(e, col.name)}
 									>
@@ -2392,6 +2829,50 @@
 										{/if}
 									{/each}
 								{/if}
+							{:else if mode === 'scroll'}
+								<!-- Infinite scroll (#64): spacers stand in for the rows not rendered -->
+								{#if scrollRows === 0}
+									<tr>
+										<td colspan={orderedColumns.length} class="gridlite-empty"> No data </td>
+									</tr>
+								{:else}
+									{#each scrollItems as item (item.key)}
+										{#if item.kind === 'spacer'}
+											<tr class="gridlite-spacer" aria-hidden="true">
+												<td colspan={orderedColumns.length} style={`height: ${item.height}px;`}
+												></td>
+											</tr>
+										{:else if item.row}
+											{@const row = item.row}
+											{@const open =
+												detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
+											<tr
+												class={`gridlite-tr ${classNames.tr ?? ''}`}
+												class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
+												class:gridlite-row-open={open}
+												aria-current={open ? 'true' : undefined}
+												aria-rowindex={item.index + 2}
+												data-index={item.index}
+												onclick={() => activateRow(row)}
+											>
+												{@render dataCells(row, orderedColumns, item.key)}
+											</tr>
+										{:else}
+											<tr
+												class={`gridlite-tr gridlite-placeholder ${classNames.tr ?? ''}`}
+												aria-rowindex={item.index + 2}
+												aria-busy="true"
+												data-index={item.index}
+											>
+												{#each orderedColumns as col (col.name)}
+													<td class={`gridlite-td ${classNames.td ?? ''}`}>
+														<div class="gridlite-cell-clip">&nbsp;</div>
+													</td>
+												{/each}
+											</tr>
+										{/if}
+									{/each}
+								{/if}
 							{:else}
 								<!-- Flat (non-grouped) view -->
 								{#if storeState.rows.length === 0}
@@ -2423,6 +2904,13 @@
 						Showing the first {rowCap!.toLocaleString()}
 						{cappedTotal !== null ? `of ${cappedTotal.toLocaleString()} ` : ''}rows. Turn on
 						pagination or narrow the filters to see the rest.
+					</div>
+				{/if}
+
+				{#if mode === 'scroll' && scrollRows < totalRows}
+					<div class="gridlite-row-cap" role="status">
+						Showing the first {scrollRows.toLocaleString()} of {totalRows.toLocaleString()} rows. Narrow
+						the filters to see the rest.
 					</div>
 				{/if}
 
@@ -2459,8 +2947,8 @@
 			{#if panelMode && detailRowId !== null}
 				<RecordPanel
 					label={detailLabel}
-					hasPrev={detailIndex > 0}
-					hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
+					hasPrev={detailHasPrev}
+					hasNext={detailHasNext}
 					onClose={closeDetail}
 					onPrev={() => stepDetail(-1)}
 					onNext={() => stepDetail(1)}
@@ -2528,8 +3016,8 @@
 			<RowDetailModal
 				isOpen={detailRowId !== null}
 				label={detailLabel}
-				hasPrev={detailIndex > 0}
-				hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
+				hasPrev={detailHasPrev}
+				hasNext={detailHasNext}
 				onClose={closeDetail}
 				onPrev={() => stepDetail(-1)}
 				onNext={() => stepDetail(1)}

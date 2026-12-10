@@ -1210,3 +1210,40 @@
   font-size: 0.875rem;
   margin: 0;
 }
+
+/* ─── Infinite scroll (#64) ──────────────────────────────────────────────────
+ *
+ * features.pagination: 'scroll'. The grid scrolls inside its own viewport,
+ * --gl-scroll-height high (default 70vh); the header sticks to its top. Rows
+ * are one line high, and spacer rows stand in for the rows not rendered.
+ */
+
+.gridlite-table-wrap.gridlite-scroll-wrap {
+  overflow: auto;
+  max-height: var(--gl-scroll-height, 70vh);
+  /* Spacer resizes must not make the browser re-anchor the scroll position */
+  overflow-anchor: none;
+}
+
+/* border-collapse drops a sticky header's border once stuck: draw it instead */
+.gridlite-scroll-wrap .gridlite-th {
+  border-bottom: none;
+  box-shadow: inset 0 -2px 0 var(--gl-border, #dee2e6);
+}
+
+.gridlite-cell-clip {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-height: 1lh;
+}
+
+.gridlite-spacer > td {
+  padding: 0;
+  border: 0;
+}
+
+.gridlite-placeholder .gridlite-cell-clip {
+  background: var(--gl-bg-muted, #f1f3f5);
+  border-radius: 4px;
+}
