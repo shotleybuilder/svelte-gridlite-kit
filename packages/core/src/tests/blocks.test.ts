@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { BlockLoader } from "./blocks.js";
-import { FakeAdapter } from "../../tests/fake-adapter.js";
+import { BlockLoader } from "../lib/utils/blocks.js";
+import { FakeAdapter } from "./fake-adapter.js";
 
 const ROWS = Array.from({ length: 250 }, (_, i) => ({ id: i + 1, n: i % 3 }));
 
