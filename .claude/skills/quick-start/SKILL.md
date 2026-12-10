@@ -92,7 +92,7 @@ export default defineConfig({
 TanStack DB keeps the filtered rows live (one predicate per query, updated incrementally as the collection changes). Sorting, grouping, aggregates, HAVING and pagination run on that result with the same rules as the SQL the PGLite adapter runs, and `packages/conformance` checks both adapters against the same descriptors. In practice:
 
 - Filter values are converted to the column's type: `"95000"` matches a number column, `"true"` a boolean one. A value that doesn't convert (e.g. `"abc"` on a number column) is an error, as in Postgres.
-- NULL follows SQL: `not_equals`, `not_contains` and `jsonb_not_has_key` never match NULL cells, and ascending sorts put NULLs last.
+- Negative operators include NULL cells (since 0.11, #62): `not_equals` is `IS DISTINCT FROM`, and `not_contains` and `jsonb_not_has_key` match NULL. Ascending sorts put NULLs last.
 - `contains` and friends match `%` and `_` literally. Global search covers every column, compared as text.
 - Text sorts by code unit, like PGLite's default `C` collation (`"Zed"` before `"alice"`).
 - Rows never carry TanStack DB's virtual properties (`$synced`, `$key`, ...).

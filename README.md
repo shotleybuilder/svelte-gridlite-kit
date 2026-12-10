@@ -12,6 +12,7 @@ Where traditional table libraries operate on in-memory JavaScript arrays, svelte
 |---|---|
 | `@shotleybuilder/svelte-gridlite-kit` | Core grid component + query builder |
 | `@shotleybuilder/gridlite-adapter-pglite` | PGLite adapter (Postgres in WASM) |
+| `@shotleybuilder/gridlite-adapter-tanstack-db` | TanStack DB adapter (reactive collections); same results as PGLite, checked by a conformance suite |
 
 ## Installation
 
@@ -31,8 +32,8 @@ pnpm add @shotleybuilder/svelte-gridlite-kit @shotleybuilder/gridlite-adapter-pg
   import { createPGLiteAdapter } from '@shotleybuilder/gridlite-adapter-pglite';
   import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 
-  let adapter: QueryAdapter | null = null;
-  let ready = false;
+  let adapter: QueryAdapter | null = $state(null);
+  let ready = $state(false);
 
   onMount(async () => {
     const db = new PGlite({ extensions: { live } });
@@ -123,6 +124,7 @@ Focused, single-feature demo pages in `packages/demo/src/routes/examples/`:
 | `/examples/grouping` | Hierarchical grouping with aggregations |
 | `/examples/custom-cells` | Currency, date, boolean, rating star formatters |
 | `/examples/raw-query` | JOIN, aggregate, CTE queries via `query` prop with full toolbar |
+| `/examples/record-panel` | Non-modal record panel beside the grid: deep link, unsaved-work guard, sticky offset |
 
 Run `pnpm dev` and visit `http://localhost:5173/examples/minimal` to start.
 
