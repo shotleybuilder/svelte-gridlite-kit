@@ -492,6 +492,7 @@
 						type="text"
 						class="field-search"
 						placeholder="Search fields..."
+						aria-label="Search fields"
 						bind:value={searchTerm}
 						onkeydown={handleSearchKeydown}
 					/>
@@ -528,7 +529,12 @@
 		{/if}
 	</div>
 
-	<select class="operator-select" value={condition.operator} onchange={handleOperatorChange}>
+	<select
+		class="operator-select"
+		aria-label="Operator"
+		value={condition.operator}
+		onchange={handleOperatorChange}
+	>
 		{#each operatorOptions as option}
 			<option value={option.value}>{option.label}</option>
 		{/each}
@@ -595,6 +601,7 @@
 								type="text"
 								class="field-search"
 								placeholder="Search fields..."
+								aria-label="Search fields"
 								bind:value={rhsSearchTerm}
 								onkeydown={handleRhsSearchKeydown}
 							/>
@@ -633,6 +640,7 @@
 
 			{#if supportsInterval}
 				<input
+					aria-label="Offset"
 					type="text"
 					class="interval-input"
 					class:has-error={!!intervalError}
@@ -650,6 +658,7 @@
 		<div class="value-input-wrapper" bind:this={valueSuggestionsRef}>
 			{#if condition.operator === 'in'}
 				<input
+					aria-label="Value"
 					bind:this={valueInputRef}
 					type="text"
 					class="value-input"
@@ -661,6 +670,7 @@
 				/>
 			{:else if columnDataType === 'boolean'}
 				<select
+					aria-label="Value"
 					class="value-input"
 					value={condition.value || ''}
 					onchange={handleValueChange}
@@ -672,6 +682,7 @@
 				</select>
 			{:else if columnDataType === 'select' && selectOptions.length > 0}
 				<select
+					aria-label="Value"
 					class="value-input"
 					value={condition.value || ''}
 					onchange={handleValueChange}
@@ -684,6 +695,7 @@
 				</select>
 			{:else if columnDataType === 'date'}
 				<input
+					aria-label="Value"
 					bind:this={valueInputRef}
 					type="date"
 					class="value-input"
@@ -693,6 +705,7 @@
 				/>
 			{:else if columnDataType === 'number'}
 				<input
+					aria-label="Value"
 					bind:this={valueInputRef}
 					type="number"
 					class="value-input"
@@ -712,6 +725,7 @@
 				{/if}
 			{:else}
 				<input
+					aria-label="Value"
 					bind:this={valueInputRef}
 					type="text"
 					class="value-input"
@@ -758,7 +772,13 @@
 		</div>
 	{/if}
 
-	<button class="remove-btn" onclick={onRemove} title="Remove condition" type="button">×</button>
+	<button
+		class="remove-btn"
+		onclick={onRemove}
+		title="Remove condition"
+		aria-label="Remove condition"
+		type="button">×</button
+	>
 </div>
 
 <style>

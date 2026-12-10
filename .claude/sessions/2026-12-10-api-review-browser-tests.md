@@ -21,11 +21,11 @@ opened: 2026-12-10
 - ✅ Review it: names, defaults, leftovers, internals that leak, inconsistencies between the two adapters
 - ✅ Decide each finding with the user: fix before 1.0 (0.14) or keep
 - ✅ Write the stability statement: what semver covers and what it doesn't (README, CHANGELOG)
-- ⬜ e2e: filtering (FilterBar, operators, AND/OR, the cell menu, value suggestions)
-- ⬜ e2e: sorting and grouping (SortBar, GroupBar, expand/collapse, aggregates)
-- ⬜ e2e: columns (menu, hide/show, reorder, resize by mouse and keyboard, rename) and keyboard cell navigation
-- ⬜ e2e: pagination, global search, and saved views or column layout persisting across a reload (IndexedDB PGLite)
-- ⬜ Fix what the browser run finds; Firefox and Chromium green
+- ✅ e2e: filtering (FilterBar, operators, AND/OR, the cell menu, value suggestions)
+- ✅ e2e: sorting and grouping (SortBar, GroupBar, expand/collapse, aggregates)
+- ✅ e2e: columns (menu, hide/show, reorder, resize by mouse and keyboard, rename) and keyboard cell navigation
+- ✅ e2e: pagination, global search, and saved views or column layout persisting across a reload (IndexedDB PGLite)
+- ✅ Fix what the browser run finds; Firefox and Chromium green (58/58 each)
 - ⬜ Release the fixes and API changes as 0.14 if there are any
 
 ## Dependencies
@@ -87,3 +87,43 @@ Nobody imports the sub-components, pglite's internals, the fuzzy or formatter ut
   - `applyConfig({ globalSearch })`, which still accepts the old `globalFilter` at runtime;
   - `setGlobalSearch()`.
 - **Fixed without a decision:** `GridLiteProps` covers every prop, and the component uses it; `ColumnMetadata` loses the "internal" note.
+
+## Browser tests
+
+**New specs:**
+- `grid.spec.ts`: 14 tests on the main demo, covering:
+  - the filter bar, the cell menu (mouse and Shift+F10) and global search;
+  - sorting with `aria-sort`;
+  - group and expand;
+  - hide, move, rename and resize (keyboard and mouse);
+  - arrow-key cells, pagination and page size;
+  - date and JSON cells;
+  - the row detail modal.
+- `persistence.spec.ts`: on the new `/examples/persistence` route (`idb://`), the column layout survives a reload.
+- The screens spec covers the new route.
+
+**Result:** 58/58 in Firefox and Chromium.
+
+**What it found:**
+1. **pglite: saves never reached IndexedDB until a later query.** PGLite 0.5.5's `transaction()` skips `syncToFs` for the queries inside it and for the COMMIT (they run while its transaction flag is set). Since #57 (0.9.0), `saveColumnState`, `deleteView` and the migrations are transactions, so the last layout change before a reload was lost. Fixed with `durableTransaction()`: a transaction, then `db.syncToFs()`.
+   - Tests: 2 call-order tests fail without the fix and pass with it.
+   - How it was found: my debug scripts queried the database before reloading, and that flushed the writes. They passed while the spec failed, until a run without the extra query lost the state.
+2. **Date cells showed `Date.toString()`** (with timezone names), and **JSONB showed `[object Object]`.** Fixed with `displayValue()`, used in cells, group labels, the default row detail and the cell menu.
+3. **Group header rows were `<tr role="button">`** with no `aria-expanded`, the same bug R7 fixed for data rows. They now have a toggle button inside the row.
+4. **Missing names:**
+   - the page-size select had no accessible name;
+   - the filter operator had no name, and the value box was named only by its placeholder;
+   - the remove button was named "×";
+   - the Filter, Sort and Group toggles had no `aria-expanded`.
+
+**Spec mistakes, not product bugs:**
+- the Filter button's name gains a count ("Filter 1");
+- filtering from a cell opens the panel itself;
+- the search test checked before the search applied;
+- the group detail rows are `.gridlite-group-child`.
+
+**Playwright quirk:** clicking the 2040px-wide group `<tr>` hangs while scrolling it into view in Firefox. The spec clicks the toggle instead.
+
+**Known limits, not fixed:**
+- Column saves are debounced (300ms) and flushed when the grid is destroyed, but a page reload doesn't destroy it. A change made in the last 300ms before a reload is lost.
+- Escape doesn't close the inline filter panel.

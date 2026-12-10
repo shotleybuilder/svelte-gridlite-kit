@@ -24,6 +24,7 @@
 	} from './types.js';
 	import type { QueryAdapter, LiveHandle, LiveQueryHandle, LiveQueryState } from './adapter.js';
 	import { MAX_GROUP_LEVELS } from './types.js';
+	import { displayValue } from './utils/formatters.js';
 	import { groupKeyOf, isWithin, staleKeys } from './grouping.js';
 	import FilterBar from './components/FilterBar.svelte';
 	import SortBar from './components/SortBar.svelte';
@@ -1041,7 +1042,7 @@
 		const groupConfig = validGrouping[group.depth];
 		if (!groupConfig) return '';
 		const val = group.values[groupConfig.column];
-		return val === null || val === undefined ? '(Empty)' : String(val);
+		return val === null || val === undefined ? '(Empty)' : displayValue(val);
 	}
 
 	function getGroupAggregations(group: GroupRow): { label: string; value: string }[] {
@@ -2072,7 +2073,7 @@
 				{@const format = columnConfigs.get(col.name)?.format}
 				<div class="gridlite-row-detail-field">
 					<dt>{getColumnLabel(col)}</dt>
-					<dd>{format ? format(record[col.name]) : (record[col.name] ?? '—')}</dd>
+					<dd>{format ? format(record[col.name]) : displayValue(record[col.name]) || '—'}</dd>
 				</div>
 			{/each}
 		</dl>
@@ -2098,7 +2099,7 @@
 			{:else if format}
 				{format(row[col.name])}
 			{:else}
-				{row[col.name] ?? ''}
+				{displayValue(row[col.name])}
 			{/if}
 		</td>
 	{/each}
@@ -2303,18 +2304,7 @@
 											{@const loading = groupLoading.has(key)}
 											{@const aggs = getGroupAggregations(group)}
 											<!-- Group header row -->
-											<tr
-												class="gridlite-group-row"
-												onclick={() => toggleGroupExpand(group)}
-												role="button"
-												tabindex={0}
-												onkeydown={(e) => {
-													if (e.key === 'Enter' || e.key === ' ') {
-														e.preventDefault();
-														toggleGroupExpand(group);
-													}
-												}}
-											>
+											<tr class="gridlite-group-row" onclick={() => toggleGroupExpand(group)}>
 												<td colspan={nonGroupedColumns.length} class="gridlite-group-td">
 													<div
 														class="gridlite-group-header gridlite-group-level-{Math.min(
@@ -2322,24 +2312,35 @@
 															2
 														)}"
 													>
-														<svg
-															class="gridlite-group-chevron"
-															class:expanded
-															width="16"
-															height="16"
-															fill="none"
-															stroke="currentColor"
-															viewBox="0 0 24 24"
+														<!-- The row stays a row; the toggle is a real button for keyboard and screen readers -->
+														<button
+															type="button"
+															class="gridlite-group-toggle"
+															aria-expanded={expanded}
+															onclick={(e) => {
+																e.stopPropagation();
+																toggleGroupExpand(group);
+															}}
 														>
-															<path
-																stroke-linecap="round"
-																stroke-linejoin="round"
-																stroke-width="2"
-																d="M9 5l7 7-7 7"
-															/>
-														</svg>
-														<span class="gridlite-group-label">{getGroupLabel(group)}</span>
-														<span class="gridlite-group-count">{group.count}</span>
+															<svg
+																class="gridlite-group-chevron"
+																class:expanded
+																width="16"
+																height="16"
+																fill="none"
+																stroke="currentColor"
+																viewBox="0 0 24 24"
+															>
+																<path
+																	stroke-linecap="round"
+																	stroke-linejoin="round"
+																	stroke-width="2"
+																	d="M9 5l7 7-7 7"
+																/>
+															</svg>
+															<span class="gridlite-group-label">{getGroupLabel(group)}</span>
+															<span class="gridlite-group-count">{group.count}</span>
+														</button>
 														{#each aggs as agg}
 															<span class="gridlite-group-agg" title={agg.label}
 																>{agg.label}: {agg.value}</span
@@ -2411,6 +2412,7 @@
 						<div class="gridlite-pagination-controls">
 							<select
 								class="gridlite-page-size-select"
+								aria-label="Rows per page"
 								value={pageSize}
 								onchange={(e) => setPageSize(Number(e.currentTarget.value))}
 							>

@@ -95,6 +95,7 @@ export type { FuzzyMatch } from "./utils/fuzzy.js";
 
 // Formatters
 export {
+  displayValue,
   formatDate,
   formatCurrency,
   formatNumber,

@@ -17,6 +17,7 @@ import type {
   GroupConfig,
   ViewPreset,
 } from "@shotleybuilder/svelte-gridlite-kit/types";
+import { durableTransaction } from "./transaction.js";
 
 // ─── Database Row Types ─────────────────────────────────────────────────────
 
@@ -159,7 +160,7 @@ export async function deleteView(
   gridId: string,
   viewId: string,
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  await durableTransaction(db, async (tx) => {
     await tx.query(
       `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
       [gridId, viewId],
@@ -191,7 +192,7 @@ export async function saveColumnState(
 ): Promise<void> {
   // Replace the grid+view's state in one transaction, so concurrent saves
   // can't interleave their DELETE and INSERTs (#57); the last save wins.
-  await db.transaction(async (tx) => {
+  await durableTransaction(db, async (tx) => {
     await tx.query(
       `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
       [gridId, viewId],

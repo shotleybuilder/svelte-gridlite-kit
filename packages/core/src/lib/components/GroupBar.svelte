@@ -135,7 +135,11 @@
 </script>
 
 <div class="group-bar">
-	<button class="group-toggle-btn" onclick={() => setExpanded(!isExpanded)}>
+	<button
+		class="group-toggle-btn"
+		aria-expanded={isExpanded}
+		onclick={() => setExpanded(!isExpanded)}
+	>
 		<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 			<path
 				stroke-linecap="round"

@@ -2,7 +2,7 @@
 
 ## Unreleased (core 0.14.0, pglite 0.10.0)
 
-The 1.0 API review. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.
+The 1.0 API review, and fixes from the first full browser run. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.
 
 ### Removed
 
@@ -22,6 +22,15 @@ The 1.0 API review. This narrows the public API to what 1.0 will promise; see **
 
 ### Fixed
 
+- **pglite: the last layout change could be lost on reload** (since pglite 0.9.0). With an IndexedDB- or OPFS-backed PGLite, saved column state, views and migrations didn't reach storage until some later query ran. PGLite doesn't sync its filesystem after a `transaction()`, and since #57 these saves are transactions. The adapter now syncs after each one. In-memory databases weren't affected.
+- **Dates and JSON without a `format` were unreadable.** A `DATE` cell showed `Fri Nov 01 2019 00:00:00 GMT+0000 (Greenwich Mean Time)`, and a JSONB cell showed `[object Object]`. Cells, group headers, the default row detail and the cell menu now show `2019-11-01`, `2021-05-06 14:30` (timestamps, local time) and compact JSON. The formatter is exported as `displayValue`.
+- **Group header rows keep their table semantics.** They were `<tr role="button">`, as data rows were before 0.13. The row is still clickable, and a `<button class="gridlite-group-toggle" aria-expanded>` inside it is the keyboard and screen-reader control.
+- **Accessible names:**
+  - the page-size select ("Rows per page");
+  - the filter condition's operator ("Operator"), value ("Value"), offset and field search;
+  - its remove button ("Remove condition"; it was "×").
+
+  The Filter, Sort and Group toggles report `aria-expanded`.
 - **`GridLiteProps` lists every prop.** It used to list 9 of the 19. The component now declares its props with it, so the two can't drift.
 
 ## core 0.13.0, pglite 0.9.2, tanstack-db 0.11.2 — 2026-12-10

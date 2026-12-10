@@ -48,8 +48,8 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 ### Testing
 ```bash
 pnpm test:run                  # Run all tests across all packages
-pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (384 tests)
-pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (89 tests)
+pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (393 tests)
+pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (91 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (60 tests)
 pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB conformance (103 tests)
 ```
@@ -236,8 +236,8 @@ features={{
 
 - Test framework: Vitest
 - **Core tests** (`packages/core/`): Query builder, pure functions — ~316 tests (`unit` project, Node)
-- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 68 tests (`component` project, jsdom; see `vitest.workspace.ts`)
-- **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~89 tests
+- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 77 tests (`component` project, jsdom; see `vitest.workspace.ts`)
+- **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~91 tests
 - **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~60 tests
 - **Conformance** (`packages/conformance/`): every descriptor through PGLite and TanStack DB; results must match unless listed in `KNOWN_DIFFERENCES` — 103 tests. Add a case here when changing either adapter's query semantics
 - PGLite can be instantiated in-memory for tests (no IndexedDB needed)
@@ -249,6 +249,7 @@ features={{
   - Firefox by default, `PW_BROWSER=chromium` to opt in; check the builds with `~/Desktop/sertantai-hub/devkit/e2e/browsers.sh --check`, and never install browsers into `/var`;
   - `sertantai/config.ts` and `sertantai/screens.ts` are verbatim copies of the fleet masters: re-copy them, don't edit them;
   - **local only:** start the demo (`pnpm prepare:core && pnpm dev --port 5199`), then `pnpm --filter gridlite-e2e e2e`. CI and `pnpm check` only type-check the specs, and there's no `test:run`, so `pnpm test:run` skips it;
+  - specs: `grid` (filtering, cell menu, search, sorting, grouping, column menu, resizing, keyboard, pagination, row detail), `record-panel`, `persistence` (layout across a reload), `screens` (every route, phone and desktop, light and dark);
   - selectors: role and label first; `SCREENS_DIR` writes review screenshots (outside the repo).
 
 ## Build System
@@ -304,6 +305,7 @@ Example pages in `packages/demo/src/routes/examples/` demonstrate focused, singl
 | `/examples/custom-cells` | Currency, date, boolean, rating formatters |
 | `/examples/raw-query` | JOIN, aggregate, CTE queries via `query` prop with full toolbar |
 | `/examples/record-panel` | Non-modal record panel: deep link, unsaved-work guard, left-view, sticky offset |
+| `/examples/persistence` | IndexedDB-backed PGLite: data and column layout survive a reload |
 
 The main demo at `/` (root) shows all features together with interactive toggles.
 

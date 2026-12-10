@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { displayValue as formatDisplay } from '../utils/formatters.js';
 	/**
 	 * CellContextMenu — Right-click context menu for grid cells.
 	 *
@@ -40,7 +41,7 @@
 
 	// Truncate display value
 	let displayValue = $derived.by(() => {
-		const str = String(value ?? '');
+		const str = formatDisplay(value);
 		return str.length > 30 ? str.substring(0, 27) + '...' : str;
 	});
 

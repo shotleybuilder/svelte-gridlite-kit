@@ -322,3 +322,43 @@ describe("#57 persistence safety", () => {
     ]);
   });
 });
+
+// ─── 0.10: transactions reach storage ───────────────────────────────────────
+
+describe("saves reach storage (PGLite doesn't sync after a transaction)", () => {
+  let db: PGlite;
+  let calls: string[];
+  beforeEach(async () => {
+    db = await PGlite.create();
+    await runMigrations(db);
+    calls = [];
+    const tx = db.transaction.bind(db);
+    const sync = db.syncToFs.bind(db);
+    db.transaction = (async (fn: Parameters<PGlite["transaction"]>[0]) => {
+      const r = await tx(fn);
+      calls.push("commit");
+      return r;
+    }) as PGlite["transaction"];
+    db.syncToFs = async () => {
+      calls.push("sync");
+      return sync();
+    };
+  });
+  afterEach(async () => {
+    await db.close();
+  });
+
+  it("saveColumnState syncs after its transaction commits", async () => {
+    await saveColumnState(db, "g", [
+      { name: "a", visible: false, position: 0 },
+    ]);
+    expect(calls.slice(-2)).toEqual(["commit", "sync"]);
+  });
+
+  it("deleteView syncs after committing", async () => {
+    await saveView(db, "g", { id: "v", name: "V" });
+    calls = [];
+    await deleteView(db, "g", "v");
+    expect(calls.slice(-2)).toEqual(["commit", "sync"]);
+  });
+});

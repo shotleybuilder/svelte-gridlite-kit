@@ -145,7 +145,11 @@
 
 <div class="filter-bar" class:inline>
 	{#if !inline}
-		<button class="filter-toggle-btn" onclick={() => setExpanded(!isExpanded)}>
+		<button
+			class="filter-toggle-btn"
+			aria-expanded={isExpanded}
+			onclick={() => setExpanded(!isExpanded)}
+		>
 			<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 				<path
 					stroke-linecap="round"

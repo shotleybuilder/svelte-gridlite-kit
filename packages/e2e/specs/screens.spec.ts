@@ -21,6 +21,7 @@ const ROUTES = [
   "/examples/custom-cells",
   "/examples/raw-query",
   "/examples/record-panel",
+  "/examples/persistence",
 ];
 
 /**

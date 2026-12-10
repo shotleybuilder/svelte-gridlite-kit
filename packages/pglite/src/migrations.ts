@@ -10,6 +10,7 @@
  */
 
 import type { PGlite } from "@electric-sql/pglite";
+import { durableTransaction } from "./transaction.js";
 
 // ─── Migration Definitions ──────────────────────────────────────────────────
 
@@ -141,7 +142,7 @@ export async function runMigrations(db: PGlite): Promise<number> {
   // (PGLite serialises transactions) don't apply a migration twice (#57).
   let version = currentVersion;
   for (const migration of pending) {
-    version = await db.transaction(async (tx) => {
+    version = await durableTransaction(db, async (tx) => {
       const now = await getCurrentVersion(tx as unknown as PGlite);
       if (now >= migration.version) return now;
       await tx.exec(migration.sql);

@@ -991,6 +991,24 @@
   font-size: 0.875rem;
 }
 
+.gridlite-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gridlite-group-toggle:focus-visible {
+  outline: 2px solid var(--gl-accent, #4c6ef5);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
 /* Nesting indentation */
 .gridlite-group-level-0 {
   padding-left: 12px;
