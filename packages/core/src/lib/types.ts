@@ -51,7 +51,13 @@ export interface GridFeatures {
   columnReordering?: boolean;
   filtering?: boolean;
   sorting?: boolean;
-  pagination?: boolean;
+  /**
+   * `true` (default): pages with a pager. `false`: one scrolling list capped at
+   * `config.maxRows`. `'scroll'`: every matching row behind one scrollbar, with
+   * only the rows near the viewport fetched and rendered (#64); needs
+   * `config.rowKey`, and grouped grids page as with `true`.
+   */
+  pagination?: boolean | "scroll";
   grouping?: boolean;
   globalSearch?: boolean;
   rowDetail?: boolean;

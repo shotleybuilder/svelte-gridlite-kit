@@ -406,17 +406,40 @@
 		});
 	});
 
-	// features.pagination switches between paged and unpaged queries (#52)
-	let lastPagination: boolean | undefined;
+	// features.pagination switches between paged, capped (#52) and scroll (#64)
+	// queries. Scroll mode needs a rowKey (a tiebreak for stable blocks).
+	let flatMode = $derived<'paged' | 'capped' | 'scroll'>(
+		features.pagination === false
+			? 'capped'
+			: features.pagination === 'scroll'
+				? config?.rowKey
+					? 'scroll'
+					: 'capped'
+				: 'paged'
+	);
+	/** Grouped results page as before: group-detail queries have no limit to scroll. */
+	let mode = $derived<'paged' | 'capped' | 'scroll'>(
+		flatMode === 'scroll' && grouping.some((g) => g.column !== '') ? 'paged' : flatMode
+	);
+	let warnedNoRowKey = false;
 	$effect(() => {
-		const usePagination = features.pagination !== false;
+		if (features.pagination === 'scroll' && !config?.rowKey && !warnedNoRowKey) {
+			warnedNoRowKey = true;
+			console.warn(
+				"GridLite: features.pagination 'scroll' needs config.rowKey; showing capped rows instead"
+			);
+		}
+	});
+	let lastPagination: string | undefined;
+	$effect(() => {
+		const next = flatMode;
 		untrack(() => {
-			if (lastPagination !== undefined && usePagination !== lastPagination) {
+			if (lastPagination !== undefined && next !== lastPagination) {
 				page = 0;
 				rebuildQuery();
 				notifyStateChange();
 			}
-			lastPagination = usePagination;
+			lastPagination = next;
 		});
 	});
 
@@ -451,7 +474,7 @@
 		}
 
 		// Build descriptor from current UI state
-		const usePagination = features.pagination !== false;
+		const usePagination = mode === 'paged';
 
 		// Get total count for pagination
 		if (usePagination) {
@@ -525,7 +548,7 @@
 
 	/** Re-count after a live data change, clamp the page, and report new totals. */
 	async function refreshTotals(gen: number) {
-		if (features.pagination === false) return;
+		if (mode === 'capped') return;
 		const grouped = grouping.some((g) => g.column !== '');
 		const total = grouped ? await countGroups().catch(() => totalGroups) : await countRows();
 		if (gen !== queryGen || isDestroyed) return;
@@ -585,7 +608,7 @@
 			await destroyAllGroupHandles();
 			if (stale()) return;
 
-			const usePagination = features.pagination !== false;
+			const usePagination = mode === 'paged';
 
 			// Top-level: group by first column only
 			const topGroupConfig = cleanAgg(groupingSnapshot[0]);
@@ -1755,7 +1778,7 @@
 		return max !== undefined && max > 0 ? Math.floor(max) : DEFAULT_MAX_ROWS;
 	}
 
-	let rowCap = $derived(features.pagination === false ? rowCapFor(config) : null);
+	let rowCap = $derived(mode === 'capped' ? rowCapFor(config) : null);
 	let truncated = $derived(rowCap !== null && storeState.rows.length > rowCap);
 	let visibleRows = $derived(truncated ? storeState.rows.slice(0, rowCap!) : storeState.rows);
 	let flatRowKeys = $derived(rowKeys(visibleRows));
@@ -2403,7 +2426,7 @@
 					</div>
 				{/if}
 
-				{#if features.pagination !== false && totalRows > 0}
+				{#if mode === 'paged' && totalRows > 0}
 					<div class={`gridlite-pagination ${classNames.pagination ?? ''}`}>
 						<span>
 							Page {page + 1} of {totalPages} ({totalRows}
