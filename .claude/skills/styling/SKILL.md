@@ -178,6 +178,16 @@ html.dark {
 | `--gl-warning` / `-soft` | `#f59e0b` / `#fef3c7` | Warnings |
 | `--gl-highlight` | `#fef08a` | Fuzzy-match highlight |
 
+Record panel (`rowDetailMode: 'panel'`, since 0.13):
+
+| Token | Default | Used for |
+|---|---|---|
+| `--gl-row-open-bg` | `var(--gl-accent-soft)` | The open row's background |
+| `--gl-panel-width` | `40%` | Panel width beside the grid |
+| `--gl-panel-top` | `0px` | Sticky offset, e.g. a sticky app header's height |
+
+The panel stacks under the grid when the grid is narrower than 640px. That breakpoint is fixed, because a container query can't read a custom property.
+
 Before 0.12 the components used several different blues and indigos for the accent; they are now all `--gl-accent`.
 
 ## Custom Overrides

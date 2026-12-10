@@ -186,10 +186,14 @@ packages/
 - Filter by value / Exclude value actions
 - Numeric columns get greater than / less than options
 
-**RowDetailModal.svelte** — Row detail overlay
-- Centered modal with backdrop
+**RowDetailModal.svelte** — Row detail overlay (`rowDetailMode: 'modal'`, default)
+- Centered modal with backdrop, focus trap, scroll lock
 - Prev/next row navigation
-- Content via named slot
+- Content via the `rowDetail` snippet
+
+**RecordPanel.svelte** — Non-modal row detail beside the grid (`rowDetailMode: 'panel'`)
+- No trap; Escape closes, Alt+↑/↓ prev/next, focus returns to the row's cell
+- Both modes track the open row by `config.rowKey` (`detailRowId`, bindable) and report changes through `onDetailChange` / guard with `canChangeDetail`
 
 ### Styling System
 
@@ -218,7 +222,8 @@ features={{
   grouping: boolean,
   globalSearch: boolean,
   rowDetail: boolean,
-  rowDetailMode: 'modal' | 'drawer' | 'inline'
+  rowDetailMode: 'modal' | 'panel',
+  rowDetailCloseWhenHidden: boolean
 }}
 ```
 
@@ -291,6 +296,7 @@ Example pages in `packages/demo/src/routes/examples/` demonstrate focused, singl
 | `/examples/grouping` | Hierarchical grouping with aggregations |
 | `/examples/custom-cells` | Currency, date, boolean, rating formatters |
 | `/examples/raw-query` | JOIN, aggregate, CTE queries via `query` prop with full toolbar |
+| `/examples/record-panel` | Non-modal record panel: deep link, unsaved-work guard, left-view, sticky offset |
 
 The main demo at `/` (root) shows all features together with interactive toggles.
 

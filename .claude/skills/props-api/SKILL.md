@@ -20,6 +20,10 @@ user-invocable: true
 | `theme` | `'light' \| 'dark'` | — | Built-in palette (since 0.12). Unset, the grid uses inherited `--gl-*` tokens, light by default. See the Styling skill. |
 | `onRowClick` | `(row) => void` | — | Row click callback |
 | `onStateChange` | `(state) => void` | — | State change callback |
+| `detailRowId` | `string \| null` | `null` | Bindable (since 0.13): the open row detail's id, the `config.rowKey` value (`#<index>` without one). Set it to open a row, e.g. from a `?id=` deep link; `null` closes. |
+| `detailLabel` | `string` | `'Row details'` | Accessible name (and panel header) of the row detail. |
+| `onDetailChange` | `(e: DetailChangeEvent) => void` | — | `{ id, row, reason }`, with reason `'open' \| 'navigate' \| 'close' \| 'left-view'`. `left-view`: the open row is no longer among the rows on screen (filtered out, paged away, deleted). |
+| `canChangeDetail` | `(nextId) => boolean \| Promise<boolean>` | — | Guard against losing unsaved work: return false to keep the current row open. Called for close, prev/next and clicking another row; not for changes you make through `detailRowId`. |
 
 ## Creating an Adapter
 
@@ -78,8 +82,9 @@ interface GridFeatures {
   pagination?: boolean;          // Page controls (default: true)
   grouping?: boolean;            // GroupBar with hierarchical groups
   globalSearch?: boolean;        // Search across all columns
-  rowDetail?: boolean;           // Click row to open detail modal
-  rowDetailMode?: 'modal' | 'drawer' | 'inline';
+  rowDetail?: boolean;           // Click a row (or Enter on a cell) to open its detail
+  rowDetailMode?: 'modal' | 'panel'; // 'panel' (since 0.13): non-modal, beside the grid
+  rowDetailCloseWhenHidden?: boolean; // Close when the open row leaves the rows on screen
 }
 ```
 
@@ -126,7 +131,7 @@ GridLite takes Svelte 5 snippet props for rich content. Declare them inside the 
 | `cell` | `{ value, row, column }` | Rich HTML cell content (badges, links, buttons) |
 | `toolbarStart` | — | Custom controls at the start of the toolbar |
 | `toolbarEnd` | — | Custom controls at the end of the toolbar |
-| `rowDetail` | `{ row, close }` | Custom row detail modal content |
+| `rowDetail` | `RowDetailContext`: `{ row, id, close, prev, next, hasPrev, hasNext }` | Custom row detail content (modal or panel). `row` is null when the open row isn't on screen. |
 
 The hyphenated names `toolbar-start`, `toolbar-end` and `row-detail` were removed in 0.11.0 (deprecated since 0.10.2).
 
@@ -159,7 +164,7 @@ When no `cell` snippet is provided, `format()` functions are used as fallback, t
 </GridLite>
 ```
 
-**`rowDetail`** overrides the default key-value detail modal. The built-in layout is used when it isn't provided:
+**`rowDetail`** overrides the default content of the detail modal or panel. When it isn't provided, the detail lists every column, hidden ones included (the "back of the card"):
 
 ```svelte
 <GridLite {adapter} config={...} features={{ rowDetail: true }}>

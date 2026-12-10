@@ -37,7 +37,36 @@ export interface GridFeatures {
   grouping?: boolean;
   globalSearch?: boolean;
   rowDetail?: boolean;
-  rowDetailMode?: "modal" | "drawer" | "inline";
+  /**
+   * `'modal'` (default): a dialog over the grid. `'panel'`: a non-modal panel
+   * beside the grid, for working down a list (#65).
+   */
+  rowDetailMode?: "modal" | "panel";
+  /** Close row detail when its row leaves the rows on screen (default: keep the last snapshot). */
+  rowDetailCloseWhenHidden?: boolean;
+}
+
+/** Why the open row detail changed (#65). */
+export type DetailChangeReason = "open" | "navigate" | "close" | "left-view";
+
+/** Passed to `onDetailChange`. `row` is null on close, or when the row isn't on screen. */
+export interface DetailChangeEvent {
+  id: string | null;
+  row: Record<string, unknown> | null;
+  reason: DetailChangeReason;
+}
+
+/** What the `rowDetail` snippet receives. */
+export interface RowDetailContext {
+  /** The open row; null when it isn't among the rows on screen (e.g. a deep link to another page). */
+  row: Record<string, unknown> | null;
+  /** The open row's id: its `config.rowKey` value, or `#<index>` without one. */
+  id: string | null;
+  close: () => void;
+  prev: () => void;
+  next: () => void;
+  hasPrev: boolean;
+  hasNext: boolean;
 }
 
 // ─── Grid Configuration ─────────────────────────────────────────────────────

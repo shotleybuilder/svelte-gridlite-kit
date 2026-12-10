@@ -112,7 +112,9 @@ describe("#42 row detail in grouped mode", () => {
     await settle();
     const rows = childRows(container);
     expect(rows).toHaveLength(2);
-    expect(rows[0].getAttribute("role")).toBe("button");
+    // Rows keep table semantics (#65): clickable by class, not role="button"
+    expect(rows[0].getAttribute("role")).toBeNull();
+    expect(rows[0].classList.contains("gridlite-row-clickable")).toBe(true);
 
     await fireEvent.click(rows[0]);
     await settle();
@@ -132,7 +134,8 @@ describe("#42 row detail in grouped mode", () => {
 describe("#50 RowDetailModal keyboard handling", () => {
   it("Escape closes the modal and focus returns to the row", async () => {
     const { container } = await setup({ features: { rowDetail: true } });
-    const row = container.querySelector<HTMLElement>("tbody tr")!;
+    // Enter on a focused cell opens the row (#65; rows are no longer buttons)
+    const row = container.querySelector<HTMLElement>("tbody tr td[data-cell]")!;
     row.focus();
     await fireEvent.keyDown(row, { key: "Enter" });
     await settle();

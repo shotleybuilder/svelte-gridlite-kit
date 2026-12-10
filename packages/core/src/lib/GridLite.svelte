@@ -24,7 +24,9 @@
 		ClassNameMap,
 		RowHeight,
 		ColumnSpacing,
-		ToolbarLayout
+		ToolbarLayout,
+		DetailChangeEvent,
+		RowDetailContext
 	} from './types.js';
 	import type {
 		QueryAdapter,
@@ -41,6 +43,7 @@
 	import ColumnMenu from './components/ColumnMenu.svelte';
 	import ColumnPicker from './components/ColumnPicker.svelte';
 	import RowDetailModal from './components/RowDetailModal.svelte';
+	import RecordPanel from './components/RecordPanel.svelte';
 
 	// ─── Props ────────────────────────────────────────────────────────────────
 
@@ -58,6 +61,10 @@
 		toolbarStart = undefined,
 		toolbarEnd = undefined,
 		rowDetail = undefined,
+		detailRowId = $bindable(null),
+		detailLabel = 'Row details',
+		onDetailChange = undefined,
+		canChangeDetail = undefined,
 		cell
 	}: {
 		adapter: QueryAdapter;
@@ -77,8 +84,16 @@
 		toolbarStart?: Snippet;
 		/** Custom controls at the end of the toolbar. */
 		toolbarEnd?: Snippet;
-		/** Custom row detail content. */
-		rowDetail?: Snippet<[{ row: Record<string, unknown> | null; close: () => void }]>;
+		/** Custom row detail content (modal or panel). */
+		rowDetail?: Snippet<[RowDetailContext]>;
+		/** Bindable: the open row's id (`config.rowKey` value), or null. Set it to open a row (#65). */
+		detailRowId?: string | null;
+		/** Accessible name of the row detail dialog or panel. */
+		detailLabel?: string;
+		/** Row detail opened, moved, closed, or its row left the rows on screen. */
+		onDetailChange?: ((event: DetailChangeEvent) => void) | undefined;
+		/** Guard: return false (or resolve false) to keep the current row open, e.g. on unsaved work. */
+		canChangeDetail?: ((nextId: string | null) => boolean | Promise<boolean>) | undefined;
 		/** Rich cell content; receives `{ value, row, column }`. */
 		cell?: Snippet<[{ value: unknown; row: Record<string, unknown>; column: string }]>;
 	} = $props();
@@ -207,8 +222,10 @@
 	let groupHandles: Map<string, LiveHandle> = $state(new Map());
 
 	// Row detail state
-	let rowDetailOpen = $state(false);
-	let rowDetailIndex = $state(-1);
+	/** Last-seen copy of the open row, kept while it is off screen (#65). */
+	let detailSnapshot: Record<string, unknown> | null = $state.raw(null);
+	let detailPanelEl: HTMLElement | null = $state(null);
+	let containerEl: HTMLElement | undefined = $state();
 
 	// Live query handle
 	let store: LiveQueryHandle | null = $state.raw(null);
@@ -1344,6 +1361,25 @@
 		col: ColumnMetadata
 	) {
 		const td = event.currentTarget as HTMLTableCellElement;
+		// Keys inside cell content (a checkbox, a link) belong to that content
+		if (event.target !== td) return;
+		if (event.key === 'Enter' && (onRowClick || features.rowDetail)) {
+			event.preventDefault();
+			activateRow(row);
+			return;
+		}
+		if (panelMode && detailRowId !== null) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				closeDetail();
+				return;
+			}
+			if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+				event.preventDefault();
+				stepDetail(event.key === 'ArrowUp' ? -1 : 1);
+				return;
+			}
+		}
 		if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
 			event.preventDefault();
 			event.stopPropagation();
@@ -1611,32 +1647,64 @@
 
 	// ─── RowDetail handlers ───────────────────────────────────────────────────
 
-	function openRowDetail(index: number) {
-		rowDetailIndex = index;
-		rowDetailOpen = true;
+	// Row detail is tracked by id (config.rowKey), not by position, so a
+	// reload, sort or filter never swaps in a different row (#65).
+	let panelMode = $derived(!!features.rowDetail && features.rowDetailMode === 'panel');
+
+	function idOf(row: Record<string, unknown>): string {
+		const key = config?.rowKey;
+		return key ? String(row[key]) : `#${detailRows.indexOf(row)}`;
 	}
 
-	function closeRowDetail() {
-		rowDetailOpen = false;
-		rowDetailIndex = -1;
-	}
-
-	function prevRowDetail() {
-		if (rowDetailIndex > 0) {
-			rowDetailIndex--;
+	/** Every change of the open row goes through here: the guard, then the event. */
+	async function requestDetail(nextId: string | null) {
+		const current = detailRowId;
+		if (nextId === current) return;
+		if (canChangeDetail && !(await canChangeDetail(nextId))) return;
+		if (detailRowId !== current) return; // changed while the guard waited
+		const focusWasInPanel = !!detailPanelEl?.contains(document.activeElement);
+		// Where focus goes back to on close: the open row's first cell
+		const returnTo =
+			nextId === null
+				? containerEl?.querySelector<HTMLElement>('tr.gridlite-row-open td[data-cell]')
+				: null;
+		const reason = nextId === null ? 'close' : current === null ? 'open' : 'navigate';
+		const index = nextId === null ? -1 : detailIds.indexOf(nextId);
+		const row = index >= 0 ? detailRows[index] : null;
+		detailRowId = nextId;
+		detailSnapshot = row;
+		onDetailChange?.({ id: nextId, row, reason });
+		if (!panelMode) return; // the modal handles its own focus
+		if (reason === 'open') {
+			await tick();
+			detailPanelEl?.focus();
+		} else if (reason === 'close') {
+			const active = document.activeElement;
+			if (focusWasInPanel || !active || active === document.body) {
+				await tick();
+				const target =
+					returnTo?.isConnected
+						? returnTo
+						: containerEl?.querySelector<HTMLElement>('td[data-cell][tabindex="0"]');
+				target?.focus();
+			}
 		}
 	}
 
-	function nextRowDetail() {
-		if (rowDetailIndex < detailRows.length - 1) {
-			rowDetailIndex++;
-		}
+	function closeDetail() {
+		void requestDetail(null);
 	}
 
-	/** Open row detail from a grouped child row (#42). */
-	function openGroupedRowDetail(row: Record<string, unknown>) {
-		const index = detailRows.indexOf(row);
-		if (index >= 0) openRowDetail(index);
+	function stepDetail(delta: -1 | 1) {
+		if (detailIndex < 0) return;
+		const target = detailIds[detailIndex + delta];
+		if (target !== undefined) void requestDetail(target);
+	}
+
+	/** A row was clicked or Enter was pressed on one of its cells. */
+	function activateRow(row: Record<string, unknown>) {
+		if (features.rowDetail) void requestDetail(idOf(row));
+		onRowClick?.(row);
 	}
 
 
@@ -1715,7 +1783,33 @@
 			: visibleRows
 	);
 
-	let rowDetailRow = $derived(rowDetailIndex >= 0 ? detailRows[rowDetailIndex] ?? null : null);
+	let detailIds = $derived(
+		detailRows.map((r, i) => (config?.rowKey ? String(r[config.rowKey]) : `#${i}`))
+	);
+	let detailIndex = $derived(detailRowId === null ? -1 : detailIds.indexOf(detailRowId));
+	/** The open row: live when on screen, else the last snapshot (null after a deep link). */
+	let rowDetailRow = $derived(detailIndex >= 0 ? detailRows[detailIndex] : detailSnapshot);
+
+	// Keep the snapshot fresh while the row is on screen; report when it leaves.
+	let lastDetail: { id: string | null; inView: boolean } = { id: null, inView: false };
+	$effect(() => {
+		const id = detailRowId;
+		const inView = detailIndex >= 0;
+		if (inView) detailSnapshot = detailRows[detailIndex];
+		const prev = lastDetail;
+		lastDetail = { id, inView };
+		if (id !== prev.id) {
+			// Opened through the binding with a row that isn't on screen
+			if (id !== null && !inView) untrack(() => (detailSnapshot = null));
+			return;
+		}
+		if (id !== null && prev.inView && !inView && hasLoaded) {
+			untrack(() => {
+				onDetailChange?.({ id, row: detailSnapshot, reason: 'left-view' });
+				if (features.rowDetailCloseWhenHidden) closeDetail();
+			});
+		}
+	});
 
 	// ─── Lifecycle ────────────────────────────────────────────────────────────
 
@@ -1940,6 +2034,34 @@
 {/snippet}
 
 <!-- One cell template for flat and grouped rows (#60) -->
+{#snippet detailContent()}
+	{#if rowDetail}
+		{@render rowDetail({
+			row: rowDetailRow,
+			id: detailRowId,
+			close: closeDetail,
+			prev: () => stepDetail(-1),
+			next: () => stepDetail(1),
+			hasPrev: detailIndex > 0,
+			hasNext: detailIndex >= 0 && detailIndex < detailRows.length - 1
+		})}
+	{:else if rowDetailRow}
+		{@const record = rowDetailRow}
+		<!-- The back of the card: every column, hidden ones too -->
+		<dl class="gridlite-row-detail">
+			{#each [...orderedColumns, ...columns.filter((c) => !orderedColumns.includes(c))] as col (col.name)}
+				{@const format = columnConfigs.get(col.name)?.format}
+				<div class="gridlite-row-detail-field">
+					<dt>{getColumnLabel(col)}</dt>
+					<dd>{format ? format(record[col.name]) : (record[col.name] ?? '—')}</dd>
+				</div>
+			{/each}
+		</dl>
+	{:else}
+		<p class="gridlite-row-detail-missing">This row isn't among the rows on screen.</p>
+	{/if}
+{/snippet}
+
 {#snippet dataCells(row: Record<string, unknown>, cols: ColumnMetadata[], rowKey: string)}
 	{#each cols as col (col.name)}
 		{@const format = columnConfigs.get(col.name)?.format}
@@ -1963,7 +2085,7 @@
 	{/each}
 {/snippet}
 
-<div class={containerClass}>
+<div class={containerClass} bind:this={containerEl}>
 	{#if error}
 		<!-- Initialisation failed: there is no schema to build a grid from -->
 		<div class="gridlite-empty">{error}</div>
@@ -2003,7 +2125,11 @@
 			</div>
 		{/if}
 
-		<div class="gridlite-body" class:gridlite-aggrid-body={toolbarLayout === 'aggrid'}>
+		<div
+			class="gridlite-body"
+			class:gridlite-aggrid-body={toolbarLayout === 'aggrid'}
+			class:gridlite-has-panel={panelMode && detailRowId !== null}
+		>
 		<!-- Table, row-cap notice and pagination stack in one column, so in the
 		     aggrid layout the sidebar sits beside all three (#1) -->
 		<div class="gridlite-main">
@@ -2169,21 +2295,13 @@
 							{:else}
 								{@const row = item.row}
 								<!-- Child data row -->
+								{@const open = detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
 								<tr
 									class={`gridlite-tr gridlite-group-child ${classNames.tr ?? ''}`}
-									onclick={() => {
-										if (features.rowDetail) openGroupedRowDetail(row);
-										onRowClick?.(row);
-									}}
-									role={onRowClick || features.rowDetail ? 'button' : undefined}
-									tabindex={onRowClick || features.rowDetail ? 0 : undefined}
-									onkeydown={(e) => {
-										if ((e.key === 'Enter' || e.key === ' ')) {
-											e.preventDefault();
-											if (features.rowDetail) openGroupedRowDetail(row);
-											onRowClick?.(row);
-										}
-									}}
+									class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
+									class:gridlite-row-open={open}
+									aria-current={open ? 'true' : undefined}
+									onclick={() => activateRow(row)}
 								>
 									{@render dataCells(row, nonGroupedColumns, item.key)}
 								</tr>
@@ -2200,23 +2318,13 @@
 						</tr>
 					{:else}
 						{#each visibleRows as row, rowIndex (flatRowKeys[rowIndex])}
+							{@const open = detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
 							<tr
 								class={`gridlite-tr ${classNames.tr ?? ''}`}
-								onclick={() => {
-									if (features.rowDetail) {
-										openRowDetail(rowIndex);
-									}
-									onRowClick?.(row);
-								}}
-								role={onRowClick || features.rowDetail ? 'button' : undefined}
-								tabindex={onRowClick || features.rowDetail ? 0 : undefined}
-								onkeydown={(e) => {
-									if ((e.key === 'Enter' || e.key === ' ')) {
-										e.preventDefault();
-										if (features.rowDetail) openRowDetail(rowIndex);
-										onRowClick?.(row);
-									}
-								}}
+								class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
+								class:gridlite-row-open={open}
+								aria-current={open ? 'true' : undefined}
+								onclick={() => activateRow(row)}
 							>
 								{@render dataCells(row, orderedColumns, flatRowKeys[rowIndex])}
 							</tr>
@@ -2267,6 +2375,20 @@
 		{/if}
 
 		</div>
+
+		{#if panelMode && detailRowId !== null}
+			<RecordPanel
+				label={detailLabel}
+				hasPrev={detailIndex > 0}
+				hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
+				onClose={closeDetail}
+				onPrev={() => stepDetail(-1)}
+				onNext={() => stepDetail(1)}
+				bind:element={detailPanelEl}
+			>
+				{@render detailContent()}
+			</RecordPanel>
+		{/if}
 
 		{#if toolbarLayout === 'aggrid'}
 			<!-- aggrid sidebar: columns and filters on the right -->
@@ -2322,40 +2444,17 @@
 			/>
 		{/if}
 
-		{#if features.rowDetail}
+		{#if features.rowDetail && !panelMode}
 			<RowDetailModal
-				isOpen={rowDetailOpen}
-				hasPrev={rowDetailIndex > 0}
-				hasNext={rowDetailIndex < detailRows.length - 1}
-				onClose={closeRowDetail}
-				onPrev={prevRowDetail}
-				onNext={nextRowDetail}
+				isOpen={detailRowId !== null}
+				label={detailLabel}
+				hasPrev={detailIndex > 0}
+				hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
+				onClose={closeDetail}
+				onPrev={() => stepDetail(-1)}
+				onNext={() => stepDetail(1)}
 			>
-				{#if rowDetailRow}
-					{#if rowDetail}
-						{@render rowDetail({ row: rowDetailRow, close: closeRowDetail })}
-					{:else}
-						<dl class="gridlite-row-detail">
-							{#each orderedColumns as col}
-								<div class="gridlite-row-detail-field">
-									<dt>{getColumnLabel(col)}</dt>
-									<dd>
-										{#if mergedColumnConfigs.length > 0}
-											{@const colConfig = mergedColumnConfigs.find((c) => c.name === col.name)}
-											{#if colConfig?.format}
-												{colConfig.format(rowDetailRow[col.name])}
-											{:else}
-												{rowDetailRow[col.name] ?? '—'}
-											{/if}
-										{:else}
-											{rowDetailRow[col.name] ?? '—'}
-										{/if}
-									</dd>
-								</div>
-							{/each}
-						</dl>
-					{/if}
-				{/if}
+				{@render detailContent()}
 			</RowDetailModal>
 		{/if}
 	{/if}

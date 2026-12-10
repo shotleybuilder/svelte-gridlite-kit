@@ -118,9 +118,53 @@ Custom row detail content via the `rowDetail` snippet:
 </GridLite>
 ```
 
-Click any row (or press Enter or Space on it) to open a detail modal with prev/next navigation. This works in grouped views too (since 0.10.3): prev/next moves through the rows currently shown, across expanded groups.
+Click any row (or focus one of its cells and press Enter) to open a detail modal with prev/next navigation. The open row is tracked by `config.rowKey`, so a live update, sort or filter never swaps in a different row (since 0.13; set `rowKey`). This works in grouped views too (since 0.10.3): prev/next moves through the rows currently shown, across expanded groups.
 
 Keyboard: Escape closes, the arrow keys move to the previous or next row (except while typing in a field in your `rowDetail` content), and Tab stays inside the dialog. Focus returns to the row when the modal closes.
+
+## Record Panel (since 0.13)
+
+For work queues, where people read a record, act on it, and go to the next while keeping the grid in view: the detail opens **beside** the grid, non-modal. The grid shows the key columns; the panel shows the rest (Airtable's "expanded record").
+
+```svelte
+<script lang="ts">
+  let openId: string | null = $state(page.url.searchParams.get('case'));
+  let note = $state('');
+</script>
+
+<GridLite
+  {adapter}
+  bind:detailRowId={openId}
+  detailLabel="Case"
+  config={{ id: 'cases', rowKey: 'id', columns, defaultVisibleColumns: ['id', 'title', 'status'] }}
+  features={{ rowDetail: true, rowDetailMode: 'panel' }}
+  canChangeDetail={() => !note || confirm('Discard the unsaved note?')}
+  onDetailChange={(e) => { if (e.reason === 'left-view') {/* e.g. it was resolved */} }}
+>
+  {#snippet rowDetail({ row, id })}
+    {#if row}
+      <h2>{row.title}</h2>
+      <!-- load more by id here: async content, an audited fetch, a form -->
+      <textarea bind:value={note}></textarea>
+    {:else}
+      <p>Case {id} isn't on this page.</p>
+    {/if}
+  {/snippet}
+</GridLite>
+```
+
+- **Requires `config.rowKey`**: the open row is tracked by its id across pages, sorts, filters and live updates.
+- **The open row is highlighted** (`.gridlite-row-open`, `aria-current="true"`).
+- **Keyboard:** Escape closes. Alt+↑ and Alt+↓ move to the previous and next row, from the panel or the grid. Focus moves into the panel when it opens and back to the row when it closes. Nothing is trapped: Tab leaves the panel.
+- **Out of view:** when the open row leaves the rows on screen, the panel keeps its last snapshot and fires `onDetailChange({ reason: 'left-view' })`. Set `features.rowDetailCloseWhenHidden: true` to close it instead.
+- **Layout:**
+  - `--gl-panel-width` sets the panel's width (default 40%).
+  - `--gl-panel-top` sets the sticky offset, e.g. the height of a sticky app header.
+  - `--gl-row-open-bg` sets the open row's background.
+  - When the grid is narrower than 640px, the panel stacks underneath it.
+- **Swapping the adapter keeps the panel open** (since 0.11 the `adapter` prop can change after mount), so you don't need a `{#key adapter}`.
+
+See `/examples/record-panel` in the demo.
 
 ## Raw SQL Query Mode (PGLite Only)
 

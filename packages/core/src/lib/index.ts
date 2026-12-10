@@ -29,12 +29,16 @@ export { default as CellContextMenu } from "./components/CellContextMenu.svelte"
 export { default as ColumnMenu } from "./components/ColumnMenu.svelte";
 export { default as ColumnPicker } from "./components/ColumnPicker.svelte";
 export { default as RowDetailModal } from "./components/RowDetailModal.svelte";
+export { default as RecordPanel } from "./components/RecordPanel.svelte";
 
 // TypeScript types
 export type {
   GridLiteProps,
   GridConfig,
   GridFeatures,
+  DetailChangeEvent,
+  DetailChangeReason,
+  RowDetailContext,
   GridState,
   ColumnConfig,
   ColumnDataType,

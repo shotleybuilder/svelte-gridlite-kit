@@ -10,6 +10,7 @@
     /examples/grouping      — Hierarchical grouping with aggregations
     /examples/custom-cells  — Currency, date, boolean, rating formatters
     /examples/raw-query     — JOIN, aggregate, CTE queries via `query` prop
+    /examples/record-panel  — Non-modal row detail beside the grid (#65)
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';

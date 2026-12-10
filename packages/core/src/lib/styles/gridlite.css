@@ -1119,3 +1119,71 @@
   outline-offset: 1px;
   opacity: 1;
 }
+
+/* ─── Record panel (#65) ─────────────────────────────────────────────────────
+ *
+ * rowDetailMode: 'panel'. The panel sits beside .gridlite-main; below a
+ * 640px-wide grid it stacks underneath. The body is the query container
+ * only while the panel is open: container-type implies layout containment,
+ * which would otherwise trap position: fixed menus.
+ *
+ *   --gl-panel-width   panel width beside the grid (default 40%)
+ *   --gl-panel-top     sticky offset, e.g. the height of a sticky app header
+ *   --gl-row-open-bg   background of the open row
+ */
+
+.gridlite-row-clickable {
+  cursor: pointer;
+}
+
+.gridlite-tr.gridlite-row-open,
+.gridlite-tr.gridlite-row-open:hover {
+  background: var(--gl-row-open-bg, var(--gl-accent-soft, #edf2ff));
+}
+
+.gridlite-tr.gridlite-row-open > td:first-child {
+  box-shadow: inset 3px 0 0 var(--gl-accent, #4c6ef5);
+}
+
+.gridlite-body.gridlite-has-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  container-type: inline-size;
+  container-name: gridlite-body;
+}
+
+.gridlite-has-panel > .gridlite-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gridlite-has-panel > .gridlite-record-panel {
+  flex: 0 0 var(--gl-panel-width, 40%);
+  min-width: 0;
+  position: sticky;
+  top: var(--gl-panel-top, 0px);
+  max-height: calc(100vh - var(--gl-panel-top, 0px));
+  max-height: calc(100dvh - var(--gl-panel-top, 0px));
+  overflow-y: auto;
+}
+
+@container gridlite-body (max-width: 640px) {
+  .gridlite-has-panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gridlite-has-panel > .gridlite-record-panel {
+    flex: none;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+.gridlite-row-detail-missing {
+  color: var(--gl-text-muted, #6b7280);
+  font-size: 0.875rem;
+  margin: 0;
+}
