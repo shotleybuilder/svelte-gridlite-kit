@@ -35,5 +35,7 @@ jobs:
       # svelte-package + publint
       - run: pnpm package
 
-      # The demo has no type-check of its own; a build catches broken examples
-      - run: pnpm --filter gridlite-demo build
+      # Every package in dependency order: core and the adapters build their
+      # dist/ first, which the demo imports. The demo has no type-check of its
+      # own, so its build is what catches a broken example.
+      - run: pnpm build
