@@ -1,5 +1,35 @@
 # Changelog
 
+## core 1.0.0-rc.0, pglite 0.10.1, tanstack-db 0.11.4 — 2026-12-10
+
+The 1.0 release candidate: fixes from SIF's adoption report (core 0.10 → 0.14, the record panel on two grids). Nothing changes in the adapter contract or in results.
+
+### Changed
+
+- **Setting `detailRowId` from the app reports `onDetailChange` with reason `'set'`.** A deep link, or the app opening or closing the panel through the binding, changed the open row silently, so apps had to watch `detailRowId` with an effect as well as handle the event. Now one handler sees every change. `'open'`, `'navigate'` and `'close'` stay for user actions, which pass `canChangeDetail` first; `'set'` isn't guarded. `row` is null when the row isn't on screen yet.
+- **`onRowClick` waits for `canChangeDetail`.** With row detail on, clicking a row (or pressing Enter on a cell) called `onRowClick` at once, even when the guard then refused, so an app loading detail there loaded the wrong row. It now runs after the change is allowed, and not at all on a refusal. Clicking the row that's already open isn't guarded and calls it as before. Without row detail nothing changes.
+
+### Fixed
+
+- **Demo: the record-panel example dropped its own `?ticket=` deep link.** Its URL-sync effect ran before the link was read. It now starts `detailRowId` from the URL.
+
+### Docs
+
+- The record panel is an `<aside>`, a complementary landmark named by `detailLabel`: find it in tests with `getByRole('complementary', { name })`, not `region` (README, recipes skill).
+
+### Migration from 0.14
+
+- If you handle `onDetailChange` with a `switch` on `reason`, handle `'set'` (or ignore it). If you watched `detailRowId` in an effect only to catch deep links, the event now covers it.
+- If your `onRowClick` assumed it ran before `canChangeDetail`, it now runs after, and only when allowed.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.14.0 → 1.0.0-rc.0.
+- `@shotleybuilder/gridlite-adapter-pglite` 0.10.0 → 0.10.1 (peer `^0.14.0 || ^1.0.0-rc.0`; no code changes).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.3 → 0.11.4 (peer `^0.14.0 || ^1.0.0-rc.0`; no code changes).
+
+Publish core first, with `--tag next` so `latest` stays on 0.14.0 until 1.0.0.
+
 ## core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3 — 2026-12-10
 
 The 1.0 API review, and fixes from the first full browser run. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.

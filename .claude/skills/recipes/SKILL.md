@@ -156,6 +156,8 @@ For work queues, where people read a record, act on it, and go to the next while
 - **Requires `config.rowKey`**: the open row is tracked by its id across pages, sorts, filters and live updates.
 - **The open row is highlighted** (`.gridlite-row-open`, `aria-current="true"`).
 - **Keyboard:** Escape closes. Alt+↑ and Alt+↓ move to the previous and next row, from the panel or the grid. Focus moves into the panel when it opens and back to the row when it closes. Nothing is trapped: Tab leaves the panel.
+- **Events:** `onDetailChange` reports every change of the open row. User actions are `'open'`, `'navigate'` and `'close'`, and pass `canChangeDetail` first. Setting `detailRowId` yourself (a deep link, closing from your code) reports `'set'` and isn't guarded (since 1.0).
+- **The panel is an `<aside>`** (a complementary landmark) named by `detailLabel`. In tests, find it with `getByRole('complementary', { name: 'Case' })`, not `region`.
 - **Out of view:** when the open row leaves the rows on screen, the panel keeps its last snapshot and fires `onDetailChange({ reason: 'left-view' })`. Set `features.rowDetailCloseWhenHidden: true` to close it instead.
 - **Layout:**
   - `--gl-panel-width` sets the panel's width (default 40%).

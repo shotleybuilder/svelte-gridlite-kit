@@ -28,7 +28,8 @@
 	let adapter: QueryAdapter | null = $state(null);
 	let dark = $state(false);
 
-	let detailRowId: string | null = $state(null);
+	// Deep link: ?ticket=12 opens ticket 12. Read before the URL sync below runs
+	let detailRowId: string | null = $state(new URL(location.href).searchParams.get('ticket'));
 	let note = $state('');
 	let leftQueue = $state(false);
 	let log: string[] = $state([]);
@@ -73,8 +74,6 @@
 			});
 			await next.init();
 			adapter = next;
-			// Deep link: ?ticket=12 opens ticket 12
-			detailRowId = new URL(location.href).searchParams.get('ticket');
 		})();
 		return () => db?.close();
 	});

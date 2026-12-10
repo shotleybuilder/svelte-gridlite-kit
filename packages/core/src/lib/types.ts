@@ -31,9 +31,16 @@ export interface GridLiteProps {
   detailRowId?: string | null;
   /** Accessible name of the row detail dialog or panel. */
   detailLabel?: string;
-  /** Row detail opened, moved, closed, or its row left the rows on screen. */
+  /**
+   * Row detail opened, moved, closed, or its row left the rows on screen;
+   * `'set'` when the app changed `detailRowId` itself (a deep link).
+   */
   onDetailChange?: ((event: DetailChangeEvent) => void) | undefined;
-  /** Guard: return false (or resolve false) to keep the current row open, e.g. on unsaved work. */
+  /**
+   * Guard: return false (or resolve false) to keep the current row open, e.g.
+   * on unsaved work. Asked before user changes only, not when the app sets
+   * `detailRowId`. On a refusal, `onRowClick` isn't called either.
+   */
   canChangeDetail?:
     | ((nextId: string | null) => boolean | Promise<boolean>)
     | undefined;
@@ -70,8 +77,17 @@ export interface GridFeatures {
   rowDetailCloseWhenHidden?: boolean;
 }
 
-/** Why the open row detail changed (#65). */
-export type DetailChangeReason = "open" | "navigate" | "close" | "left-view";
+/**
+ * Why the open row detail changed (#65). `'open'`, `'navigate'` and `'close'`
+ * are user actions; `'set'` is the app writing `detailRowId` (for example a
+ * deep link); `'left-view'` is the open row leaving the rows on screen.
+ */
+export type DetailChangeReason =
+  | "open"
+  | "navigate"
+  | "close"
+  | "set"
+  | "left-view";
 
 /** Passed to `onDetailChange`. `row` is null on close, or when the row isn't on screen. */
 export interface DetailChangeEvent {

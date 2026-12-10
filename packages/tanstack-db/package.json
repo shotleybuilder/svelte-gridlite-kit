@@ -1,6 +1,6 @@
 {
   "name": "@shotleybuilder/gridlite-adapter-tanstack-db",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "description": "TanStack DB adapter for svelte-gridlite-kit",
   "author": "Sertantai",
   "license": "MIT",
@@ -31,7 +31,7 @@
   },
   "peerDependencies": {
     "@tanstack/db": ">=0.6.0 <0.7.0",
-    "@shotleybuilder/svelte-gridlite-kit": "^0.14.0",
+    "@shotleybuilder/svelte-gridlite-kit": "^0.14.0 || ^1.0.0-rc.0",
     "zod": "^3.23.0 || ^4.0.0"
   },
   "peerDependenciesMeta": {
