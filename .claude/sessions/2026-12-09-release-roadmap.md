@@ -21,8 +21,9 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ R4 tanstack-db 0.10.0: adapter parity (published 2026-12-09)
 - ✅ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking) (published 2026-12-09)
 - ✅ R6 core 0.12.0: theming, accessibility, performance (published 2026-12-10)
+- ⬜ R7 core 0.13.0: record panel (#65), CI
 - ⬜ Evaluate pnpm 12 (bump the `packageManager` pin in its own commit, between releases)
-- ⬜ Define 1.0 criteria and schedule
+- ⬜ Define 1.0 criteria and schedule; cut 1.0.0 (in `2026-12-10-issue-65-v1.md`)
 
 ## Dependencies
 
@@ -50,6 +51,8 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 | **R4** TanStack parity | tanstack-db 0.10.0 | #56, #53, #54, #55 | `issues-53-54-55-56` | minor |
 | **R5** Contract & persistence | core 0.11.0, pglite 0.9.0, tanstack-db 0.11.0 | #48, #58, #52, #57, #62, #63 | `issues-48-58`, `issues-52-57` | minor |
 | **R6** Theming, a11y, perf | core 0.12.0 | #43, #59, #60, #1 | `2026-12-09-issues-60-1-43-59.md` | minor |
+| **R7** Record panel | core 0.13.0 (+ adapter peer patches) | #65; CI | `2026-12-10-issue-65-v1.md` | minor |
+| **1.0** Stable | core, pglite, tanstack-db 1.0.0 | 1.0 criteria; pnpm 12 | `2026-12-10-issue-65-v1.md` | major |
 
 ### R1: Security & hangs (patch)
 
