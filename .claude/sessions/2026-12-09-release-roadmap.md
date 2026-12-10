@@ -151,9 +151,23 @@ _(Record each decision here as it's made: what, why, result.)_
 
 ## Toward 1.0
 
-Candidate criteria; to confirm:
+Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a stability release with no new features; it is cut when every item is ✅.
 
-- The `QueryAdapter` contract hasn't changed for one minor (after R5).
-- The conformance suite (#56) and the component harness (#40) are green and in CI.
-- No open `bug` issues of high severity or above.
-- Theming (#43) and keyboard accessibility (#59) are done.
+| # | Criterion | Status |
+|---|---|---|
+| 1 | The `QueryAdapter` contract has been unchanged for at least one minor | ✅ unchanged since R5 (0.11); R6 and R7 touch only GridLite |
+| 2 | CI runs on GitHub and is green: check, all four test suites, package, build | ⬜ the workflow exists; its first run comes with the next push (and the first run of pnpm 12 under `pnpm/action-setup`) |
+| 3 | No open `bug` issues | ✅ none open |
+| 4 | Theming and keyboard accessibility | ✅ R6 (#43, #59) |
+| 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) not cut; SIF still has its own panels |
+| 6 | The e2e specs pass locally on the fleet's Firefox | ⬜ written and type-checked; blocked until the browser SSD is back |
+| 7 | Every published package has a README on npm (install, minimal use, links) | ⬜ all three npm pages are blank: no package has a README, and `files` ships only `dist` |
+| 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ⬜ |
+| 9 | Lint is either green and gated in CI, or dropped | ⬜ `pnpm lint` fails on 161 files; the repo has never been Prettier-formatted |
+| 10 | Docs say stable: the README's Status, CLAUDE.md, the CHANGELOG's 1.0 notes | ⬜ part of the cut |
+
+**Order:**
+1. Cut R7 (0.13.0) once #6 passes, so the panel isn't released unseen in a real browser.
+2. SIF adopts it (#5).
+3. Meanwhile: the READMEs (#7), the API review (#8) and lint (#9).
+4. Then cut 1.0.0: core, pglite and tanstack-db at 1.0.0, with peers `^1.0.0`.
