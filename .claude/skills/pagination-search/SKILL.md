@@ -74,8 +74,8 @@ When grouping is active, pagination applies to **group count**, not row count:
 ### Programmatic Search
 
 ```typescript
-grid.setGlobalFilter('engineering');
-grid.setGlobalFilter('');  // Clear search
+grid.setGlobalSearch('engineering');
+grid.setGlobalSearch('');  // Clear search
 ```
 
 ### SQL Implementation

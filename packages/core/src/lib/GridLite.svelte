@@ -8,11 +8,9 @@
 	 */
 
 	import { onMount, onDestroy, untrack, tick } from 'svelte';
-	import type { Snippet } from 'svelte';
 	import type {
+		GridLiteProps,
 		GridConfig,
-		GridFeatures,
-		GridState,
 		ApplyConfigOptions,
 		FilterCondition,
 		FilterNode,
@@ -21,12 +19,8 @@
 		GroupConfig,
 		AggregateFilter,
 		ColumnMetadata,
-		ClassNameMap,
 		RowHeight,
-		ColumnSpacing,
-		ToolbarLayout,
-		DetailChangeEvent,
-		RowDetailContext
+		ColumnSpacing
 	} from './types.js';
 	import type { QueryAdapter, LiveHandle, LiveQueryHandle, LiveQueryState } from './adapter.js';
 	import { MAX_GROUP_LEVELS } from './types.js';
@@ -61,37 +55,7 @@
 		onDetailChange = undefined,
 		canChangeDetail = undefined,
 		cell
-	}: {
-		adapter: QueryAdapter;
-		config?: GridConfig | undefined;
-		features?: GridFeatures;
-		classNames?: Partial<ClassNameMap>;
-		/** Bindable: the view menu changes it. */
-		rowHeight?: RowHeight;
-		/** Bindable: the view menu changes it. */
-		columnSpacing?: ColumnSpacing;
-		toolbarLayout?: ToolbarLayout;
-		/** Built-in palette. Unset: inherit --gl-* tokens (light by default) (#43). */
-		theme?: 'light' | 'dark' | undefined;
-		onRowClick?: ((row: Record<string, unknown>) => void) | undefined;
-		onStateChange?: ((state: GridState) => void) | undefined;
-		/** Custom controls at the start of the toolbar. */
-		toolbarStart?: Snippet;
-		/** Custom controls at the end of the toolbar. */
-		toolbarEnd?: Snippet;
-		/** Custom row detail content (modal or panel). */
-		rowDetail?: Snippet<[RowDetailContext]>;
-		/** Bindable: the open row's id (`config.rowKey` value), or null. Set it to open a row (#65). */
-		detailRowId?: string | null;
-		/** Accessible name of the row detail dialog or panel. */
-		detailLabel?: string;
-		/** Row detail opened, moved, closed, or its row left the rows on screen. */
-		onDetailChange?: ((event: DetailChangeEvent) => void) | undefined;
-		/** Guard: return false (or resolve false) to keep the current row open, e.g. on unsaved work. */
-		canChangeDetail?: ((nextId: string | null) => boolean | Promise<boolean>) | undefined;
-		/** Rich cell content; receives `{ value, row, column }`. */
-		cell?: Snippet<[{ value: unknown; row: Record<string, unknown>; column: string }]>;
-	} = $props();
+	}: GridLiteProps = $props();
 
 	// ─── Internal State ───────────────────────────────────────────────────────
 
@@ -107,7 +71,7 @@
 	let filterLogic: FilterLogic = $state(initial?.filterLogic ?? 'and');
 	let sorting: SortConfig[] = $state(initial?.defaultSorting ?? []);
 	let grouping: GroupConfig[] = $state(initial?.defaultGrouping ?? []);
-	let globalFilter = $state(initial?.defaultGlobalSearch ?? '');
+	let globalSearch = $state(initial?.defaultGlobalSearch ?? '');
 	let aggregateFilters: AggregateFilter[] = $state(initial?.defaultAggregateFilters ?? []);
 	let page = $state(0);
 	let pageSize = $state(initial?.pagination?.pageSize ?? 25);
@@ -511,7 +475,7 @@
 			sorting,
 			page: usePagination ? page : cap !== null ? 0 : undefined,
 			pageSize: usePagination ? pageSize : cap !== null ? cap + 1 : undefined,
-			globalSearch: globalFilter || undefined
+			globalSearch: globalSearch || undefined
 		});
 		store = handle;
 		let firstResult = true;
@@ -603,7 +567,7 @@
 			grouping: [top],
 			filters,
 			filterLogic,
-			globalSearch: globalFilter || undefined,
+			globalSearch: globalSearch || undefined,
 			aggregateFilters
 		});
 	}
@@ -647,7 +611,7 @@
 				grouping: [topGroupConfig],
 				filters,
 				filterLogic,
-				globalSearch: globalFilter || undefined,
+				globalSearch: globalSearch || undefined,
 				sorting: groupSorting,
 				page: usePagination ? page : undefined,
 				pageSize: usePagination ? pageSize : undefined,
@@ -796,7 +760,7 @@
 						)
 					],
 					filterLogic: 'and',
-					globalSearch: globalFilter || undefined,
+					globalSearch: globalSearch || undefined,
 					sorting: groupSorting
 				});
 
@@ -857,7 +821,7 @@
 					filters,
 					filterLogic,
 					sorting,
-					globalSearch: globalFilter || undefined
+					globalSearch: globalSearch || undefined
 				});
 
 				groupHandles.set(key, handle);
@@ -921,7 +885,7 @@
 			return await adapter.executeCount({
 				filters,
 				filterLogic,
-				globalSearch: globalFilter || undefined
+				globalSearch: globalSearch || undefined
 			});
 		} catch {
 			return 0;
@@ -976,8 +940,8 @@
 		notifyStateChange();
 	}
 
-	export function setGlobalFilter(search: string) {
-		globalFilter = search;
+	export function setGlobalSearch(search: string) {
+		globalSearch = search;
 		page = 0;
 		rebuildQuery();
 		notifyStateChange();
@@ -1011,7 +975,9 @@
 				groupData = [];
 			}
 		}
-		if (options.globalFilter !== undefined) globalFilter = options.globalFilter;
+		// `globalFilter` was the name before 0.14; states saved by older versions still apply
+		const search = options.globalSearch ?? (options as { globalFilter?: string }).globalFilter;
+		if (search !== undefined) globalSearch = search;
 		if (options.aggregateFilters !== undefined) aggregateFilters = options.aggregateFilters;
 		if (options.pageSize !== undefined) pageSize = options.pageSize;
 		page = options.page ?? 0;
@@ -1046,7 +1012,7 @@
 				sorting,
 				grouping,
 				aggregateFilters,
-				globalFilter,
+				globalSearch,
 				pagination: { page, pageSize, totalRows, totalPages }
 			});
 		}
@@ -1136,7 +1102,7 @@
 
 	function handleGlobalSearchInput(event: Event) {
 		const value = (event.target as HTMLInputElement).value;
-		globalFilter = value;
+		globalSearch = value;
 		clearTimeout(searchDebounceTimer);
 		searchDebounceTimer = setTimeout(() => {
 			page = 0;
@@ -1146,7 +1112,7 @@
 	}
 
 	function clearGlobalSearch() {
-		globalFilter = '';
+		globalSearch = '';
 		clearTimeout(searchDebounceTimer);
 		page = 0;
 		rebuildQuery();
@@ -2060,10 +2026,10 @@
 					class="gridlite-search-input"
 					type="text"
 					placeholder="Search all columns..."
-					value={globalFilter}
+					value={globalSearch}
 					oninput={handleGlobalSearchInput}
 				/>
-				{#if globalFilter}
+				{#if globalSearch}
 					<button
 						class="gridlite-search-clear"
 						onclick={clearGlobalSearch}

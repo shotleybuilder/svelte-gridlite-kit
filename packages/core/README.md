@@ -51,6 +51,32 @@ Columns are discovered from the schema when `config.columns` is omitted. PGLite 
 - **Theming** with `--gl-*` custom properties, and an opt-in dark palette (`theme="dark"`)
 - **Keyboard and screen-reader access:** menus, header actions, cell navigation, `aria-sort`
 
+## Stability
+
+From 1.0, these follow semver. A breaking change to any of them needs a major version.
+
+- **Code:** what the package root and the `types`, `adapter`, `builder`, `schema` and `styles` subpaths export:
+  - `GridLite` and its props;
+  - its instance methods: `applyConfig`, `setFilters`, `setSorting`, `setGrouping`, `setPage`, `setPageSize`, `setGlobalSearch`, `setAggregateFilters`;
+  - `RecordPanel`;
+  - the types;
+  - the query builder.
+- **The `QueryAdapter` contract,** including what each method must return.
+- **Results:** which rows a filter, sort, group or search returns. A change to filter semantics is breaking, even when it's a fix.
+- **Styling hooks:**
+  - the `--gl-*` custom properties;
+  - `theme`, `.gridlite-dark`/`.gridlite-light` and `data-gridlite-theme`;
+  - the `classNames` keys;
+  - the classes the docs name, such as `.gridlite-row-open`.
+- **Saved state:** column layouts and views saved by an older version keep loading. The adapters migrate their stored schema forward.
+
+**Not covered:**
+- the markup and class names the docs don't name;
+- the default look (spacing, shades);
+- anything not exported, including deep imports from `dist/`.
+
+These can change in a minor release, for example to improve accessibility.
+
 ## Docs
 
 - [Guides](https://github.com/shotleybuilder/svelte-gridlite-kit/tree/main/.claude/skills): quick start, props API, filtering, sorting and grouping, columns, pagination and search, styling, state, recipes

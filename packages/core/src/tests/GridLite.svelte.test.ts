@@ -55,6 +55,7 @@ async function setup({ adapter, config, features, props }: Setup = {}) {
     setFilters(f: FilterNode[], logic?: "and" | "or"): void;
     setSorting(s: { column: string; direction: "asc" | "desc" }[]): void;
     applyConfig(o: Record<string, unknown>): void;
+    setGlobalSearch(s: string): void;
   };
   return { ...result, adapter: a, grid, states };
 }
@@ -148,7 +149,7 @@ describe("#40 applyConfig round-trip", () => {
       filters: [f("dept", "A")],
       filterLogic: "and",
       sorting: [{ column: "id", direction: "desc" }],
-      globalFilter: "o",
+      globalSearch: "o",
       pageSize: 10,
     });
     await settle();
@@ -158,9 +159,23 @@ describe("#40 applyConfig round-trip", () => {
     const last = states.at(-1)!;
     expect(last.filters).toEqual([f("dept", "A")]);
     expect(last.sorting).toEqual([{ column: "id", direction: "desc" }]);
-    expect(last.globalFilter).toBe("o");
+    expect(last.globalSearch).toBe("o");
     expect(last.pagination.pageSize).toBe(10);
     expect(last.pagination.page).toBe(0);
+  });
+
+  it("still applies a state saved before 0.14 (globalFilter)", async () => {
+    const { grid, states } = await setup();
+    grid.applyConfig({ globalFilter: "o" } as never);
+    await settle();
+    expect(states.at(-1)!.globalSearch).toBe("o");
+  });
+
+  it("setGlobalSearch sets the search", async () => {
+    const { grid, states } = await setup();
+    grid.setGlobalSearch("x");
+    await settle();
+    expect(states.at(-1)!.globalSearch).toBe("x");
   });
 });
 

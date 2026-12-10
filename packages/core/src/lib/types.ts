@@ -1,27 +1,46 @@
 // TypeScript types for @shotleybuilder/svelte-gridlite-kit
 
+import type { Snippet } from "svelte";
 import type { QueryAdapter } from "./adapter.js";
 
 // ─── GridLite Props ─────────────────────────────────────────────────────────
 
+/** Every prop of `<GridLite>`. */
 export interface GridLiteProps {
-  /** Pre-configured query adapter */
+  /** The data source: `createPGLiteAdapter(...)`, `createTanStackDBAdapter(...)` or your own. */
   adapter: QueryAdapter;
-
-  /** Grid configuration */
-  config?: GridConfig;
-
-  /** Feature flags */
+  config?: GridConfig | undefined;
   features?: GridFeatures;
-
-  /** Styling */
   classNames?: Partial<ClassNameMap>;
+  /** Bindable: the view menu changes it. */
   rowHeight?: RowHeight;
+  /** Bindable: the view menu changes it. */
   columnSpacing?: ColumnSpacing;
-
-  /** Callbacks */
-  onRowClick?: (row: Record<string, unknown>) => void;
-  onStateChange?: (state: GridState) => void;
+  toolbarLayout?: ToolbarLayout;
+  /** Built-in palette. Unset: inherit --gl-* tokens (light by default) (#43). */
+  theme?: "light" | "dark" | undefined;
+  onRowClick?: ((row: Record<string, unknown>) => void) | undefined;
+  onStateChange?: ((state: GridState) => void) | undefined;
+  /** Custom controls at the start of the toolbar. */
+  toolbarStart?: Snippet;
+  /** Custom controls at the end of the toolbar. */
+  toolbarEnd?: Snippet;
+  /** Custom row detail content (modal or panel). */
+  rowDetail?: Snippet<[RowDetailContext]>;
+  /** Bindable: the open row's id (`config.rowKey` value), or null. Set it to open a row (#65). */
+  detailRowId?: string | null;
+  /** Accessible name of the row detail dialog or panel. */
+  detailLabel?: string;
+  /** Row detail opened, moved, closed, or its row left the rows on screen. */
+  onDetailChange?: ((event: DetailChangeEvent) => void) | undefined;
+  /** Guard: return false (or resolve false) to keep the current row open, e.g. on unsaved work. */
+  canChangeDetail?:
+    | ((nextId: string | null) => boolean | Promise<boolean>)
+    | undefined;
+  /** Rich cell content; receives `{ value, row, column }`. */
+  cell?: Snippet<
+    [{ value: unknown; row: Record<string, unknown>; column: string }]
+  >;
 }
 
 // ─── Feature Flags ──────────────────────────────────────────────────────────
@@ -32,7 +51,6 @@ export interface GridFeatures {
   columnReordering?: boolean;
   filtering?: boolean;
   sorting?: boolean;
-  sortingMode?: "header" | "control";
   pagination?: boolean;
   grouping?: boolean;
   globalSearch?: boolean;
@@ -111,9 +129,6 @@ export interface GridConfig {
     pageSizeOptions?: number[];
   };
 
-  /** Saved view presets */
-  presets?: ViewPreset[];
-
   /**
    * Column whose value identifies a row (e.g. `'id'`). Rows are keyed by it,
    * so the DOM for unchanged rows is reused when the data updates. Without it,
@@ -152,12 +167,6 @@ export interface ColumnConfig {
 
   /** Column width in pixels */
   width?: number;
-
-  /** Minimum column width */
-  minWidth?: number;
-
-  /** Maximum column width */
-  maxWidth?: number;
 }
 
 /** Column data type — drives filter operator selection and value input rendering */
@@ -169,7 +178,7 @@ export type ColumnDataType =
   | "select"
   | "json";
 
-/** Schema-introspected column metadata (internal, from information_schema) */
+/** A column as the adapter describes it: from the schema (PGLite), a Zod schema or a list (TanStack DB). */
 export interface ColumnMetadata {
   name: string;
   dataType: ColumnDataType;
@@ -306,7 +315,7 @@ export interface ApplyConfigOptions {
   sorting?: SortConfig[];
   grouping?: GroupConfig[];
   aggregateFilters?: AggregateFilter[];
-  globalFilter?: string;
+  globalSearch?: string;
   page?: number;
   pageSize?: number;
   columnVisibility?: Record<string, boolean>;
@@ -325,7 +334,7 @@ export interface GridState {
   sorting: SortConfig[];
   grouping: GroupConfig[];
   aggregateFilters: AggregateFilter[];
-  globalFilter: string;
+  globalSearch: string;
   pagination: {
     page: number;
     pageSize: number;
@@ -345,14 +354,10 @@ export interface ClassNameMap {
   table: string;
   thead: string;
   tbody: string;
-  tfoot: string;
   tr: string;
   th: string;
   td: string;
   pagination: string;
-  filterBar: string;
-  sortBar: string;
-  groupBar: string;
 }
 
 // ─── Query Builder Output ───────────────────────────────────────────────────

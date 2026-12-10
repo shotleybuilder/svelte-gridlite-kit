@@ -98,8 +98,6 @@ interface ColumnConfig {
   format?: (value: unknown) => string;  // Plain-text cell formatter
   visible?: boolean;             // Default visibility
   width?: number;                // Default width in pixels
-  minWidth?: number;             // Min resize width
-  maxWidth?: number;             // Max resize width
 }
 ```
 
@@ -190,7 +188,7 @@ Access via `bind:this`:
   grid.setGrouping(grouping);
   grid.setPage(pageNumber);
   grid.setPageSize(size);
-  grid.setGlobalFilter(searchTerm);
+  grid.setGlobalSearch(searchTerm);
 
   // Batch update — applies all state atomically (single query rebuild)
   grid.applyConfig({
@@ -198,7 +196,7 @@ Access via `bind:this`:
     columnVisibility: { name: true, id: false },
     columnOrder: ['name', 'email'],
     columnSizing: { name: 250 },
-    globalFilter: '', page: 0, pageSize: 50,
+    globalSearch: '', page: 0, pageSize: 50,
   });
 </script>
 ```

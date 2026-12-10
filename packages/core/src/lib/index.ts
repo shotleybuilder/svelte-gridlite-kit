@@ -19,16 +19,7 @@ export type {
 // Main component
 export { default as GridLite } from "./GridLite.svelte";
 
-// UI components
-export { default as FilterBar } from "./components/FilterBar.svelte";
-export { default as FilterConditionRow } from "./components/FilterCondition.svelte";
-export { default as SortBar } from "./components/SortBar.svelte";
-export { default as SortCondition } from "./components/SortCondition.svelte";
-export { default as GroupBar } from "./components/GroupBar.svelte";
-export { default as CellContextMenu } from "./components/CellContextMenu.svelte";
-export { default as ColumnMenu } from "./components/ColumnMenu.svelte";
-export { default as ColumnPicker } from "./components/ColumnPicker.svelte";
-export { default as RowDetailModal } from "./components/RowDetailModal.svelte";
+// Record panel, for custom layouts
 export { default as RecordPanel } from "./components/RecordPanel.svelte";
 
 // TypeScript types

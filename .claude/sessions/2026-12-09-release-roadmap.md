@@ -162,7 +162,7 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 | 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ 0.13.0 published 2026-12-10 and SIF briefed. SIF has a pending session, "GridLite record panel", to run when Jason schedules it: upgrade from core 0.10 / pglite 0.8 (crossing the R5 migration), replace both panels, fix the `tr[role=button]` e2e selectors, drop `{#key adapter}`. Gaps come back here (user: 1.0 waits for SIF) |
 | 6 | The e2e specs pass locally on the fleet's Firefox | ✅ 39/39 in Firefox, and in Chromium (opt-in), after fixing four bugs the first run found |
 | 7 | Every published package has a README on npm (install, minimal use, links) | ✅ README and MIT LICENSE (Spongl Ltd) in each package; npm includes both whatever `files` says. On npm from the next publish |
-| 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ⬜ |
+| 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ✅ reviewed 2026-12-10 (`2026-12-10-api-review-browser-tests.md`). The surface is trimmed for 0.14, and the statement is in core's README under Stability. Becomes final when 0.14 ships |
 | 9 | Lint is either green and gated in CI, or dropped | ✅ the repo is formatted, ESLint is configured, and `pnpm lint` is in CI (user: format all, gate in CI); not yet run on GitHub |
 | 10 | Docs say stable: the README's Status, CLAUDE.md, the CHANGELOG's 1.0 notes | ⬜ part of the cut |
 
@@ -171,3 +171,14 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 2. SIF adopts it (#5).
 3. Meanwhile: the READMEs (#7), the API review (#8) and lint (#9).
 4. Then cut 1.0.0: core, pglite and tanstack-db at 1.0.0, with peers `^1.0.0`.
+
+## 1.x features (from the 1.0 API review)
+
+These options were in the types but did nothing, so 0.14 removed them. Each returns as a minor release when implemented:
+- `ColumnConfig.minWidth`/`maxWidth`: clamp mouse and keyboard resizing;
+- `GridConfig.presets`: built-in views offered next to the saved ones;
+- `GridFeatures.sortingMode` (`'header' | 'control'`): sort from the header only, or from the SortBar only;
+- a table footer (`tfoot`), for example column aggregates, with a `classNames.tfoot` key;
+- `classNames.filterBar`/`sortBar`/`groupBar`: classes on the toolbar panels.
+
+Public, documented versions of the sub-components (FilterBar and the rest) could also come in 1.x, if someone asks for them.

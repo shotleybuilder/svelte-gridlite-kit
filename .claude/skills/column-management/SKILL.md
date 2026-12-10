@@ -92,8 +92,6 @@ interface ColumnConfig {
   format?: (value: unknown) => string;
   visible?: boolean;
   width?: number;         // Default width in px
-  minWidth?: number;
-  maxWidth?: number;
 }
 ```
 

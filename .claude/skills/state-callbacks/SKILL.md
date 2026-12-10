@@ -29,7 +29,7 @@ interface GridState {
   filterLogic: 'and' | 'or';
   sorting: SortConfig[];
   grouping: GroupConfig[];
-  globalFilter: string;
+  globalSearch: string;
   pagination: {
     page: number;
     pageSize: number;
@@ -78,14 +78,14 @@ grid.setPage(0);
 grid.setPageSize(50);
 
 // Search
-grid.setGlobalFilter('alice');
+grid.setGlobalSearch('alice');
 
 // Batch update (single rebuildQuery, no race conditions)
 grid.applyConfig({
   filters: [...],
   sorting: [...],
   grouping: [...],
-  globalFilter: '',
+  globalSearch: '',
   page: 0,
   pageSize: 50,
   columnVisibility: { name: true, email: true, id: false },
@@ -102,7 +102,7 @@ interface ApplyConfigOptions {
   filterLogic?: 'and' | 'or';
   sorting?: SortConfig[];
   grouping?: GroupConfig[];
-  globalFilter?: string;
+  globalSearch?: string;  // `globalFilter` before 0.14 (still accepted)
   page?: number;
   pageSize?: number;
   columnVisibility?: Record<string, boolean>;
@@ -142,8 +142,6 @@ const def = await adapter.loadDefaultView('my-grid-id');
 ```
 
 View ids are scoped to their grid (since 0.11): two grids can both have a view called `default`, and deleting one grid's view never touches another grid.
-
-> **Advanced:** The PGLite adapter also exports standalone functions (`saveView(db, gridId, view)`, etc.) from `@shotleybuilder/gridlite-adapter-pglite` for direct PGLite access.
 
 ## Column State Persistence
 

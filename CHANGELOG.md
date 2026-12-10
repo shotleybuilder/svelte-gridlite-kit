@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased (core 0.14.0, pglite 0.10.0)
+
+The 1.0 API review. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.
+
+### Removed
+
+- **The sub-components are no longer exported:** `FilterBar`, `FilterConditionRow`, `SortBar`, `SortCondition`, `GroupBar`, `CellContextMenu`, `ColumnMenu`, `ColumnPicker` and `RowDetailModal`. Their props are GridLite's internal wiring, and exporting them at 1.0 would freeze those props. Use them through `<GridLite>`. `RecordPanel` stays exported, for custom layouts.
+- **pglite exports only `createPGLiteAdapter`, `PGLiteAdapter`, `PGLiteAdapterOptions` and `PGliteWithLive`.** The live stores, `introspectTable`, `getColumnNames`, the migration functions and the standalone view functions (`saveView(db, …)` and so on) are internal. pglite's `LiveQueryState` went with them; its name clashed with core's, but the shape was different. Use the adapter's methods instead, for example `adapter.saveView(gridId, view)`.
+- **Options that were accepted but did nothing:**
+  - `ColumnConfig.minWidth` and `maxWidth`;
+  - `GridConfig.presets`;
+  - `GridFeatures.sortingMode`;
+  - the `ClassNameMap` keys `tfoot`, `filterBar`, `sortBar` and `groupBar`.
+
+  Passing them now fails type-checking, but behaviour is unchanged. They're planned as 1.x features.
+
+### Changed
+
+- **Global search is `globalSearch` everywhere.** It's `GridState.globalSearch` (was `globalFilter`), `applyConfig({ globalSearch })` and `setGlobalSearch()` (was `setGlobalFilter`). This matches `features.globalSearch` and `config.defaultGlobalSearch`. `applyConfig` still accepts `globalFilter` at runtime, so grid states saved by older versions apply unchanged.
+
+### Fixed
+
+- **`GridLiteProps` lists every prop.** It used to list 9 of the 19. The component now declares its props with it, so the two can't drift.
+
 ## core 0.13.0, pglite 0.9.2, tanstack-db 0.11.2 — 2026-12-10
 
 Release R7: the record panel. Core only; the adapter contract is unchanged. The adapters get patch releases that widen their core peer to `^0.13.0` and add a README and LICENSE. This is the last 0.x minor planned before 1.0.
