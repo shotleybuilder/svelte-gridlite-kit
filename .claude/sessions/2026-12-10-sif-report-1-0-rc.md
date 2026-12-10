@@ -19,7 +19,7 @@ SIF upgraded from core 0.10 to 0.14 and adopted the record panel on two grids. I
 - ✅ Docs: the panel is an `<aside>` (`getByRole('complementary')`); `'set'` in the skills and README
 - ✅ Component tests, lint, check, test:run, build, e2e
 - ✅ CHANGELOG and versions for 1.0.0-rc.0
-- ⬜ Merge main into `infinite-scroll`
+- ✅ Merge main into `infinite-scroll`
 
 ## Dependencies
 
@@ -46,3 +46,9 @@ SIF upgraded from core 0.10 to 0.14 and adopted the record panel on two grids. I
 ## Release
 
 core 1.0.0-rc.0, with pglite 0.10.1 and tanstack-db 0.11.4 moving their peer to `^1.0.0-rc.0` (a caret range on 0.14 doesn't match a 1.0 prerelease, and `scripts/release/check-peers.mjs` only accepts a single caret range; it now accepts a prerelease one). Publish all three with `--tag next`, so `latest` stays on 0.14.0 until 1.0.0. The peer also covers 1.x, so 1.0.0 needs no adapter release.
+
+## Merge into `infinite-scroll`
+
+- Conflicts: the CHANGELOG (both entries kept, Unreleased 1.1 on top), CLAUDE.md test counts, and three hunks in `GridLite.svelte` (the scroll branch kept, plus `reportedId`).
+- **Scroll mode needed `'set'` too:** the detail effect returns early in scroll mode, so the binding check now runs before that branch, taking the row from the loaded blocks. r9's cross-block guard test expected no event from the binding; it now expects the `'set'` with row 100.
+- Branch: core 427, tanstack-db 64, pglite 91, conformance 108; check, lint, build green; e2e 70/70 Firefox.
