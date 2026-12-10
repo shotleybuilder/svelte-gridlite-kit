@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `packages/tanstack-db` | `@shotleybuilder/gridlite-adapter-tanstack-db` | TanStack DB adapter implementing `QueryAdapter` |
 | `packages/conformance` | (private) | Cross-adapter conformance suite: the same descriptors through PGLite (reference) and TanStack DB |
 | `packages/demo` | (private) | Demo app with example pages |
+| `packages/e2e` | (private) | Browser e2e against the demo (Sertantai fleet e2e standard; local only) |
 
 ## Development Commands
 
@@ -243,6 +244,12 @@ features={{
 - TanStack DB uses `localOnlyCollectionOptions` with `initialData` for pure in-memory tests
 - Query builder tests should verify parameterized output, not just results
 - Run all: `pnpm -r test:run`
+- **E2E** (`packages/e2e/`): Playwright against the demo, following the Sertantai fleet standard (`~/Desktop/sertantai-hub/devkit/e2e/README.md`):
+  - `@playwright/test` is pinned **exactly** at the fleet's version (1.65.2), so it shares the fleet's browser cache (`~/.cache/ms-playwright`, a symlink to the offload SSD);
+  - Firefox by default, `PW_BROWSER=chromium` to opt in; check the builds with `~/Desktop/sertantai-hub/devkit/e2e/browsers.sh --check`, and never install browsers into `/var`;
+  - `sertantai/config.ts` and `sertantai/screens.ts` are verbatim copies of the fleet masters: re-copy them, don't edit them;
+  - **local only:** start the demo (`pnpm prepare:core && pnpm dev --port 5199`), then `pnpm --filter gridlite-e2e e2e`. CI and `pnpm check` only type-check the specs, and there's no `test:run`, so `pnpm test:run` skips it;
+  - selectors: role and label first; `SCREENS_DIR` writes review screenshots (outside the repo).
 
 ## Build System
 

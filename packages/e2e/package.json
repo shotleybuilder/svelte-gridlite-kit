@@ -1,0 +1,16 @@
+{
+  "name": "gridlite-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Browser e2e for the demo app, on the Sertantai fleet e2e standard (Playwright pin, Firefox default). Local only.",
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.0.0"
+  }
+}
