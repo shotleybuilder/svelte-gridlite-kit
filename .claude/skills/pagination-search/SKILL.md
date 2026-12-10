@@ -31,6 +31,30 @@ user-invocable: true
 <GridLite features={{ pagination: false }} />
 ```
 
+One scrolling list capped at `config.maxRows` (default 1000), with a notice when there are more. For every row behind one scrollbar, use `pagination: 'scroll'` (below).
+
+### Infinite Scroll (since 1.1)
+
+```svelte
+<GridLite {adapter} config={{ id: 'orders', rowKey: 'id' }} features={{ pagination: 'scroll' }} />
+```
+
+Every matching row sits behind one scrollbar, and only the rows near the viewport are fetched and rendered. The demo scrolls 100,000 rows.
+
+- **Requires `config.rowKey`.** The grid appends it to the sort as a tiebreak, so rows can't repeat or go missing between blocks. Without one, the grid shows the capped rows of `pagination: false` and logs a warning.
+- **Blocks:** the result is read in blocks of 100 rows, each an ordinary paged live query (`LIMIT 100 OFFSET k*100`). Any adapter works, with no extra methods. Blocks near the viewport stay live, so edits show; blocks scrolled away are dropped. While a scroll is in progress, grey placeholder rows show; blocks load once scrolling settles.
+- **One-line rows.** Every row has the same measured height, cells clip to one line, and the table uses a fixed layout (widths come from `columns[].width` or resizing). A `cell` snippet taller than a line is clipped.
+- **Its own viewport.** The grid scrolls inside a box `--gl-scroll-height` high (default `70vh`), and the header sticks to its top.
+- **Keyboard:** the arrow keys, PageUp/PageDown and Ctrl+Home/End move through every row, loading as needed.
+- **Row detail:** prev/next cross blocks. `'left-view'` fires when the open row leaves the *result*: scrolling it away doesn't count.
+- **Not in scroll mode:**
+  - grouped grids page as with `pagination: true`;
+  - `maxRows` doesn't apply;
+  - `setPage()` and `applyConfig({ page })` do nothing; `setPageSize()` stores the size for paged mode.
+- **Limits:**
+  - browsers cap element heights, so beyond about 400,000 rows (at the default row height) the grid shows the first ones and says so;
+  - a block deep into a large table costs an `OFFSET` scan, so index the columns users sort by (PGLite runs on the main thread; a deep unindexed sort can take about 100ms per block at 100k rows).
+
 ### Programmatic Page Control
 
 ```typescript

@@ -68,7 +68,7 @@ The `default*` values and `filterLogic` are **initial values only**: changing th
 
 **`rowKey`** names a column whose values identify rows (a primary key). Svelte then reuses each row's DOM when the data changes instead of re-rendering by position. Without it, rows are keyed by position. Repeated values are tolerated.
 
-**`maxRows`** applies only with `features.pagination: false`. The grid asks the database for at most `maxRows` rows (a `LIMIT`, so an unbounded table is never fetched whole) and shows a notice: "Showing the first 1000 of 52,310 rows". Grouped views are not capped. Infinite scroll is planned (#64).
+**`maxRows`** applies only with `features.pagination: false`. The grid asks the database for at most `maxRows` rows (a `LIMIT`, so an unbounded table is never fetched whole) and shows a notice: "Showing the first 1000 of 52,310 rows". Grouped views are not capped. For every row behind one scrollbar instead, use `features.pagination: 'scroll'` (since 1.1; needs `rowKey`), where `maxRows` doesn't apply.
 
 ## GridFeatures
 
@@ -79,7 +79,7 @@ interface GridFeatures {
   columnReordering?: boolean;    // Drag to reorder column headers
   filtering?: boolean;           // FilterBar with 14+ operators
   sorting?: boolean;             // SortBar with multi-column sort
-  pagination?: boolean;          // Page controls (default: true)
+  pagination?: boolean | 'scroll'; // Page controls (default: true); false = capped list; 'scroll' = infinite scroll (needs rowKey, since 1.1)
   grouping?: boolean;            // GroupBar with hierarchical groups
   globalSearch?: boolean;        // Search across all columns
   rowDetail?: boolean;           // Click a row (or Enter on a cell) to open its detail

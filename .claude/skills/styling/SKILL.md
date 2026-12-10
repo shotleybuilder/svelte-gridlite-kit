@@ -186,6 +186,14 @@ Record panel (`rowDetailMode: 'panel'`, since 0.13):
 | `--gl-panel-width` | `40%` | Panel width beside the grid |
 | `--gl-panel-top` | `0px` | Sticky offset, e.g. a sticky app header's height |
 
+Infinite scroll (`pagination: 'scroll'`, since 1.1):
+
+| Token | Default | Used for |
+|---|---|---|
+| `--gl-scroll-height` | `70vh` | Height of the grid's scrolling viewport |
+
+In scroll mode, rows are one line high: cell content is wrapped in `.gridlite-cell-clip`, and rows not yet loaded are `tr.gridlite-placeholder` (`--gl-bg-muted` bars).
+
 The panel stacks under the grid when the grid is narrower than 640px. That breakpoint is fixed, because a container query can't read a custom property.
 
 Before 0.12 the components used several different blues and indigos for the accent; they are now all `--gl-accent`.

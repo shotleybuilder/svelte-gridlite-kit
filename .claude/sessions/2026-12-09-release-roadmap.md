@@ -172,6 +172,10 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 3. Meanwhile: the READMEs (#7), the API review (#8) and lint (#9).
 4. Then cut 1.0.0: core, pglite and tanstack-db at 1.0.0, with peers `^1.0.0`.
 
+## 1.1: infinite scroll (#64)
+
+Built on the `infinite-scroll` branch (session `2026-12-10-issue-64.md`) while 1.0 waits for SIF. It merges after the 1.0 cut and ships as core 1.1.0, opt-in (`features.pagination: 'scroll'`), with no `QueryAdapter` change, plus a tanstack-db patch (shared live collections). A follow-up for 1.2: keyset pagination and PGLite's native live offset/limit window, behind an optional adapter capability.
+
 ## 1.x features (from the 1.0 API review)
 
 These options were in the types but did nothing, so 0.14 removed them. Each returns as a minor release when implemented:

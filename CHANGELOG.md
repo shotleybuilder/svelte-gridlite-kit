@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased (core 1.1, tanstack-db patch) — on the `infinite-scroll` branch
+
+### Added
+
+- **Infinite scroll (#64):** `features.pagination: 'scroll'` puts every matching row behind one scrollbar, and fetches and renders only the rows near the viewport.
+  - The result is read in 100-row blocks, each an ordinary paged live query. The `QueryAdapter` contract doesn't change.
+  - Needs `config.rowKey`, which breaks sort ties so blocks tile the result.
+  - The keyboard reaches every row. Record-panel prev/next cross blocks, and `'left-view'` fires only when the open row leaves the result.
+  - Grouped grids page as before.
+  - See **Infinite Scroll** in the pagination skill for the limits.
+  - Demo: `/examples/infinite-scroll` (100,000 rows).
+
+### Performance
+
+- **tanstack-db:** flat live queries with the same filters, search and sort now share one live collection and one sorted array; each handle only slices its page. At 100k rows, a second block costs 40 ms instead of 1.2 s. An unfiltered query subscribes to the source collection directly.
+
 ## core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3 — 2026-12-10
 
 The 1.0 API review, and fixes from the first full browser run. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.
