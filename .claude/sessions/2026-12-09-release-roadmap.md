@@ -156,14 +156,14 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 | # | Criterion | Status |
 |---|---|---|
 | 1 | The `QueryAdapter` contract has been unchanged for at least one minor | ✅ unchanged since R5 (0.11); R6 and R7 touch only GridLite |
-| 2 | CI runs on GitHub and is green: check, all four test suites, package, build | ⬜ the workflow exists; its first run comes with the next push (and the first run of pnpm 12 under `pnpm/action-setup`) |
+| 2 | CI runs on GitHub and is green: check, all four test suites, package, build | ✅ first run green (2026-12-10, 122 s), pnpm 12 included |
 | 3 | No open `bug` issues | ✅ none open |
 | 4 | Theming and keyboard accessibility | ✅ R6 (#43, #59) |
-| 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) not cut; SIF still has its own panels |
+| 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) not cut; SIF still has its own panels (user: 1.0 waits for SIF) |
 | 6 | The e2e specs pass locally on the fleet's Firefox | ⬜ written and type-checked; blocked until the browser SSD is back |
 | 7 | Every published package has a README on npm (install, minimal use, links) | ⬜ all three npm pages are blank: no package has a README, and `files` ships only `dist` |
 | 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ⬜ |
-| 9 | Lint is either green and gated in CI, or dropped | ⬜ `pnpm lint` fails on 161 files; the repo has never been Prettier-formatted |
+| 9 | Lint is either green and gated in CI, or dropped | ✅ the repo is formatted, ESLint is configured, and `pnpm lint` is in CI (user: format all, gate in CI); not yet run on GitHub |
 | 10 | Docs say stable: the README's Status, CLAUDE.md, the CHANGELOG's 1.0 notes | ⬜ part of the cut |
 
 **Order:**
