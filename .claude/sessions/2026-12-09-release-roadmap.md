@@ -20,7 +20,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ R3 core 0.10.3: Svelte 5 regressions and grouped state (published 2026-12-09)
 - ✅ R4 tanstack-db 0.10.0: adapter parity (published 2026-12-09)
 - ✅ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking) (published 2026-12-09)
-- ⬜ R6 core 0.12.0: theming, accessibility, performance
+- ✅ R6 core 0.12.0: theming, accessibility, performance (published 2026-12-10)
 - ⬜ Evaluate pnpm 12 (bump the `packageManager` pin in its own commit, between releases)
 - ⬜ Define 1.0 criteria and schedule
 
