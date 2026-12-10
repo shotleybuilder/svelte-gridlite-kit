@@ -1,7 +1,11 @@
 packages:
   - 'packages/*'
 allowBuilds:
+  '@tanstack/db': false
   esbuild: true
   svelte-preprocess: true
 minimumReleaseAgeExclude:
   - '@electric-sql/pglite@0.6.3'
+permissions:
+  '@tanstack/db':
+    skills: false

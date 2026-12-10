@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Uses **pnpm workspaces**. Run from the monorepo root.
 
-pnpm is pinned via `packageManager` in the root `package.json` (currently `pnpm@11.29.0`). Install pnpm with `brew install pnpm`; any newer pnpm hands off to the pinned version automatically. Don't use bare `npx pnpm` — it runs the latest major. pnpm settings live in `pnpm-workspace.yaml` (pnpm 11 ignores pnpm keys in `.npmrc`).
+pnpm is pinned via `packageManager` in the root `package.json` (currently `pnpm@12.28.0`; the lockfile also pins the pnpm binary). Install pnpm with `brew install pnpm`; any other pnpm hands off to the pinned version automatically. Don't use bare `npx pnpm` — it runs the latest major. pnpm settings live in `pnpm-workspace.yaml` (pnpm 11+ ignores pnpm keys in `.npmrc`). pnpm 12 asks before a dependency runs build scripts or installs agent skills: decisions are under `allowBuilds` and `permissions` in `pnpm-workspace.yaml` (`pnpm permissions list`); `@tanstack/db`'s skills are denied.
 
 ### Package Management
 ```bash

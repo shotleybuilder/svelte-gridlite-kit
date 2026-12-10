@@ -22,7 +22,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking) (published 2026-12-09)
 - ✅ R6 core 0.12.0: theming, accessibility, performance (published 2026-12-10)
 - ⬜ R7 core 0.13.0: record panel (#65), CI
-- ⬜ Evaluate pnpm 12 (bump the `packageManager` pin in its own commit, between releases)
+- ✅ Evaluate pnpm 12 (adopted 12.28.0, 2026-12-10) (bump the `packageManager` pin in its own commit, between releases)
 - ⬜ Define 1.0 criteria and schedule; cut 1.0.0 (in `2026-12-10-issue-65-v1.md`)
 
 ## Dependencies
