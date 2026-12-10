@@ -22,12 +22,22 @@ async function settle(rounds = 10) {
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function mount(adapter: FakeAdapter, features: GridFeatures = {}, config: Partial<GridConfig> = {}) {
-  return render(GridLite, { adapter, config: { id: "r5", ...config } as GridConfig, features });
+function mount(
+  adapter: FakeAdapter,
+  features: GridFeatures = {},
+  config: Partial<GridConfig> = {},
+) {
+  return render(GridLite, {
+    adapter,
+    config: { id: "r5", ...config } as GridConfig,
+    features,
+  });
 }
 
 const headers = (c: HTMLElement) =>
-  [...c.querySelectorAll<HTMLElement>(".gridlite-th")].map((th) => th.textContent?.trim());
+  [...c.querySelectorAll<HTMLElement>(".gridlite-th")].map((th) =>
+    th.textContent?.trim(),
+  );
 
 describe("#52 column state is saved on every column change", () => {
   it("visibility, order and width round-trip through a remount", async () => {
@@ -50,7 +60,9 @@ describe("#52 column state is saved on every column change", () => {
     const second = mount(adapter, { columnResizing: true });
     await settle();
     expect(headers(second.container)).toEqual(["city", "name"]);
-    const nameTh = [...second.container.querySelectorAll<HTMLElement>(".gridlite-th")][1];
+    const nameTh = [
+      ...second.container.querySelectorAll<HTMLElement>(".gridlite-th"),
+    ][1];
     expect(nameTh.getAttribute("style")).toContain("width: 250px");
   });
 
@@ -58,11 +70,15 @@ describe("#52 column state is saved on every column change", () => {
     const adapter = new FakeAdapter({ rows: ROWS });
     const { container, component } = mount(adapter, { columnVisibility: true });
     await settle();
-    await fireEvent.click(container.querySelector<HTMLButtonElement>('button[title="Columns"]')!);
+    await fireEvent.click(
+      container.querySelector<HTMLButtonElement>('button[title="Columns"]')!,
+    );
     await settle();
-    const hideAll = [...container.querySelectorAll<HTMLButtonElement>(".gridlite-column-picker-actions button")].find(
-      (b) => b.textContent === "Hide All",
-    )!;
+    const hideAll = [
+      ...container.querySelectorAll<HTMLButtonElement>(
+        ".gridlite-column-picker-actions button",
+      ),
+    ].find((b) => b.textContent === "Hide All")!;
     await fireEvent.click(hideAll);
     component.applyConfig({ columnVisibility: { id: true } });
     await wait(350);
@@ -82,12 +98,18 @@ describe("#52 column state is saved on every column change", () => {
     unmount();
     await settle();
     expect(adapter.savedColumnStateCalls).toHaveLength(1);
-    expect(adapter.savedColumnState.find((c) => c.name === "city")?.visible).toBe(false);
+    expect(
+      adapter.savedColumnState.find((c) => c.name === "city")?.visible,
+    ).toBe(false);
   });
 
   it("nothing is saved without config.id", async () => {
     const adapter = new FakeAdapter({ rows: ROWS });
-    const { component } = render(GridLite, { adapter, config: {} as GridConfig, features: {} });
+    const { component } = render(GridLite, {
+      adapter,
+      config: {} as GridConfig,
+      features: {},
+    });
     await settle();
     component.applyConfig({ columnVisibility: { city: false } });
     await wait(350);
@@ -98,7 +120,12 @@ describe("#52 column state is saved on every column change", () => {
 describe("#52 props after mount", () => {
   it("swapping the adapter re-initialises against the new one", async () => {
     const a = new FakeAdapter({ rows: ROWS });
-    const b = new FakeAdapter({ rows: [{ code: "Z1", qty: 5 }, { code: "Z2", qty: 7 }] });
+    const b = new FakeAdapter({
+      rows: [
+        { code: "Z1", qty: 5 },
+        { code: "Z2", qty: 7 },
+      ],
+    });
     const { container, rerender } = mount(a);
     await settle();
     expect(headers(container)).toEqual(["id", "name", "city"]);
@@ -135,6 +162,9 @@ describe("#52 props after mount", () => {
     await rerender({ features: { pagination: false } });
     await settle();
     // Unpaginated: capped at maxRows (default 1000) + 1 to detect more (#60)
-    expect(adapter.last("flat")!.descriptor).toMatchObject({ page: 0, pageSize: 1001 });
+    expect(adapter.last("flat")!.descriptor).toMatchObject({
+      page: 0,
+      pageSize: 1001,
+    });
   });
 });

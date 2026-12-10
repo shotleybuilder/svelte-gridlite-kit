@@ -103,7 +103,9 @@ describe("buildWhereClause — string operators", () => {
 
   it("contains (ILIKE)", () => {
     const result = buildWhereClause([fc("name", "contains", "ali")]);
-    expect(result.sql).toBe(`WHERE "name" ILIKE '%%' || $1 || '%%' ESCAPE '\\'`);
+    expect(result.sql).toBe(
+      `WHERE "name" ILIKE '%%' || $1 || '%%' ESCAPE '\\'`,
+    );
     expect(result.params).toEqual(["ali"]);
   });
 
@@ -130,7 +132,12 @@ describe("buildWhereClause — string operators", () => {
   it("ILIKE patterns use %% to survive PGLite format()", () => {
     // PGLite's live.query() wraps SQL in format(), which treats bare % as
     // a format specifier. Using %% produces a literal % in the output.
-    for (const op of ["contains", "not_contains", "starts_with", "ends_with"] as const) {
+    for (const op of [
+      "contains",
+      "not_contains",
+      "starts_with",
+      "ends_with",
+    ] as const) {
       const result = buildWhereClause([fc("name", op, "x")]);
       expect(result.sql).not.toMatch(/'%'(?!%)/); // no bare '%' — must be '%%'
     }
@@ -212,7 +219,9 @@ describe("buildWhereClause — JSONB operators", () => {
     const result = buildWhereClause([
       fc("data", "jsonb_not_has_key", "Making"),
     ]);
-    expect(result.sql).toBe('WHERE ("data" IS NULL OR NOT ("data" ? $1::text))');
+    expect(result.sql).toBe(
+      'WHERE ("data" IS NULL OR NOT ("data" ? $1::text))',
+    );
     expect(result.params).toEqual(["Making"]);
   });
 
@@ -611,7 +620,9 @@ describe("buildGlobalSearchClause", () => {
 
   it("searches single column", () => {
     const result = buildGlobalSearchClause("alice", ["name"]);
-    expect(result.sql).toBe("(\"name\"::text ILIKE '%%' || $1 || '%%' ESCAPE '\\')");
+    expect(result.sql).toBe(
+      "(\"name\"::text ILIKE '%%' || $1 || '%%' ESCAPE '\\')",
+    );
     expect(result.params).toEqual(["alice"]);
   });
 
@@ -860,9 +871,7 @@ describe("buildGroupSummaryQuery", () => {
         { column: "_count", direction: "desc" },
       ],
     });
-    expect(result.sql).toContain(
-      'ORDER BY "department" ASC, COUNT(*) DESC',
-    );
+    expect(result.sql).toContain('ORDER BY "department" ASC, COUNT(*) DESC');
   });
 
   it("non-group column filtered out of sort", () => {
@@ -1680,7 +1689,11 @@ describe("JSONB filtering (PGLite integration)", () => {
       where.params,
     );
     // NULL tags rows are included: a NULL value doesn't have the key (#62)
-    expect(result.rows.map((r) => r.name)).toEqual(["Item B", "Item D", "Item E"]);
+    expect(result.rows.map((r) => r.name)).toEqual([
+      "Item B",
+      "Item D",
+      "Item E",
+    ]);
   });
 
   it("jsonb_has_key combined with text filter", async () => {

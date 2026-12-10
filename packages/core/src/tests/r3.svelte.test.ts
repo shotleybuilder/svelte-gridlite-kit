@@ -7,7 +7,12 @@ import { tick } from "svelte";
 import GridLite from "../lib/GridLite.svelte";
 import ColumnMenu from "../lib/components/ColumnMenu.svelte";
 import { FakeAdapter, type Row } from "./fake-adapter.js";
-import type { GridState, GridConfig, GridFeatures, FilterNode } from "../lib/types.js";
+import type {
+  GridState,
+  GridConfig,
+  GridFeatures,
+  FilterNode,
+} from "../lib/types.js";
 
 const ROWS: Row[] = [
   { id: 1, name: "alice", dept: "A", city: "x" },
@@ -43,11 +48,13 @@ async function setup(opts: {
 
 const groupRow = (container: HTMLElement, label: string) =>
   [...container.querySelectorAll<HTMLElement>(".gridlite-group-row")].find(
-    (tr) => tr.querySelector(".gridlite-group-label")?.textContent?.trim() === label,
+    (tr) =>
+      tr.querySelector(".gridlite-group-label")?.textContent?.trim() === label,
   )!;
 
-const childRows = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>(".gridlite-group-child")];
+const childRows = (container: HTMLElement) => [
+  ...container.querySelectorAll<HTMLElement>(".gridlite-group-child"),
+];
 
 // ─── #51 grouped state ──────────────────────────────────────────────────────
 
@@ -124,8 +131,13 @@ describe("#42 row detail in grouped mode", () => {
 
     await fireEvent.click(document.querySelector('[aria-label="Next row"]')!);
     await settle();
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("carol");
-    expect(document.querySelector<HTMLButtonElement>('[aria-label="Next row"]')!.disabled).toBe(true);
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
+      "carol",
+    );
+    expect(
+      document.querySelector<HTMLButtonElement>('[aria-label="Next row"]')!
+        .disabled,
+    ).toBe(true);
   });
 });
 
@@ -144,7 +156,9 @@ describe("#50 RowDetailModal keyboard handling", () => {
 
     await fireEvent.keyDown(document, { key: "ArrowRight" });
     await settle();
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("bob");
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(
+      "bob",
+    );
 
     await fireEvent.keyDown(document, { key: "Escape" });
     await settle();
@@ -168,7 +182,11 @@ describe("#50 filter value suggestions", () => {
     };
     const { container, getByPlaceholderText } = await setup({
       adapter,
-      config: { defaultFilters: [{ id: "s", field: "dept", operator: "equals", value: "" }] },
+      config: {
+        defaultFilters: [
+          { id: "s", field: "dept", operator: "equals", value: "" },
+        ],
+      },
       features: { filtering: true },
     });
     await fireEvent.click(container.querySelector(".filter-toggle-btn")!);
@@ -185,7 +203,9 @@ describe("#50 filter value suggestions", () => {
     await fireEvent.focus(input);
     await settle();
 
-    const options = [...container.querySelectorAll(".suggestion-option")].map((b) => b.textContent?.trim());
+    const options = [...container.querySelectorAll(".suggestion-option")].map(
+      (b) => b.textContent?.trim(),
+    );
     expect(options).toEqual(["A", "B", "C"]);
   });
 });
@@ -215,28 +235,44 @@ describe("#50 ColumnMenu listeners", () => {
 
 describe("#50 small items", () => {
   it("'Filter by value' on a NULL cell adds is_empty", async () => {
-    const { container, adapter } = await setup({ features: { filtering: true } });
-    const nullCell = [...container.querySelectorAll("tbody tr")][2].querySelectorAll("td")[3];
+    const { container, adapter } = await setup({
+      features: { filtering: true },
+    });
+    const nullCell = [
+      ...container.querySelectorAll("tbody tr"),
+    ][2].querySelectorAll("td")[3];
     await fireEvent.contextMenu(nullCell);
     await settle();
-    await fireEvent.click(document.querySelectorAll(".cell-context-menu .menu-item")[0]);
+    await fireEvent.click(
+      document.querySelectorAll(".cell-context-menu .menu-item")[0],
+    );
     await settle();
 
-    const filters = (adapter.last("flat")!.descriptor as { filters: FilterNode[] }).filters;
-    expect(filters).toEqual([expect.objectContaining({ field: "city", operator: "is_empty" })]);
+    const filters = (
+      adapter.last("flat")!.descriptor as { filters: FilterNode[] }
+    ).filters;
+    expect(filters).toEqual([
+      expect.objectContaining({ field: "city", operator: "is_empty" }),
+    ]);
   });
 
   it("the column menu can't add a fourth group level", async () => {
     const { container, states } = await setup({
-      config: { defaultGrouping: [{ column: "dept" }, { column: "name" }, { column: "id" }] },
+      config: {
+        defaultGrouping: [
+          { column: "dept" },
+          { column: "name" },
+          { column: "id" },
+        ],
+      },
       features: { grouping: true },
     });
     // Only `city` is still a header when three columns are grouped
     await fireEvent.click(container.querySelector(".gridlite-th-menu-btn")!);
     await settle();
-    const groupBtn = [...container.querySelectorAll(".column-menu .menu-item")].find((b) =>
-      b.textContent?.includes("Group by"),
-    )!;
+    const groupBtn = [
+      ...container.querySelectorAll(".column-menu .menu-item"),
+    ].find((b) => b.textContent?.includes("Group by"))!;
     await fireEvent.click(groupBtn);
     await settle();
 
@@ -252,33 +288,54 @@ describe("#50 small items", () => {
       features: { pagination: true },
     });
     await settle();
-    await rerender({ adapter, config: { id: "r3", pagination: { pageSize: 3 } }, features: { pagination: true } });
+    await rerender({
+      adapter,
+      config: { id: "r3", pagination: { pageSize: 3 } },
+      features: { pagination: true },
+    });
     await settle();
 
-    expect((adapter.last("flat")!.descriptor as { pageSize: number }).pageSize).toBe(3);
+    expect(
+      (adapter.last("flat")!.descriptor as { pageSize: number }).pageSize,
+    ).toBe(3);
   });
 });
 
 describe("#62 'is any of' from the FilterBar", () => {
   it("typing a list sends an `in` filter with an array value", async () => {
     const { container, adapter } = await setup({
-      config: { defaultFilters: [{ id: "i", field: "dept", operator: "equals", value: "" }] },
+      config: {
+        defaultFilters: [
+          { id: "i", field: "dept", operator: "equals", value: "" },
+        ],
+      },
       features: { filtering: true },
     });
     await fireEvent.click(container.querySelector(".filter-toggle-btn")!);
     await settle();
-    const select = container.querySelector<HTMLSelectElement>(".operator-select")!;
+    const select =
+      container.querySelector<HTMLSelectElement>(".operator-select")!;
     expect([...select.options].map((o) => o.value)).toContain("in");
     await fireEvent.change(select, { target: { value: "in" } });
     await settle();
 
-    const input = container.querySelector<HTMLInputElement>('input[placeholder="value1, value2, ..."]')!;
+    const input = container.querySelector<HTMLInputElement>(
+      'input[placeholder="value1, value2, ..."]',
+    )!;
     await fireEvent.input(input, { target: { value: "A, C" } });
     await wait(300); // FilterBar debounce
     await settle();
 
-    const filters = (adapter.last("flat")!.descriptor as { filters: FilterNode[] }).filters;
-    expect(filters).toEqual([expect.objectContaining({ field: "dept", operator: "in", value: ["A", "C"] })]);
+    const filters = (
+      adapter.last("flat")!.descriptor as { filters: FilterNode[] }
+    ).filters;
+    expect(filters).toEqual([
+      expect.objectContaining({
+        field: "dept",
+        operator: "in",
+        value: ["A", "C"],
+      }),
+    ]);
     expect([...container.querySelectorAll("tbody tr")]).toHaveLength(3);
   });
 });

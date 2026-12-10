@@ -23,11 +23,16 @@ export type Case =
   | { kind: "range"; name: string; column: string };
 
 /** Errors are results too: both adapters must reject the same bad input. */
-export type Outcome = { ok: true; value: unknown } | { ok: false; error: string };
+export type Outcome =
+  | { ok: true; value: unknown }
+  | { ok: false; error: string };
 
 function firstLoaded(handle: LiveHandle): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("live query timed out")), 10_000);
+    const timer = setTimeout(
+      () => reject(new Error("live query timed out")),
+      10_000,
+    );
     let unsub: (() => void) | undefined;
     let done = false;
     unsub = handle.subscribe((state) => {
@@ -42,7 +47,9 @@ function firstLoaded(handle: LiveHandle): Promise<Record<string, unknown>[]> {
   });
 }
 
-async function live(make: () => LiveHandle): Promise<Record<string, unknown>[]> {
+async function live(
+  make: () => LiveHandle,
+): Promise<Record<string, unknown>[]> {
   const handle = make();
   try {
     return await firstLoaded(handle);
@@ -66,7 +73,10 @@ function normaliseAggregate(v: unknown): unknown {
   return normaliseValue(v);
 }
 
-function normaliseRow(row: Record<string, unknown>, aggregateKeys: Set<string>) {
+function normaliseRow(
+  row: Record<string, unknown>,
+  aggregateKeys: Set<string>,
+) {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(row)) {
     out[k] = aggregateKeys.has(k) ? normaliseAggregate(v) : normaliseValue(v);
@@ -76,7 +86,10 @@ function normaliseRow(row: Record<string, unknown>, aggregateKeys: Set<string>) 
 
 const ID_ONLY = (rows: Record<string, unknown>[]) => rows.map((r) => r.id);
 
-export async function runCase(adapter: QueryAdapter, c: Case): Promise<Outcome> {
+export async function runCase(
+  adapter: QueryAdapter,
+  c: Case,
+): Promise<Outcome> {
   try {
     return { ok: true, value: await run(adapter, c) };
   } catch (e) {
@@ -91,8 +104,12 @@ async function run(adapter: QueryAdapter, c: Case): Promise<unknown> {
       // With no sorting, row order is unspecified in SQL: compare as a set.
       const ids = ID_ONLY(rows);
       return {
-        ids: c.q.sorting?.length ? ids : [...ids].sort((a, b) => Number(a) - Number(b)),
-        rows: rows.map((r) => normaliseRow(r, new Set())).sort((a, b) => Number(a.id) - Number(b.id)),
+        ids: c.q.sorting?.length
+          ? ids
+          : [...ids].sort((a, b) => Number(a) - Number(b)),
+        rows: rows
+          .map((r) => normaliseRow(r, new Set()))
+          .sort((a, b) => Number(a.id) - Number(b.id)),
       };
     }
     case "count":
@@ -114,7 +131,9 @@ async function run(adapter: QueryAdapter, c: Case): Promise<unknown> {
     case "groupDetail": {
       const rows = await live(() => adapter.createLiveGroupDetail(c.q));
       const ids = ID_ONLY(rows);
-      return c.q.sorting?.length ? ids : [...ids].sort((a, b) => Number(a) - Number(b));
+      return c.q.sorting?.length
+        ? ids
+        : [...ids].sort((a, b) => Number(a) - Number(b));
     }
     case "distinct":
       return await adapter.getDistinctValues(c.column);

@@ -19,7 +19,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { QueryAdapter, DetailChangeEvent } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	let db: PGliteWithLive | null = null;
 	let adapter: QueryAdapter | null = $state(null);
@@ -30,7 +33,14 @@
 	let leftQueue = $state(false);
 	let log: string[] = $state([]);
 
-	const subjects = ['Login fails', 'Export is slow', 'Wrong totals', 'Page blank', 'Email bounced', 'Upload stuck'];
+	const subjects = [
+		'Login fails',
+		'Export is slow',
+		'Wrong totals',
+		'Page blank',
+		'Email bounced',
+		'Upload stuck'
+	];
 	const people = ['Ann', 'Ben', 'Cara', 'Dev', 'Eli'];
 
 	onMount(() => {
@@ -105,8 +115,9 @@
 <main class:dark>
 	<h1>Record Panel Example</h1>
 	<p>
-		Click a ticket, or focus a cell and press Enter. Alt+↑/↓ moves between tickets, Esc closes. The grid
-		shows four columns; the panel shows the whole ticket. Resolving a ticket takes it out of the queue.
+		Click a ticket, or focus a cell and press Enter. Alt+↑/↓ moves between tickets, Esc closes. The
+		grid shows four columns; the panel shows the whole ticket. Resolving a ticket takes it out of
+		the queue.
 	</p>
 	<label class="toggle"><input type="checkbox" bind:checked={dark} /> Dark</label>
 	<span class="log">Events: {log.join(' · ') || '—'}</span>
@@ -145,7 +156,10 @@
 					{#if row}
 						<h2 class="ticket-title">{row.subject}</h2>
 						<p class="meta">
-							#{id} · {row.customer} · {row.priority} priority · opened {String(row.opened).slice(0, 10)}
+							#{id} · {row.customer} · {row.priority} priority · opened {String(row.opened).slice(
+								0,
+								10
+							)}
 						</p>
 						<p>{row.description}</p>
 						{#if leftQueue}

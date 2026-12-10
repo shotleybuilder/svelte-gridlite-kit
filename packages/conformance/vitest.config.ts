@@ -13,7 +13,10 @@ export default defineConfig({
       "@shotleybuilder/svelte-gridlite-kit/adapter": core("adapter.ts"),
       "@shotleybuilder/svelte-gridlite-kit/builder": core("query/builder.ts"),
       "@shotleybuilder/svelte-gridlite-kit": core("index.ts"),
-      "@shotleybuilder/gridlite-adapter-pglite": path.resolve(__dirname, "../pglite/src/index.ts"),
+      "@shotleybuilder/gridlite-adapter-pglite": path.resolve(
+        __dirname,
+        "../pglite/src/index.ts",
+      ),
       "@shotleybuilder/gridlite-adapter-tanstack-db": path.resolve(
         __dirname,
         "../tanstack-db/src/index.ts",

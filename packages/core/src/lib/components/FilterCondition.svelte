@@ -62,15 +62,24 @@
 
 	// Operators that support column-to-column comparison
 	const COLUMN_COMPARISON_OPERATORS: FilterOperator[] = [
-		'equals', 'not_equals',
-		'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal',
-		'is_before', 'is_after'
+		'equals',
+		'not_equals',
+		'greater_than',
+		'less_than',
+		'greater_or_equal',
+		'less_or_equal',
+		'is_before',
+		'is_after'
 	];
 
 	// Operators where interval offset makes sense (date-compatible comparisons)
 	const INTERVAL_OPERATORS: FilterOperator[] = [
-		'greater_than', 'less_than', 'greater_or_equal', 'less_or_equal',
-		'is_before', 'is_after'
+		'greater_than',
+		'less_than',
+		'greater_or_equal',
+		'less_or_equal',
+		'is_before',
+		'is_after'
 	];
 
 	let supportsColumnComparison = $derived(COLUMN_COMPARISON_OPERATORS.includes(condition.operator));
@@ -107,9 +116,9 @@
 
 	// ─── Computed ─────────────────────────────────────────────────────────────
 
-	let selectedColumn = $derived(condition.field
-		? columns.find((c) => c.name === condition.field)
-		: null);
+	let selectedColumn = $derived(
+		condition.field ? columns.find((c) => c.name === condition.field) : null
+	);
 
 	let selectedColumnLabel = $derived.by(() => {
 		if (!condition.field) return '';
@@ -139,7 +148,9 @@
 		}
 	});
 
-	let valueDisabled = $derived(condition.operator === 'is_empty' || condition.operator === 'is_not_empty');
+	let valueDisabled = $derived(
+		condition.operator === 'is_empty' || condition.operator === 'is_not_empty'
+	);
 
 	// ─── Column search/filter ─────────────────────────────────────────────────
 
@@ -203,9 +214,9 @@
 
 	// ─── RHS column search/filter (column comparison mode) ───────────────────
 
-	let rhsSelectedColumn = $derived(condition.valueColumn
-		? columns.find((c) => c.name === condition.valueColumn)
-		: null);
+	let rhsSelectedColumn = $derived(
+		condition.valueColumn ? columns.find((c) => c.name === condition.valueColumn) : null
+	);
 
 	let rhsSelectedColumnLabel = $derived.by(() => {
 		if (!condition.valueColumn) return '';
@@ -533,11 +544,21 @@
 		>
 			{#if valueMode === 'value'}
 				<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"
+					/>
 				</svg>
 			{:else}
 				<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7"
+					/>
 				</svg>
 			{/if}
 		</button>
@@ -557,7 +578,12 @@
 						{rhsSelectedColumnLabel || 'Compare column...'}
 					</span>
 					<svg class="chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M19 9l-7 7-7-7"
+						/>
 					</svg>
 				</button>
 
@@ -673,7 +699,11 @@
 					value={condition.value || ''}
 					oninput={handleValueChange}
 					disabled={valueDisabled}
-					placeholder={valueDisabled ? 'N/A' : numericRange ? `${numericRange.min} - ${numericRange.max}` : 'Enter number...'}
+					placeholder={valueDisabled
+						? 'N/A'
+						: numericRange
+							? `${numericRange.min} - ${numericRange.max}`
+							: 'Enter number...'}
 				/>
 				{#if numericRange && !valueDisabled}
 					<div class="numeric-range-hint">

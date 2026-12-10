@@ -96,7 +96,9 @@ export class PGLiteAdapter implements QueryAdapter {
         );
       }
       [this.schemaName, this.tableName] =
-        parts.length === 2 ? [parts[0], parts[1]] : [options.schema ?? "public", parts[0]];
+        parts.length === 2
+          ? [parts[0], parts[1]]
+          : [options.schema ?? "public", parts[0]];
       // resolveFrom quotes "schema.table" as "schema"."table"
       this.table = `${this.schemaName}.${this.tableName}`;
     }
@@ -111,7 +113,11 @@ export class PGLiteAdapter implements QueryAdapter {
     await runMigrations(this.db);
 
     if (this.table) {
-      this.columns = await introspectTable(this.db, this.tableName, this.schemaName);
+      this.columns = await introspectTable(
+        this.db,
+        this.tableName,
+        this.schemaName,
+      );
       if (this.columns.length === 0) {
         throw new Error(
           `PGLiteAdapter: table "${this.schemaName}"."${this.tableName}" not found (or has no columns). ` +
@@ -171,7 +177,12 @@ export class PGLiteAdapter implements QueryAdapter {
   }
 
   /** Map PGLite's OID fields to the adapter contract's `dataType` fields. */
-  private toAdapterState(state: { fields: { name: string; dataTypeID: number }[] } & Omit<AdapterLiveQueryState, "fields">): AdapterLiveQueryState {
+  private toAdapterState(
+    state: { fields: { name: string; dataTypeID: number }[] } & Omit<
+      AdapterLiveQueryState,
+      "fields"
+    >,
+  ): AdapterLiveQueryState {
     const byName = new Map(this.columns.map((c) => [c.name, c.dataType]));
     return {
       ...state,
@@ -233,7 +244,9 @@ export class PGLiteAdapter implements QueryAdapter {
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    return this.liveHandle(createLiveQueryStore(this.db, built.sql, built.params));
+    return this.liveHandle(
+      createLiveQueryStore(this.db, built.sql, built.params),
+    );
   }
 
   async executeGroupCount(query: GroupCountDescriptor): Promise<number> {
@@ -255,7 +268,9 @@ export class PGLiteAdapter implements QueryAdapter {
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    return this.liveHandle(createLiveQueryStore(this.db, built.sql, built.params));
+    return this.liveHandle(
+      createLiveQueryStore(this.db, built.sql, built.params),
+    );
   }
 
   // ── State Persistence ─────────────────────────────────────────────────────

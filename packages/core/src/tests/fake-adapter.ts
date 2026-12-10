@@ -21,7 +21,12 @@ import type {
   GroupDetailDescriptor,
   ColumnStateEntry,
 } from "../lib/adapter.js";
-import type { ColumnMetadata, FilterNode, FilterLogic, ViewPreset } from "../lib/types.js";
+import type {
+  ColumnMetadata,
+  FilterNode,
+  FilterLogic,
+  ViewPreset,
+} from "../lib/types.js";
 import { isFilterGroup } from "../lib/types.js";
 
 export type Row = Record<string, unknown>;
@@ -107,13 +112,13 @@ export class FakeAdapter implements QueryAdapter {
     this.rows = opts.rows ?? [];
     this.columns =
       opts.columns ??
-      Object.keys(this.rows[0] ?? { id: 0, name: "" }).map((name) => ({
+      (Object.keys(this.rows[0] ?? { id: 0, name: "" }).map((name) => ({
         name,
         dataType: typeof this.rows[0]?.[name] === "number" ? "number" : "text",
         postgresType: "text",
         nullable: true,
         hasDefault: false,
-      })) as ColumnMetadata[];
+      })) as ColumnMetadata[]);
     this.manualLive = opts.manualLive ?? false;
     this.manualCounts = opts.manualCounts ?? false;
     this.savedColumnState = opts.savedColumnState ?? [];
@@ -159,14 +164,18 @@ export class FakeAdapter implements QueryAdapter {
     return this.track("flat", query, () => {
       let rows = this.filterRows(query);
       if (query.page !== undefined && query.pageSize !== undefined) {
-        rows = rows.slice(query.page * query.pageSize, (query.page + 1) * query.pageSize);
+        rows = rows.slice(
+          query.page * query.pageSize,
+          (query.page + 1) * query.pageSize,
+        );
       }
       return rows;
     });
   }
 
   executeCount(query: CountDescriptor): Promise<number> {
-    if (!this.manualCounts) return Promise.resolve(this.filterRows(query).length);
+    if (!this.manualCounts)
+      return Promise.resolve(this.filterRows(query).length);
     let resolve!: (n: number) => void;
     const promise = new Promise<number>((r) => (resolve = r));
     this.pendingCounts.push({ promise, resolve, descriptor: query });
@@ -177,7 +186,8 @@ export class FakeAdapter implements QueryAdapter {
     return this.track("groupSummary", query, () => {
       const col = query.grouping[0].column;
       const counts = new Map<unknown, number>();
-      for (const r of this.filterRows(query)) counts.set(r[col], (counts.get(r[col]) ?? 0) + 1);
+      for (const r of this.filterRows(query))
+        counts.set(r[col], (counts.get(r[col]) ?? 0) + 1);
       return [...counts].map(([value, n]) => ({ [col]: value, _count: n }));
     });
   }
@@ -199,7 +209,10 @@ export class FakeAdapter implements QueryAdapter {
     return this.savedColumnState;
   }
 
-  async saveColumnState(_gridId: string, columns: ColumnStateEntry[]): Promise<void> {
+  async saveColumnState(
+    _gridId: string,
+    columns: ColumnStateEntry[],
+  ): Promise<void> {
     this.savedColumnStateCalls.push(columns);
     this.savedColumnState = columns;
   }
@@ -232,7 +245,11 @@ export class FakeAdapter implements QueryAdapter {
    * proxies plain objects (not class instances), so a FakeHandle instance
    * would hide identity bugs such as `store !== handle` (0.11.1).
    */
-  private track(kind: HandleKind, descriptor: unknown, compute: () => Row[]): LiveQueryHandle {
+  private track(
+    kind: HandleKind,
+    descriptor: unknown,
+    compute: () => Row[],
+  ): LiveQueryHandle {
     const handle = new FakeHandle(kind, descriptor, compute);
     this.handles.push(handle);
     if (!this.manualLive) queueMicrotask(() => handle.resolve());
@@ -254,23 +271,32 @@ export class FakeAdapter implements QueryAdapter {
         matchNodes(r, q.filters ?? [], q.filterLogic ?? "and") &&
         (!q.globalSearch ||
           Object.values(r).some((v) =>
-            String(v ?? "").toLowerCase().includes(q.globalSearch!.toLowerCase()),
+            String(v ?? "")
+              .toLowerCase()
+              .includes(q.globalSearch!.toLowerCase()),
           )),
     );
   }
 }
 
-function matchNodes(row: Row, nodes: FilterNode[], logic: FilterLogic): boolean {
+function matchNodes(
+  row: Row,
+  nodes: FilterNode[],
+  logic: FilterLogic,
+): boolean {
   const results: boolean[] = [];
   for (const node of nodes) {
     if (isFilterGroup(node)) {
-      if (node.children.length) results.push(matchNodes(row, node.children, node.logic));
+      if (node.children.length)
+        results.push(matchNodes(row, node.children, node.logic));
       continue;
     }
     if (!node.field) continue;
     const v = node.value;
     if (node.operator === "in") {
-      results.push(Array.isArray(v) && v.map(String).includes(String(row[node.field])));
+      results.push(
+        Array.isArray(v) && v.map(String).includes(String(row[node.field])),
+      );
       continue;
     }
     if (node.operator === "is_empty") {

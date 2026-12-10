@@ -11,7 +11,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	let db: PGliteWithLive | null = $state(null);
 	let adapter: QueryAdapter | null = $state(null);
@@ -36,8 +39,24 @@
 		`);
 
 		const locations = ['London', 'New York', 'Berlin', 'Tokyo'];
-		const names = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry',
-			'Iris', 'Jack', 'Karen', 'Leo', 'Mia', 'Nathan', 'Olivia', 'Paul'];
+		const names = [
+			'Alice',
+			'Bob',
+			'Charlie',
+			'Diana',
+			'Eve',
+			'Frank',
+			'Grace',
+			'Henry',
+			'Iris',
+			'Jack',
+			'Karen',
+			'Leo',
+			'Mia',
+			'Nathan',
+			'Olivia',
+			'Paul'
+		];
 		const values: string[] = [];
 		for (let i = 0; i < 60; i++) {
 			const name = names[i % names.length] + ' ' + (i + 1);
@@ -47,7 +66,9 @@
 			const loc = locations[i % locations.length];
 			values.push(`('${name}', '${dept}', '${title}', ${salary}, '${loc}')`);
 		}
-		await db.exec(`INSERT INTO employees (name, department, title, salary, location) VALUES ${values.join(',')}`);
+		await db.exec(
+			`INSERT INTO employees (name, department, title, salary, location) VALUES ${values.join(',')}`
+		);
 		adapter = createPGLiteAdapter({ db, table: 'employees' });
 		ready = true;
 	});
@@ -104,7 +125,10 @@
 
 <main>
 	<h1>Grouping Example</h1>
-	<p>Hierarchical grouping with live reactivity. Expand a group, then mutate data — counts, aggregations, and detail rows update automatically.</p>
+	<p>
+		Hierarchical grouping with live reactivity. Expand a group, then mutate data — counts,
+		aggregations, and detail rows update automatically.
+	</p>
 
 	<div class="mutation-controls">
 		<span class="label">Mutate data:</span>
@@ -132,7 +156,11 @@
 					{ name: 'name', label: 'Name' },
 					{ name: 'department', label: 'Department' },
 					{ name: 'title', label: 'Title' },
-					{ name: 'salary', label: 'Salary', format: (v) => v ? `$${Number(v).toLocaleString()}` : '' },
+					{
+						name: 'salary',
+						label: 'Salary',
+						format: (v) => (v ? `$${Number(v).toLocaleString()}` : '')
+					},
 					{ name: 'location', label: 'Location' }
 				],
 				defaultGrouping: [
@@ -160,9 +188,19 @@
 </main>
 
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-	h1 { margin: 0 0 4px; font-size: 1.5rem; }
-	p { margin: 0 0 16px; color: #666; }
+	main {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 24px;
+	}
+	h1 {
+		margin: 0 0 4px;
+		font-size: 1.5rem;
+	}
+	p {
+		margin: 0 0 16px;
+		color: #666;
+	}
 
 	.mutation-controls {
 		display: flex;

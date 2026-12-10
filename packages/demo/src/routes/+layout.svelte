@@ -1,3 +1,10 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { page } from '$app/stores';
+
+	let { children }: { children?: Snippet } = $props();
+</script>
+
 <nav class="gridlite-nav">
 	<a href="/" class:active={$page.url.pathname === '/'}>Employees</a>
 	<a href="/wide-table" class:active={$page.url.pathname === '/wide-table'}>Wide Table</a>
@@ -5,13 +12,6 @@
 </nav>
 
 {@render children?.()}
-
-<script lang="ts">
-	import type { Snippet } from 'svelte';
-	import { page } from '$app/stores';
-
-	let { children }: { children?: Snippet } = $props();
-</script>
 
 <style>
 	.gridlite-nav {

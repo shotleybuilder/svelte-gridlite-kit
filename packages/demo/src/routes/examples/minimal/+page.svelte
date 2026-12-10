@@ -10,7 +10,10 @@
 	import { live } from '@electric-sql/pglite/live';
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 	import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 
 	let db: PGliteWithLive | null = $state(null);
@@ -61,7 +64,17 @@
 </main>
 
 <style>
-	main { max-width: 900px; margin: 0 auto; padding: 24px; }
-	h1 { margin: 0 0 4px; font-size: 1.5rem; }
-	p { margin: 0 0 16px; color: #666; }
+	main {
+		max-width: 900px;
+		margin: 0 auto;
+		padding: 24px;
+	}
+	h1 {
+		margin: 0 0 4px;
+		font-size: 1.5rem;
+	}
+	p {
+		margin: 0 0 16px;
+		color: #666;
+	}
 </style>

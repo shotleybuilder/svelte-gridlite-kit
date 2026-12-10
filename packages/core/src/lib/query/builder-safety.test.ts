@@ -69,9 +69,9 @@ describe("#45 buildPaginationClause rejects non-integers", () => {
   }
 
   it("rejects offsets beyond the safe integer range", () => {
-    expect(() =>
-      buildPaginationClause(Number.MAX_SAFE_INTEGER, 10),
-    ).toThrow("safe integer");
+    expect(() => buildPaginationClause(Number.MAX_SAFE_INTEGER, 10)).toThrow(
+      "safe integer",
+    );
   });
 
   it("buildQuery never emits an injected LIMIT", () => {
@@ -337,7 +337,9 @@ describe("#47 aggregate aliases", () => {
       buildGroupByClause([
         {
           column: "dept",
-          aggregations: [{ column: "salary", function: "sum", alias: "_count" }],
+          aggregations: [
+            { column: "salary", function: "sum", alias: "_count" },
+          ],
         },
       ]),
     ).toThrow("Duplicate aggregate alias");
@@ -354,7 +356,10 @@ describe("#47 aggregate aliases", () => {
     const q = buildGroupSummaryQuery({
       table: "t",
       grouping: [
-        { column: "dept", aggregations: [{ column: "salary", function: "avg" }] },
+        {
+          column: "dept",
+          aggregations: [{ column: "salary", function: "avg" }],
+        },
       ],
       sorting: [{ column: "avg_salary", direction: "desc" }],
       page: 0,
@@ -479,9 +484,7 @@ describe("R1 semantics (PGLite)", () => {
       q.params,
     );
     // Only rows 4 (C) and 6 (B) have team = ''.
-    expect(
-      res.rows.map((r) => [r.dept, Number(r._count)]).sort(),
-    ).toEqual([
+    expect(res.rows.map((r) => [r.dept, Number(r._count)]).sort()).toEqual([
       ["B", 1],
       ["C", 1],
     ]);
@@ -518,10 +521,17 @@ describe("negative operators include NULLs (#62)", () => {
   it("not_equals, not_contains and jsonb_not_has_key keep NULL rows; positive ones don't", async () => {
     const db = await PGlite.create();
     await db.query(`CREATE TABLE t (id INT, name TEXT, n INT, j JSONB)`);
-    await db.query(`INSERT INTO t VALUES (1, 'a', 1, '{"k":1}'), (2, NULL, NULL, NULL), (3, 'b', 2, '{}')`);
+    await db.query(
+      `INSERT INTO t VALUES (1, 'a', 1, '{"k":1}'), (2, NULL, NULL, NULL), (3, 'b', 2, '{}')`,
+    );
     const ids = async (op: string, field: string, value: unknown) => {
-      const w = buildWhereClause([{ id: "x", field, operator: op, value } as FilterCondition]);
-      const r = await db.query<{ id: number }>(`SELECT id FROM t ${w.sql} ORDER BY id`, w.params);
+      const w = buildWhereClause([
+        { id: "x", field, operator: op, value } as FilterCondition,
+      ]);
+      const r = await db.query<{ id: number }>(
+        `SELECT id FROM t ${w.sql} ORDER BY id`,
+        w.params,
+      );
       return r.rows.map((x) => x.id);
     };
     expect(await ids("not_equals", "name", "a")).toEqual([2, 3]);

@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { groupKeyOf, isWithin, keyDepth, keyPrefix, staleKeys } from "./grouping.js";
+import {
+  groupKeyOf,
+  isWithin,
+  keyDepth,
+  keyPrefix,
+  staleKeys,
+} from "./grouping.js";
 
 const eng = groupKeyOf({ dept: "Eng" });
 const engA = groupKeyOf({ dept: "Eng", team: "A" });
@@ -10,7 +16,9 @@ const opsA = groupKeyOf({ dept: "Ops", team: "A" });
 
 describe("groupKeyOf", () => {
   it("separates NULL from the string 'null' and from ''", () => {
-    const keys = [null, undefined, "null", "", "__null__"].map((v) => groupKeyOf({ c: v }));
+    const keys = [null, undefined, "null", "", "__null__"].map((v) =>
+      groupKeyOf({ c: v }),
+    );
     expect(new Set(keys).size).toBe(4); // null and undefined are both NULL
   });
 

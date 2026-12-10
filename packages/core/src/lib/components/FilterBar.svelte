@@ -51,9 +51,7 @@
 
 	// Load suggestions for top-level leaf conditions (groups load their own)
 	$effect(() => {
-		suggestions.sync(
-			conditions.filter((c): c is FilterCondition => !isFilterGroup(c))
-		);
+		suggestions.sync(conditions.filter((c): c is FilterCondition => !isFilterGroup(c)));
 	});
 
 	// ─── Condition management ─────────────────────────────────────────────────
@@ -102,9 +100,7 @@
 		const newGroup: FilterGroup = {
 			id: generateId(),
 			logic: logic === 'and' ? 'or' : 'and',
-			children: [
-				{ id: generateId(), field: '', operator: 'equals', value: '' } as FilterCondition
-			]
+			children: [{ id: generateId(), field: '', operator: 'equals', value: '' } as FilterCondition]
 		};
 		onConditionsChange([...conditions, newGroup]);
 		setExpanded(true);
@@ -149,23 +145,29 @@
 
 <div class="filter-bar" class:inline>
 	{#if !inline}
-	<button class="filter-toggle-btn" onclick={() => setExpanded(!isExpanded)}>
-		<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-			<path
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				stroke-width="2"
-				d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
-			/>
-		</svg>
-		Filter
-		{#if filterCount > 0}
-			<span class="filter-badge">{filterCount}</span>
-		{/if}
-		<svg class="chevron" class:expanded={isExpanded} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-			<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-		</svg>
-	</button>
+		<button class="filter-toggle-btn" onclick={() => setExpanded(!isExpanded)}>
+			<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+				/>
+			</svg>
+			Filter
+			{#if filterCount > 0}
+				<span class="filter-badge">{filterCount}</span>
+			{/if}
+			<svg
+				class="chevron"
+				class:expanded={isExpanded}
+				fill="none"
+				stroke="currentColor"
+				viewBox="0 0 24 24"
+			>
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+			</svg>
+		</button>
 	{/if}
 
 	{#if isExpanded || inline}

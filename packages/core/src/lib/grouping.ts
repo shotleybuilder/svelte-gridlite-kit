@@ -54,7 +54,8 @@ export function staleKeys(
   const childLevels = parentKey === null ? 1 : keyDepth(parentKey) + 1;
   const stale: string[] = [];
   for (const key of keys) {
-    if (parentKey !== null && (key === parentKey || !isWithin(key, parentKey))) continue;
+    if (parentKey !== null && (key === parentKey || !isWithin(key, parentKey)))
+      continue;
     if (keyDepth(key) < childLevels) continue;
     if (!survivingChildKeys.has(keyPrefix(key, childLevels))) stale.push(key);
   }

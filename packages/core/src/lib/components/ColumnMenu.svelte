@@ -90,7 +90,6 @@
 		}
 	}
 
-
 	// Listeners are added a tick after opening, so the click that opened the
 	// menu doesn't immediately close it. The cleanup cancels that timer, so
 	// closing or unmounting before it fires can't leave listeners behind (#50).

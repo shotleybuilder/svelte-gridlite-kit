@@ -32,8 +32,9 @@ export interface LiveHandle<T = Record<string, unknown>> {
 }
 
 /** A flat live query, which can switch to a new descriptor in place. */
-export interface LiveQueryHandle<T = Record<string, unknown>>
-  extends LiveHandle<T> {
+export interface LiveQueryHandle<
+  T = Record<string, unknown>,
+> extends LiveHandle<T> {
   update(query: QueryDescriptor): Promise<void>;
 }
 

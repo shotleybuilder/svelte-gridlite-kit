@@ -121,11 +121,13 @@
 	}
 
 	// Numeric columns (for sum/avg aggregations)
-	let numericColumns = $derived(columns.filter((col) => {
-		const cfg = columnConfigs.find((c) => c.name === col.name);
-		const dt = cfg?.dataType ?? col.dataType;
-		return dt === 'number';
-	}));
+	let numericColumns = $derived(
+		columns.filter((col) => {
+			const cfg = columnConfigs.find((c) => c.name === col.name);
+			const dt = cfg?.dataType ?? col.dataType;
+			return dt === 'number';
+		})
+	);
 
 	let hasGroups = $derived(grouping.length > 0);
 	let validGroupCount = $derived(grouping.filter((g) => g.column !== '').length);
@@ -182,7 +184,12 @@
 									{/each}
 								</select>
 
-								<button class="remove-btn" onclick={() => removeGroup(index)} title="Remove group" type="button">
+								<button
+									class="remove-btn"
+									onclick={() => removeGroup(index)}
+									title="Remove group"
+									type="button"
+								>
 									<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 										<path
 											stroke-linecap="round"
@@ -203,7 +210,8 @@
 												<select
 													class="agg-function-select"
 													value={agg.function}
-													onchange={(e) => handleAggFunctionChange(index, aggIndex, e.currentTarget.value)}
+													onchange={(e) =>
+														handleAggFunctionChange(index, aggIndex, e.currentTarget.value)}
 												>
 													{#each aggregateFunctions as fn}
 														<option value={fn.value}>{fn.label}</option>
@@ -233,7 +241,12 @@
 													title="Remove aggregation"
 													type="button"
 												>
-													<svg class="icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+													<svg
+														class="icon-sm"
+														fill="none"
+														stroke="currentColor"
+														viewBox="0 0 24 24"
+													>
 														<path
 															stroke-linecap="round"
 															stroke-linejoin="round"
@@ -247,11 +260,7 @@
 									</div>
 								{/if}
 
-								<button
-									class="add-agg-btn"
-									onclick={() => addAggregation(index)}
-									type="button"
-								>
+								<button class="add-agg-btn" onclick={() => addAggregation(index)} type="button">
 									+ Add aggregation
 								</button>
 							{/if}

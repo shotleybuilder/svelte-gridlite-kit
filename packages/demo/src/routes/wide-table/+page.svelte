@@ -5,7 +5,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	let db: PGliteWithLive | null = $state(null);
 	let adapter: QueryAdapter | null = $state(null);
@@ -14,10 +17,10 @@
 
 	onMount(async () => {
 		try {
-		db = new PGlite({ extensions: { live } }) as PGliteWithLive;
+			db = new PGlite({ extensions: { live } }) as PGliteWithLive;
 
-		// 20-column table to test horizontal scroll and column management
-		await db.exec(`
+			// 20-column table to test horizontal scroll and column management
+			await db.exec(`
 			CREATE TABLE products (
 				id SERIAL PRIMARY KEY,
 				sku TEXT NOT NULL,
@@ -42,48 +45,48 @@
 			)
 		`);
 
-		const categories = ['Electronics', 'Clothing', 'Home', 'Sports', 'Books'];
-		const subcats = ['Accessories', 'Premium', 'Budget', 'Pro', 'Kids'];
-		const brands = ['Acme', 'Globex', 'Initech', 'Umbrella', 'Stark'];
-		const colors = ['Red', 'Blue', 'Black', 'White', 'Green', 'Silver'];
-		const materials = ['Plastic', 'Metal', 'Wood', 'Fabric', 'Glass'];
-		const suppliers = ['SupplyCo', 'MegaDist', 'FastShip', 'BulkBuy', 'DirectSource'];
+			const categories = ['Electronics', 'Clothing', 'Home', 'Sports', 'Books'];
+			const subcats = ['Accessories', 'Premium', 'Budget', 'Pro', 'Kids'];
+			const brands = ['Acme', 'Globex', 'Initech', 'Umbrella', 'Stark'];
+			const colors = ['Red', 'Blue', 'Black', 'White', 'Green', 'Silver'];
+			const materials = ['Plastic', 'Metal', 'Wood', 'Fabric', 'Glass'];
+			const suppliers = ['SupplyCo', 'MegaDist', 'FastShip', 'BulkBuy', 'DirectSource'];
 
-		const values: string[] = [];
-		for (let i = 0; i < 50; i++) {
-			const sku = `SKU-${String(1000 + i)}`;
-			const name = `Product ${String.fromCharCode(65 + (i % 26))}${i}`;
-			const cat = categories[i % categories.length];
-			const subcat = subcats[i % subcats.length];
-			const brand = brands[i % brands.length];
-			const price = (10 + Math.random() * 490).toFixed(2);
-			const cost = (5 + Math.random() * 200).toFixed(2);
-			const margin = ((1 - parseFloat(cost) / parseFloat(price)) * 100).toFixed(2);
-			const stock = Math.floor(Math.random() * 500);
-			const reorder = 5 + Math.floor(Math.random() * 50);
-			const weight = (0.1 + Math.random() * 20).toFixed(2);
-			const width = (5 + Math.random() * 100).toFixed(2);
-			const height = (2 + Math.random() * 80).toFixed(2);
-			const color = colors[i % colors.length];
-			const material = materials[i % materials.length];
-			const supplier = suppliers[i % suppliers.length];
-			const year = 2020 + Math.floor(Math.random() * 4);
-			const month = String(1 + Math.floor(Math.random() * 12)).padStart(2, '0');
-			const day = String(1 + Math.floor(Math.random() * 28)).padStart(2, '0');
-			const discontinued = Math.random() < 0.1;
+			const values: string[] = [];
+			for (let i = 0; i < 50; i++) {
+				const sku = `SKU-${String(1000 + i)}`;
+				const name = `Product ${String.fromCharCode(65 + (i % 26))}${i}`;
+				const cat = categories[i % categories.length];
+				const subcat = subcats[i % subcats.length];
+				const brand = brands[i % brands.length];
+				const price = (10 + Math.random() * 490).toFixed(2);
+				const cost = (5 + Math.random() * 200).toFixed(2);
+				const margin = ((1 - parseFloat(cost) / parseFloat(price)) * 100).toFixed(2);
+				const stock = Math.floor(Math.random() * 500);
+				const reorder = 5 + Math.floor(Math.random() * 50);
+				const weight = (0.1 + Math.random() * 20).toFixed(2);
+				const width = (5 + Math.random() * 100).toFixed(2);
+				const height = (2 + Math.random() * 80).toFixed(2);
+				const color = colors[i % colors.length];
+				const material = materials[i % materials.length];
+				const supplier = suppliers[i % suppliers.length];
+				const year = 2020 + Math.floor(Math.random() * 4);
+				const month = String(1 + Math.floor(Math.random() * 12)).padStart(2, '0');
+				const day = String(1 + Math.floor(Math.random() * 28)).padStart(2, '0');
+				const discontinued = Math.random() < 0.1;
 
-			values.push(
-				`('${sku}', '${name}', '${cat}', '${subcat}', '${brand}', ${price}, ${cost}, ${margin}, ${stock}, ${reorder}, ${weight}, ${width}, ${height}, '${color}', '${material}', '${supplier}', '${year}-${month}-${day}', ${discontinued}, NULL)`
-			);
-		}
+				values.push(
+					`('${sku}', '${name}', '${cat}', '${subcat}', '${brand}', ${price}, ${cost}, ${margin}, ${stock}, ${reorder}, ${weight}, ${width}, ${height}, '${color}', '${material}', '${supplier}', '${year}-${month}-${day}', ${discontinued}, NULL)`
+				);
+			}
 
-		await db.exec(`
+			await db.exec(`
 			INSERT INTO products (sku, name, category, subcategory, brand, price, cost, margin, stock_qty, reorder_level, weight_kg, width_cm, height_cm, color, material, supplier, created_at, discontinued, notes)
 			VALUES ${values.join(',\n')}
 		`);
 
-		adapter = createPGLiteAdapter({ db, table: 'products' });
-		ready = true;
+			adapter = createPGLiteAdapter({ db, table: 'products' });
+			ready = true;
 		} catch (err) {
 			initError = err instanceof Error ? err.message : String(err);
 			console.error('PGLite initialization failed:', err);

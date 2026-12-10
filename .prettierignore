@@ -10,3 +10,5 @@ pnpm-workspace.yaml
 # Prose is written by hand; Prettier would rewrap it
 *.md
 .claude
+# Verbatim copies of the Sertantai fleet e2e masters: never reformat
+packages/e2e/sertantai

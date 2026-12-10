@@ -49,7 +49,10 @@ export class InMemoryStorage implements StorageProvider {
     return g;
   }
 
-  async loadColumnState(gridId: string, viewId?: string): Promise<ColumnStateEntry[]> {
+  async loadColumnState(
+    gridId: string,
+    viewId?: string,
+  ): Promise<ColumnStateEntry[]> {
     return this.grids.get(gridId)?.columnState.get(viewId ?? "") ?? [];
   }
 
@@ -132,10 +135,15 @@ export class LocalStorageProvider implements StorageProvider {
   /** The grid's view ids; a corrupt index reads as empty instead of throwing (#57). */
   private viewIds(gridId: string): string[] {
     const ids = this.getJSON<unknown>(this.key("viewindex", gridId));
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === "string")
+      : [];
   }
 
-  async loadColumnState(gridId: string, viewId?: string): Promise<ColumnStateEntry[]> {
+  async loadColumnState(
+    gridId: string,
+    viewId?: string,
+  ): Promise<ColumnStateEntry[]> {
     const state = this.getJSON<unknown>(this.colKey(gridId, viewId));
     return Array.isArray(state) ? (state as ColumnStateEntry[]) : [];
   }
@@ -151,7 +159,8 @@ export class LocalStorageProvider implements StorageProvider {
   async saveView(gridId: string, view: ViewPreset): Promise<void> {
     this.setJSON(this.key("view", gridId, view.id), view);
     const ids = this.viewIds(gridId);
-    if (!ids.includes(view.id)) this.setJSON(this.key("viewindex", gridId), [...ids, view.id]);
+    if (!ids.includes(view.id))
+      this.setJSON(this.key("viewindex", gridId), [...ids, view.id]);
   }
 
   async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
@@ -179,7 +188,10 @@ export class LocalStorageProvider implements StorageProvider {
     localStorage.removeItem(this.key("view", gridId, viewId));
     const ids = this.viewIds(gridId);
     if (ids.includes(viewId)) {
-      this.setJSON(this.key("viewindex", gridId), ids.filter((id) => id !== viewId));
+      this.setJSON(
+        this.key("viewindex", gridId),
+        ids.filter((id) => id !== viewId),
+      );
     }
     localStorage.removeItem(this.colKey(gridId, viewId));
     if (localStorage.getItem(this.key("default", gridId)) === viewId) {

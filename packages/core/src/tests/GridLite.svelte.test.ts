@@ -7,7 +7,12 @@ import { render, fireEvent } from "@testing-library/svelte";
 import { tick } from "svelte";
 import GridLite from "../lib/GridLite.svelte";
 import { FakeAdapter, type Row } from "./fake-adapter.js";
-import type { GridState, GridConfig, GridFeatures, FilterNode } from "../lib/types.js";
+import type {
+  GridState,
+  GridConfig,
+  GridFeatures,
+  FilterNode,
+} from "../lib/types.js";
 
 const ROWS: Row[] = [
   { id: 1, name: "alice", dept: "A" },
@@ -55,7 +60,9 @@ async function setup({ adapter, config, features, props }: Setup = {}) {
 }
 
 const bodyNames = (container: HTMLElement) =>
-  [...container.querySelectorAll("tbody tr td:nth-child(2)")].map((td) => td.textContent?.trim());
+  [...container.querySelectorAll("tbody tr td:nth-child(2)")].map((td) =>
+    td.textContent?.trim(),
+  );
 
 const f = (field: string, value: string): FilterNode => ({
   id: `f-${field}-${value}`,
@@ -93,28 +100,41 @@ describe("#40 config.default* initialisers", () => {
   });
 
   it("defaultGrouping starts in grouped mode", async () => {
-    const { adapter } = await setup({ config: { defaultGrouping: [{ column: "dept" }] } });
+    const { adapter } = await setup({
+      config: { defaultGrouping: [{ column: "dept" }] },
+    });
     expect(adapter.live("groupSummary")).toHaveLength(1);
     expect(adapter.live("flat")).toHaveLength(0);
   });
 
   it("defaultVisibleColumns and defaultColumnOrder shape the header", async () => {
     const { container } = await setup({
-      config: { defaultVisibleColumns: ["name", "id"], defaultColumnOrder: ["name", "id"] },
+      config: {
+        defaultVisibleColumns: ["name", "id"],
+        defaultColumnOrder: ["name", "id"],
+      },
     });
-    const headers = [...container.querySelectorAll("thead th")].map((th) => th.textContent?.trim());
+    const headers = [...container.querySelectorAll("thead th")].map((th) =>
+      th.textContent?.trim(),
+    );
     expect(headers).toEqual(["name", "id"]);
   });
 
   it("defaultColumnSizing is reported in state", async () => {
-    const { grid, states } = await setup({ config: { defaultColumnSizing: { name: 240 } } });
+    const { grid, states } = await setup({
+      config: { defaultColumnSizing: { name: 240 } },
+    });
     grid.setSorting([]);
     expect(states.at(-1)!.columnSizing).toEqual({ name: 240 });
   });
 
   it("pagination.pageSize reaches the query", async () => {
-    const { adapter } = await setup({ config: { pagination: { pageSize: 2 } } });
-    expect((adapter.last("flat")!.descriptor as { pageSize: number }).pageSize).toBe(2);
+    const { adapter } = await setup({
+      config: { pagination: { pageSize: 2 } },
+    });
+    expect(
+      (adapter.last("flat")!.descriptor as { pageSize: number }).pageSize,
+    ).toBe(2);
   });
 });
 
@@ -148,11 +168,15 @@ describe("#40 applyConfig round-trip", () => {
 
 describe("#44 inputs keep focus while the query reloads", () => {
   it("global search input survives the reload and keeps focus", async () => {
-    const { getByPlaceholderText, adapter } = await setup({ adapter: new FakeAdapter({ rows: ROWS, manualLive: true }) });
+    const { getByPlaceholderText, adapter } = await setup({
+      adapter: new FakeAdapter({ rows: ROWS, manualLive: true }),
+    });
     adapter.last("flat")!.resolve();
     await settle();
 
-    const input = getByPlaceholderText("Search all columns...") as HTMLInputElement;
+    const input = getByPlaceholderText(
+      "Search all columns...",
+    ) as HTMLInputElement;
     input.focus();
     await fireEvent.input(input, { target: { value: "al" } });
     await wait(350); // past the search debounce: a new live query starts loading
@@ -166,7 +190,11 @@ describe("#44 inputs keep focus while the query reloads", () => {
   it("filter value input survives the reload and keeps focus", async () => {
     const { container, getByPlaceholderText, adapter } = await setup({
       adapter: new FakeAdapter({ rows: ROWS, manualLive: true }),
-      config: { defaultFilters: [{ id: "v", field: "name", operator: "contains", value: "" }] },
+      config: {
+        defaultFilters: [
+          { id: "v", field: "name", operator: "contains", value: "" },
+        ],
+      },
     });
     adapter.last("flat")!.resolve();
     await settle();
@@ -184,7 +212,9 @@ describe("#44 inputs keep focus while the query reloads", () => {
   });
 
   it("keeps showing the previous rows while reloading, marked busy", async () => {
-    const { container, grid, adapter } = await setup({ adapter: new FakeAdapter({ rows: ROWS, manualLive: true }) });
+    const { container, grid, adapter } = await setup({
+      adapter: new FakeAdapter({ rows: ROWS, manualLive: true }),
+    });
     adapter.last("flat")!.resolve();
     await settle();
 
@@ -192,24 +222,33 @@ describe("#44 inputs keep focus while the query reloads", () => {
     await settle();
 
     expect(bodyNames(container)).toEqual(["alice", "bob", "carol", "dave"]);
-    expect(container.querySelector("tbody")!.getAttribute("aria-busy")).toBe("true");
+    expect(container.querySelector("tbody")!.getAttribute("aria-busy")).toBe(
+      "true",
+    );
 
     adapter.last("flat")!.resolve();
     await settle();
     expect(bodyNames(container)).toEqual(["alice", "carol"]);
-    expect(container.querySelector("tbody")!.getAttribute("aria-busy")).toBe("false");
+    expect(container.querySelector("tbody")!.getAttribute("aria-busy")).toBe(
+      "false",
+    );
   });
 
   it("filter edits from the UI are debounced into one query", async () => {
     const { container, getByPlaceholderText, adapter } = await setup({
-      config: { defaultFilters: [{ id: "v", field: "name", operator: "contains", value: "" }] },
+      config: {
+        defaultFilters: [
+          { id: "v", field: "name", operator: "contains", value: "" },
+        ],
+      },
     });
     await fireEvent.click(container.querySelector(".filter-toggle-btn")!);
     await settle();
     const before = adapter.handles.length;
 
     const input = getByPlaceholderText("Enter value...") as HTMLInputElement;
-    for (const v of ["c", "ca", "car"]) await fireEvent.input(input, { target: { value: v } });
+    for (const v of ["c", "ca", "car"])
+      await fireEvent.input(input, { target: { value: v } });
     await wait(400);
     await settle();
 
@@ -237,7 +276,9 @@ describe("#49 overlapping rebuilds", () => {
 
     const live = adapter.live("flat");
     expect(live).toHaveLength(1);
-    expect((live[0].descriptor as { filters: FilterNode[] }).filters).toEqual([f("name", "bob")]);
+    expect((live[0].descriptor as { filters: FilterNode[] }).filters).toEqual([
+      f("name", "bob"),
+    ]);
     expect(bodyNames(container)).toEqual(["bob"]);
   });
 
@@ -280,7 +321,9 @@ describe("#49 overlapping rebuilds", () => {
     adapter.last("flat")!.fail("relation does not exist");
     await settle();
 
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain("relation does not exist");
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
+      "relation does not exist",
+    );
     expect(getByPlaceholderText("Search all columns...")).toBeTruthy();
 
     grid.setFilters([]);
@@ -293,15 +336,28 @@ describe("#49 overlapping rebuilds", () => {
 
   it("totals follow live data changes and are reported after the count settles", async () => {
     const adapter = new FakeAdapter({ rows: ROWS });
-    const { container, states } = await setup({ adapter, features: { pagination: true } });
-    expect(container.querySelector(".gridlite-pagination")?.textContent).toContain("(4 rows)");
+    const { container, states } = await setup({
+      adapter,
+      features: { pagination: true },
+    });
+    // Normalise whitespace, as the browser does when it renders the text
+    expect(
+      container
+        .querySelector(".gridlite-pagination")
+        ?.textContent?.replace(/\s+/g, " "),
+    ).toContain("(4 rows)");
     expect(states.at(-1)?.pagination.totalRows).toBe(4);
 
     adapter.rows = [...ROWS, { id: 5, name: "erin", dept: "B" }];
     adapter.last("flat")!.rerun();
     await settle();
 
-    expect(container.querySelector(".gridlite-pagination")?.textContent).toContain("(5 rows)");
+    // Normalise whitespace, as the browser does when it renders the text
+    expect(
+      container
+        .querySelector(".gridlite-pagination")
+        ?.textContent?.replace(/\s+/g, " "),
+    ).toContain("(5 rows)");
     expect(states.at(-1)?.pagination.totalRows).toBe(5);
   });
 
@@ -329,7 +385,9 @@ describe("#61/#63 snippet props", () => {
   it("accepts toolbarEnd; the hyphenated alias is gone", async () => {
     const { createRawSnippet } = await import("svelte");
     const snip = (text: string) =>
-      createRawSnippet(() => ({ render: () => `<span class="snip">${text}</span>` }));
+      createRawSnippet(() => ({
+        render: () => `<span class="snip">${text}</span>`,
+      }));
 
     const camel = await setup({ props: { toolbarEnd: snip("camel") } });
     expect(camel.container.querySelector(".snip")?.textContent).toBe("camel");

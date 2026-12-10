@@ -43,9 +43,10 @@ describe("conformance: TanStack DB matches PGLite", () => {
       const expected = await runCase(pg, c);
       const actual = await runCase(ts, c);
       if (known) {
-        expect(comparable(actual), `listed as a known difference (${known}) but the adapters agree`).not.toEqual(
-          comparable(expected),
-        );
+        expect(
+          comparable(actual),
+          `listed as a known difference (${known}) but the adapters agree`,
+        ).not.toEqual(comparable(expected));
       } else {
         expect(comparable(actual)).toEqual(comparable(expected));
       }
@@ -54,6 +55,8 @@ describe("conformance: TanStack DB matches PGLite", () => {
 
   it("every known difference names a real case", () => {
     const names = new Set(CASES.map((c) => c.name));
-    expect(Object.keys(KNOWN_DIFFERENCES).filter((n) => !names.has(n))).toEqual([]);
+    expect(Object.keys(KNOWN_DIFFERENCES).filter((n) => !names.has(n))).toEqual(
+      [],
+    );
   });
 });

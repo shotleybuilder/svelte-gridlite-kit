@@ -12,7 +12,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	let db: PGliteWithLive | null = $state(null);
 	let adapter: QueryAdapter | null = $state(null);
@@ -59,7 +62,9 @@
 
 <main>
 	<h1>Custom Cell Rendering</h1>
-	<p>Rich HTML cells via a <code>cell</code> snippet: badges, colored tags, links, and action buttons.</p>
+	<p>
+		Rich HTML cells via a <code>cell</code> snippet: badges, colored tags, links, and action buttons.
+	</p>
 
 	{#if ready && adapter}
 		<GridLite
@@ -73,8 +78,18 @@
 					{ name: 'price', label: 'Price' },
 					{ name: 'stock', label: 'Stock' },
 					{ name: 'rating', label: 'Rating' },
-					{ name: 'created_at', label: 'Added',
-						format: (v) => v ? new Date(String(v)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' },
+					{
+						name: 'created_at',
+						label: 'Added',
+						format: (v) =>
+							v
+								? new Date(String(v)).toLocaleDateString('en-GB', {
+										day: 'numeric',
+										month: 'short',
+										year: 'numeric'
+									})
+								: '—'
+					},
 					{ name: 'active', label: 'Status' }
 				],
 				pagination: { pageSize: 25 }
@@ -88,9 +103,7 @@
 		>
 			<!-- Rich cell rendering via snippet -->
 			{#snippet toolbarEnd()}
-				<button class="toolbar-btn" onclick={() => alert('Export clicked')}>
-					Export CSV
-				</button>
+				<button class="toolbar-btn" onclick={() => alert('Export clicked')}> Export CSV </button>
 			{/snippet}
 
 			{#snippet cell({ value, row, column })}
@@ -98,7 +111,12 @@
 					<span class="price">${Number(value).toFixed(2)}</span>
 				{:else if column === 'stock'}
 					{@const n = Number(value)}
-					<span class="stock-badge" class:out={n === 0} class:low={n > 0 && n < 20} class:ok={n >= 20}>
+					<span
+						class="stock-badge"
+						class:out={n === 0}
+						class:low={n > 0 && n < 20}
+						class:ok={n >= 20}
+					>
 						{n === 0 ? 'Out of stock' : n < 20 ? `${n} Low` : n.toLocaleString()}
 					</span>
 				{:else if column === 'rating'}
@@ -120,12 +138,17 @@
 					<span class="category-tag category-{String(value).toLowerCase()}">{value}</span>
 				{:else if column === 'name'}
 					<strong>{value}</strong>
-					<button class="edit-btn" onclick={(e: MouseEvent) => { e.stopPropagation(); handleEdit(row); }}>Edit</button>
+					<button
+						class="edit-btn"
+						onclick={(e: MouseEvent) => {
+							e.stopPropagation();
+							handleEdit(row);
+						}}>Edit</button
+					>
 				{:else}
 					{value ?? ''}
 				{/if}
 			{/snippet}
-
 		</GridLite>
 	{:else}
 		<p>Loading...</p>
@@ -133,59 +156,136 @@
 </main>
 
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-	h1 { margin: 0 0 4px; font-size: 1.5rem; }
-	p { margin: 0 0 16px; color: #666; }
-	code { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+	main {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 24px;
+	}
+	h1 {
+		margin: 0 0 4px;
+		font-size: 1.5rem;
+	}
+	p {
+		margin: 0 0 16px;
+		color: #666;
+	}
+	code {
+		background: #f0f0f0;
+		padding: 2px 6px;
+		border-radius: 3px;
+		font-size: 0.9em;
+	}
 
 	/* Price */
-	.price { font-weight: 600; font-variant-numeric: tabular-nums; }
+	.price {
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
 
 	/* Stock badges */
 	.stock-badge {
-		display: inline-block; padding: 2px 8px; border-radius: 12px;
-		font-size: 0.8em; font-weight: 500;
+		display: inline-block;
+		padding: 2px 8px;
+		border-radius: 12px;
+		font-size: 0.8em;
+		font-weight: 500;
 	}
-	.stock-badge.out { background: #fee2e2; color: #991b1b; }
-	.stock-badge.low { background: #fef3c7; color: #92400e; }
-	.stock-badge.ok { background: #d1fae5; color: #065f46; }
+	.stock-badge.out {
+		background: #fee2e2;
+		color: #991b1b;
+	}
+	.stock-badge.low {
+		background: #fef3c7;
+		color: #92400e;
+	}
+	.stock-badge.ok {
+		background: #d1fae5;
+		color: #065f46;
+	}
 
 	/* Rating stars */
-	.rating { white-space: nowrap; }
-	.star { color: #d1d5db; }
-	.star.filled { color: #f59e0b; }
-	.rating-num { margin-left: 4px; font-size: 0.85em; color: #6b7280; }
-	.no-rating { color: #9ca3af; }
+	.rating {
+		white-space: nowrap;
+	}
+	.star {
+		color: #d1d5db;
+	}
+	.star.filled {
+		color: #f59e0b;
+	}
+	.rating-num {
+		margin-left: 4px;
+		font-size: 0.85em;
+		color: #6b7280;
+	}
+	.no-rating {
+		color: #9ca3af;
+	}
 
 	/* Status badges */
 	.status-badge {
-		display: inline-block; padding: 2px 8px; border-radius: 12px;
-		font-size: 0.8em; font-weight: 500;
+		display: inline-block;
+		padding: 2px 8px;
+		border-radius: 12px;
+		font-size: 0.8em;
+		font-weight: 500;
 	}
-	.status-badge.active { background: #d1fae5; color: #065f46; }
-	.status-badge.inactive { background: #f3f4f6; color: #6b7280; }
+	.status-badge.active {
+		background: #d1fae5;
+		color: #065f46;
+	}
+	.status-badge.inactive {
+		background: #f3f4f6;
+		color: #6b7280;
+	}
 
 	/* Category tags */
 	.category-tag {
-		display: inline-block; padding: 2px 8px; border-radius: 4px;
-		font-size: 0.8em; font-weight: 500;
+		display: inline-block;
+		padding: 2px 8px;
+		border-radius: 4px;
+		font-size: 0.8em;
+		font-weight: 500;
 	}
-	.category-electronics { background: #dbeafe; color: #1e40af; }
-	.category-hardware { background: #fef3c7; color: #92400e; }
-	.category-home { background: #ede9fe; color: #5b21b6; }
+	.category-electronics {
+		background: #dbeafe;
+		color: #1e40af;
+	}
+	.category-hardware {
+		background: #fef3c7;
+		color: #92400e;
+	}
+	.category-home {
+		background: #ede9fe;
+		color: #5b21b6;
+	}
 
 	/* Edit button */
 	.edit-btn {
-		margin-left: 8px; padding: 1px 8px; border: 1px solid #d1d5db;
-		border-radius: 4px; background: white; font-size: 0.75em;
-		cursor: pointer; color: #374151;
+		margin-left: 8px;
+		padding: 1px 8px;
+		border: 1px solid #d1d5db;
+		border-radius: 4px;
+		background: white;
+		font-size: 0.75em;
+		cursor: pointer;
+		color: #374151;
 	}
-	.edit-btn:hover { background: #f3f4f6; }
+	.edit-btn:hover {
+		background: #f3f4f6;
+	}
 
 	/* Toolbar button */
 	.toolbar-btn {
-		padding: 4px 12px; border: 1px solid #d1d5db; border-radius: 4px;
-		background: white; font-size: 0.85em; cursor: pointer; color: #374151;
+		padding: 4px 12px;
+		border: 1px solid #d1d5db;
+		border-radius: 4px;
+		background: white;
+		font-size: 0.85em;
+		cursor: pointer;
+		color: #374151;
 	}
-	.toolbar-btn:hover { background: #f3f4f6; }
+	.toolbar-btn:hover {
+		background: #f3f4f6;
+	}
 </style>

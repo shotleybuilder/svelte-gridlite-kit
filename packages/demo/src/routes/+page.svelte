@@ -19,7 +19,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { ToolbarLayout, QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	// --- PGLite Instance ---
 	// GridLite requires a PGlite instance with the `live` extension.
@@ -54,7 +57,16 @@
 	const layoutOptions: ToolbarLayout[] = ['airtable', 'excel', 'shadcn', 'aggrid'];
 
 	// --- Seed Data Constants ---
-	const departments = ['Engineering', 'Marketing', 'Sales', 'Finance', 'HR', 'Operations', 'Legal', 'Support'];
+	const departments = [
+		'Engineering',
+		'Marketing',
+		'Sales',
+		'Finance',
+		'HR',
+		'Operations',
+		'Legal',
+		'Support'
+	];
 	const statuses = ['Active', 'On Leave', 'Probation', 'Terminated'];
 
 	onMount(async () => {
@@ -82,15 +94,85 @@
 			`);
 
 			// Seed 60 rows of realistic data.
-			const firstNames = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry', 'Iris', 'Jack',
-				'Karen', 'Leo', 'Mia', 'Nathan', 'Olivia', 'Paul', 'Quinn', 'Rachel', 'Sam', 'Tina',
-				'Uma', 'Victor', 'Wendy', 'Xavier', 'Yuki', 'Zara', 'Aaron', 'Bella', 'Carlos', 'Daphne'];
-			const lastNames = ['Johnson', 'Smith', 'Brown', 'Prince', 'Wilson', 'Miller', 'Lee', 'Ford', 'Chang', 'Ryan',
-				'Davis', 'Garcia', 'Martinez', 'Robinson', 'Clark', 'Lewis', 'Walker', 'Hall', 'Allen', 'Young'];
-			const titles = ['Engineer', 'Senior Engineer', 'Lead Engineer', 'Manager', 'Analyst', 'Coordinator',
-				'Director', 'Specialist', 'Associate', 'VP'];
+			const firstNames = [
+				'Alice',
+				'Bob',
+				'Charlie',
+				'Diana',
+				'Eve',
+				'Frank',
+				'Grace',
+				'Henry',
+				'Iris',
+				'Jack',
+				'Karen',
+				'Leo',
+				'Mia',
+				'Nathan',
+				'Olivia',
+				'Paul',
+				'Quinn',
+				'Rachel',
+				'Sam',
+				'Tina',
+				'Uma',
+				'Victor',
+				'Wendy',
+				'Xavier',
+				'Yuki',
+				'Zara',
+				'Aaron',
+				'Bella',
+				'Carlos',
+				'Daphne'
+			];
+			const lastNames = [
+				'Johnson',
+				'Smith',
+				'Brown',
+				'Prince',
+				'Wilson',
+				'Miller',
+				'Lee',
+				'Ford',
+				'Chang',
+				'Ryan',
+				'Davis',
+				'Garcia',
+				'Martinez',
+				'Robinson',
+				'Clark',
+				'Lewis',
+				'Walker',
+				'Hall',
+				'Allen',
+				'Young'
+			];
+			const titles = [
+				'Engineer',
+				'Senior Engineer',
+				'Lead Engineer',
+				'Manager',
+				'Analyst',
+				'Coordinator',
+				'Director',
+				'Specialist',
+				'Associate',
+				'VP'
+			];
 
-			const allSkills = ['JavaScript', 'TypeScript', 'Python', 'SQL', 'React', 'Svelte', 'Go', 'Rust', 'Leadership', 'Design'];
+			const allSkills = [
+				'JavaScript',
+				'TypeScript',
+				'Python',
+				'SQL',
+				'React',
+				'Svelte',
+				'Go',
+				'Rust',
+				'Leadership',
+				'Design'
+			];
 
 			const values: string[] = [];
 			for (let i = 0; i < 60; i++) {
@@ -142,7 +224,10 @@
 
 <main>
 	<h1>Employees Demo</h1>
-	<p>60 rows, 11 columns (incl. JSONB skills). Right-click cells for context menu. Click column headers for sort/filter/group. Click rows for detail modal.</p>
+	<p>
+		60 rows, 11 columns (incl. JSONB skills). Right-click cells for context menu. Click column
+		headers for sort/filter/group. Click rows for detail modal.
+	</p>
 
 	<!-- Feature Toggle Controls -->
 	<div class="controls">

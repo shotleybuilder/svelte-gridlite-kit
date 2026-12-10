@@ -48,38 +48,54 @@ export function deriveColumnsFromZodSchema(
 
 /** Normalised type name: Zod 4's `type`, or Zod 3's typeName without "Zod". */
 function typeOf(node: ZodNode): { type: string; def: ZodNode } {
-  const v4 = node?._zod?.def ?? (typeof node?.def?.type === "string" ? node.def : undefined);
+  const v4 =
+    node?._zod?.def ??
+    (typeof node?.def?.type === "string" ? node.def : undefined);
   if (v4) return { type: String(v4.type).toLowerCase(), def: v4 };
   const def = node?._def ?? {};
   const name = String(def.typeName ?? "");
   return { type: name.replace(/^Zod/, "").toLowerCase(), def };
 }
 
-function resolve(node: ZodNode, depth = 0): {
+function resolve(
+  node: ZodNode,
+  depth = 0,
+): {
   dataType: ColumnDataType;
   nullable: boolean;
   hasDefault: boolean;
 } {
   const { type, def } = typeOf(node);
-  if (depth > 20) return { dataType: "text", nullable: false, hasDefault: false };
+  if (depth > 20)
+    return { dataType: "text", nullable: false, hasDefault: false };
 
   switch (type) {
     case "optional":
     case "nullable":
     case "nullish": {
       const inner = def.innerType ? resolve(def.innerType, depth + 1) : null;
-      return { dataType: inner?.dataType ?? "text", nullable: true, hasDefault: inner?.hasDefault ?? false };
+      return {
+        dataType: inner?.dataType ?? "text",
+        nullable: true,
+        hasDefault: inner?.hasDefault ?? false,
+      };
     }
     case "default":
     case "prefault":
     case "catch": {
       const inner = def.innerType ? resolve(def.innerType, depth + 1) : null;
-      return { dataType: inner?.dataType ?? "text", nullable: inner?.nullable ?? false, hasDefault: type !== "catch" || (inner?.hasDefault ?? false) };
+      return {
+        dataType: inner?.dataType ?? "text",
+        nullable: inner?.nullable ?? false,
+        hasDefault: type !== "catch" || (inner?.hasDefault ?? false),
+      };
     }
     case "readonly":
     case "branded":
     case "lazy":
-      return def.innerType ? resolve(def.innerType, depth + 1) : resolve(def.getter?.(), depth + 1);
+      return def.innerType
+        ? resolve(def.innerType, depth + 1)
+        : resolve(def.getter?.(), depth + 1);
     case "effects": // Zod 3 refine/transform
       return resolve(def.schema, depth + 1);
     case "pipe":

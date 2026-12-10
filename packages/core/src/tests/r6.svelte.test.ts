@@ -18,27 +18,50 @@ async function settle(rounds = 10) {
 const many = (n: number): Row[] =>
   Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `n${i + 1}` }));
 
-function mount(adapter: FakeAdapter, config: Partial<GridConfig> = {}, features: GridFeatures = {}) {
-  return render(GridLite, { adapter, config: { id: "r6", ...config } as GridConfig, features });
+function mount(
+  adapter: FakeAdapter,
+  config: Partial<GridConfig> = {},
+  features: GridFeatures = {},
+) {
+  return render(GridLite, {
+    adapter,
+    config: { id: "r6", ...config } as GridConfig,
+    features,
+  });
 }
 
-const bodyRows = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>("tbody tr.gridlite-tr")];
+const bodyRows = (c: HTMLElement) => [
+  ...c.querySelectorAll<HTMLElement>("tbody tr.gridlite-tr"),
+];
 
 describe("#60 unpaginated row cap", () => {
   it("renders at most maxRows and says how many match", async () => {
     const adapter = new FakeAdapter({ rows: many(30) });
-    const { container } = mount(adapter, { maxRows: 10 }, { pagination: false });
+    const { container } = mount(
+      adapter,
+      { maxRows: 10 },
+      { pagination: false },
+    );
     await settle(20);
-    expect(adapter.last("flat")!.descriptor).toMatchObject({ page: 0, pageSize: 11 });
+    expect(adapter.last("flat")!.descriptor).toMatchObject({
+      page: 0,
+      pageSize: 11,
+    });
     expect(bodyRows(container)).toHaveLength(10);
     const notice = container.querySelector(".gridlite-row-cap");
     expect(notice?.getAttribute("role")).toBe("status");
-    expect(notice?.textContent?.replace(/\s+/g, " ")).toContain("Showing the first 10 of 30 rows");
+    expect(notice?.textContent?.replace(/\s+/g, " ")).toContain(
+      "Showing the first 10 of 30 rows",
+    );
   });
 
   it("no notice when everything fits", async () => {
     const adapter = new FakeAdapter({ rows: many(5) });
-    const { container } = mount(adapter, { maxRows: 10 }, { pagination: false });
+    const { container } = mount(
+      adapter,
+      { maxRows: 10 },
+      { pagination: false },
+    );
     await settle(20);
     expect(bodyRows(container)).toHaveLength(5);
     expect(container.querySelector(".gridlite-row-cap")).toBeNull();
@@ -46,9 +69,15 @@ describe("#60 unpaginated row cap", () => {
 
   it("maxRows: false removes the cap", async () => {
     const adapter = new FakeAdapter({ rows: many(30) });
-    const { container } = mount(adapter, { maxRows: false }, { pagination: false });
+    const { container } = mount(
+      adapter,
+      { maxRows: false },
+      { pagination: false },
+    );
     await settle(20);
-    expect((adapter.last("flat")!.descriptor as { pageSize?: number }).pageSize).toBeUndefined();
+    expect(
+      (adapter.last("flat")!.descriptor as { pageSize?: number }).pageSize,
+    ).toBeUndefined();
     expect(bodyRows(container)).toHaveLength(30);
   });
 
@@ -56,30 +85,61 @@ describe("#60 unpaginated row cap", () => {
     const adapter = new FakeAdapter({ rows: many(30) });
     mount(adapter, { maxRows: 10, pagination: { pageSize: 25 } });
     await settle(20);
-    expect(adapter.last("flat")!.descriptor).toMatchObject({ page: 0, pageSize: 25 });
+    expect(adapter.last("flat")!.descriptor).toMatchObject({
+      page: 0,
+      pageSize: 25,
+    });
   });
 });
 
 describe("#60 keyed rows", () => {
   it("with rowKey, a row's DOM is reused when rows are inserted before it", async () => {
-    const adapter = new FakeAdapter({ rows: [{ id: 2, name: "b" }, { id: 3, name: "c" }], manualLive: true });
-    const { container } = mount(adapter, { rowKey: "id" }, { pagination: false });
+    const adapter = new FakeAdapter({
+      rows: [
+        { id: 2, name: "b" },
+        { id: 3, name: "c" },
+      ],
+      manualLive: true,
+    });
+    const { container } = mount(
+      adapter,
+      { rowKey: "id" },
+      { pagination: false },
+    );
     await settle();
-    adapter.last("flat")!.resolve([{ id: 2, name: "b" }, { id: 3, name: "c" }]);
+    adapter.last("flat")!.resolve([
+      { id: 2, name: "b" },
+      { id: 3, name: "c" },
+    ]);
     await settle();
     const bRow = bodyRows(container)[0];
     expect(bRow.textContent).toContain("b");
 
-    adapter.last("flat")!.resolve([{ id: 1, name: "a" }, { id: 2, name: "b" }, { id: 3, name: "c" }]);
+    adapter.last("flat")!.resolve([
+      { id: 1, name: "a" },
+      { id: 2, name: "b" },
+      { id: 3, name: "c" },
+    ]);
     await settle();
     const rows = bodyRows(container);
-    expect(rows.map((r) => r.textContent?.trim().replace(/\s+/g, " "))).toEqual(["1a", "2b", "3c"]);
+    expect(rows.map((r) => r.textContent?.trim().replace(/\s+/g, " "))).toEqual(
+      ["1a", "2b", "3c"],
+    );
     expect(rows[1]).toBe(bRow); // same element, moved
   });
 
   it("duplicate rowKey values don't crash", async () => {
-    const adapter = new FakeAdapter({ rows: [{ id: 1, name: "a" }, { id: 1, name: "dup" }] });
-    const { container } = mount(adapter, { rowKey: "id" }, { pagination: false });
+    const adapter = new FakeAdapter({
+      rows: [
+        { id: 1, name: "a" },
+        { id: 1, name: "dup" },
+      ],
+    });
+    const { container } = mount(
+      adapter,
+      { rowKey: "id" },
+      { pagination: false },
+    );
     await settle(20);
     expect(bodyRows(container)).toHaveLength(2);
   });
@@ -141,11 +201,22 @@ describe("#1 aggrid layout", () => {
 describe("#43 theme", () => {
   it("theme prop adds the palette class; unset adds none", async () => {
     const adapter = new FakeAdapter({ rows: many(2) });
-    const dark = render(GridLite, { adapter, config: { id: "r6" } as GridConfig, theme: "dark" });
+    const dark = render(GridLite, {
+      adapter,
+      config: { id: "r6" } as GridConfig,
+      theme: "dark",
+    });
     await settle();
-    expect(dark.container.querySelector(".gridlite-container")!.classList.contains("gridlite-dark")).toBe(true);
+    expect(
+      dark.container
+        .querySelector(".gridlite-container")!
+        .classList.contains("gridlite-dark"),
+    ).toBe(true);
     dark.unmount();
-    const plain = render(GridLite, { adapter: new FakeAdapter({ rows: many(2) }), config: { id: "r6" } as GridConfig });
+    const plain = render(GridLite, {
+      adapter: new FakeAdapter({ rows: many(2) }),
+      config: { id: "r6" } as GridConfig,
+    });
     await settle();
     const cls = plain.container.querySelector(".gridlite-container")!.className;
     expect(cls).not.toMatch(/gridlite-(dark|light)\b/);
@@ -157,7 +228,9 @@ describe("#43 theme", () => {
     // vitest runs from packages/core; import.meta.url isn't a file URL under jsdom
     const dir = resolve("src/lib/components");
     const files = [
-      ...readdirSync(dir).filter((f) => f.endsWith(".svelte")).map((f) => resolve(dir, f)),
+      ...readdirSync(dir)
+        .filter((f) => f.endsWith(".svelte"))
+        .map((f) => resolve(dir, f)),
       resolve("src/lib/GridLite.svelte"),
     ];
     const offenders: string[] = [];
@@ -166,7 +239,8 @@ describe("#43 theme", () => {
       for (const style of src.match(/<style[^>]*>[\s\S]*?<\/style>/g) ?? []) {
         for (const line of style.split("\n")) {
           const bare = line.replace(/var\(--gl-[a-z-]+, [^)]*\)+/g, "");
-          if (/#[0-9a-f]{3,8}\b|:\s*white\b/i.test(bare)) offenders.push(`${f.split("/").pop()}: ${line.trim()}`);
+          if (/#[0-9a-f]{3,8}\b|:\s*white\b/i.test(bare))
+            offenders.push(`${f.split("/").pop()}: ${line.trim()}`);
         }
       }
     }
@@ -176,17 +250,27 @@ describe("#43 theme", () => {
 
 describe("#59 accessibility", () => {
   const headers = (c: HTMLElement) =>
-    [...c.querySelectorAll<HTMLElement>(".gridlite-th-label")].map((e) => e.textContent!.trim());
-  const menuBtn = (c: HTMLElement, i = 0) => c.querySelectorAll<HTMLButtonElement>(".gridlite-th-menu-btn")[i];
+    [...c.querySelectorAll<HTMLElement>(".gridlite-th-label")].map((e) =>
+      e.textContent!.trim(),
+    );
+  const menuBtn = (c: HTMLElement, i = 0) =>
+    c.querySelectorAll<HTMLButtonElement>(".gridlite-th-menu-btn")[i];
   const key = (el: Element, k: string, extra: KeyboardEventInit = {}) =>
     fireEvent.keyDown(el, { key: k, bubbles: true, ...extra });
 
   it("aria-sort on the sorted header only", async () => {
     const adapter = new FakeAdapter({ rows: many(3) });
-    const { container } = mount(adapter, { defaultSorting: [{ column: "name", direction: "desc" }] }, { sorting: true });
+    const { container } = mount(
+      adapter,
+      { defaultSorting: [{ column: "name", direction: "desc" }] },
+      { sorting: true },
+    );
     await settle(20);
     const ths = [...container.querySelectorAll("th.gridlite-th")];
-    expect(ths.map((t) => t.getAttribute("aria-sort"))).toEqual([null, "descending"]);
+    expect(ths.map((t) => t.getAttribute("aria-sort"))).toEqual([
+      null,
+      "descending",
+    ]);
   });
 
   it("column menu: focus moves in, arrows move, Escape closes and returns focus", async () => {
@@ -221,10 +305,14 @@ describe("#59 accessibility", () => {
     await settle(20);
     await fireEvent.click(menuBtn(container));
     await settle();
-    const rename = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Rename"))!;
+    const rename = [
+      ...container.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    ].find((b) => b.textContent!.includes("Rename"))!;
     await fireEvent.click(rename);
     await settle();
-    const input = container.querySelector<HTMLInputElement>(".gridlite-th-label-input")!;
+    const input = container.querySelector<HTMLInputElement>(
+      ".gridlite-th-label-input",
+    )!;
     expect(input).not.toBeNull();
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute("aria-label")).toBe("Rename column id");
@@ -237,10 +325,17 @@ describe("#59 accessibility", () => {
     expect(headers(container)).toEqual(["id", "name"]);
     await fireEvent.click(menuBtn(container));
     await settle();
-    const labels = () => [...container.querySelectorAll('[role="menuitem"] span:not([aria-hidden])')].map((b) => b.textContent!.trim());
+    const labels = () =>
+      [
+        ...container.querySelectorAll(
+          '[role="menuitem"] span:not([aria-hidden])',
+        ),
+      ].map((b) => b.textContent!.trim());
     expect(labels()).toContain("Move right");
     expect(labels()).not.toContain("Move left");
-    const right = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Move right"))!;
+    const right = [
+      ...container.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    ].find((b) => b.textContent!.includes("Move right"))!;
     await fireEvent.click(right);
     await settle();
     expect(headers(container)).toEqual(["name", "id"]);
@@ -249,18 +344,28 @@ describe("#59 accessibility", () => {
     await settle(20);
     await fireEvent.click(menuBtn(plain.container));
     await settle();
-    const plainLabels = [...plain.container.querySelectorAll('[role="menuitem"] span:not([aria-hidden])')].map((b) => b.textContent!.trim());
+    const plainLabels = [
+      ...plain.container.querySelectorAll(
+        '[role="menuitem"] span:not([aria-hidden])',
+      ),
+    ].map((b) => b.textContent!.trim());
     expect(plainLabels.some((l) => l.startsWith("Move"))).toBe(false);
   });
 
   it("Move starts from defaultColumnOrder, not schema order", async () => {
     const adapter = new FakeAdapter({ rows: [{ a: 1, b: 2, c: 3 }] });
-    const { container } = mount(adapter, { defaultColumnOrder: ["c", "a", "b"] }, { columnReordering: true });
+    const { container } = mount(
+      adapter,
+      { defaultColumnOrder: ["c", "a", "b"] },
+      { columnReordering: true },
+    );
     await settle(20);
     expect(headers(container)).toEqual(["c", "a", "b"]);
     await fireEvent.click(menuBtn(container, 1)); // "a"
     await settle();
-    const right = [...container.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((b) => b.textContent!.includes("Move right"))!;
+    const right = [
+      ...container.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    ].find((b) => b.textContent!.includes("Move right"))!;
     await fireEvent.click(right);
     await settle();
     expect(headers(container)).toEqual(["c", "b", "a"]);
@@ -270,7 +375,9 @@ describe("#59 accessibility", () => {
     const adapter = new FakeAdapter({ rows: many(3) });
     const { container } = mount(adapter, {}, { columnResizing: true });
     await settle(20);
-    const handle = container.querySelector<HTMLElement>(".gridlite-resize-handle")!;
+    const handle = container.querySelector<HTMLElement>(
+      ".gridlite-resize-handle",
+    )!;
     expect(handle.getAttribute("role")).toBe("separator");
     expect(handle.tabIndex).toBe(0);
     const before = Number(handle.getAttribute("aria-valuenow"));
@@ -282,14 +389,18 @@ describe("#59 accessibility", () => {
     expect(Number(handle.getAttribute("aria-valuenow"))).toBe(before - 40);
     await key(handle, "Home");
     await settle();
-    expect(handle.getAttribute("aria-valuenow")).toBe(handle.getAttribute("aria-valuemin"));
+    expect(handle.getAttribute("aria-valuenow")).toBe(
+      handle.getAttribute("aria-valuemin"),
+    );
   });
 
   it("cells: one tab stop, arrow keys move, Shift+F10 opens the cell menu, Escape returns", async () => {
     const adapter = new FakeAdapter({ rows: many(3) });
     const { container } = mount(adapter, {}, { filtering: true });
     await settle(20);
-    const cells = () => [...container.querySelectorAll<HTMLElement>("td[data-cell]")];
+    const cells = () => [
+      ...container.querySelectorAll<HTMLElement>("td[data-cell]"),
+    ];
     expect(cells().filter((c) => c.tabIndex === 0)).toHaveLength(1);
     const first = cells()[0];
     first.focus();
@@ -307,7 +418,9 @@ describe("#59 accessibility", () => {
     const menu = document.querySelector<HTMLElement>(".cell-context-menu")!;
     expect(menu).not.toBeNull();
     expect(menu.getAttribute("aria-label")).toBe("Filter by name");
-    expect(document.activeElement).toBe(menu.querySelector('[role="menuitem"]'));
+    expect(document.activeElement).toBe(
+      menu.querySelector('[role="menuitem"]'),
+    );
     await key(menu, "Escape");
     await settle();
     expect(document.querySelector(".cell-context-menu")).toBeNull();
@@ -319,7 +432,9 @@ describe("#59 accessibility", () => {
     const { container } = mount(adapter, {}, { columnVisibility: true });
     await settle(20);
     for (const label of ["Columns", "Row height", "Column spacing"]) {
-      const b = container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+      const b = container.querySelector<HTMLButtonElement>(
+        `button[aria-label="${label}"]`,
+      )!;
       expect(b, label).not.toBeNull();
       expect(b.getAttribute("aria-expanded")).toBe("false");
     }

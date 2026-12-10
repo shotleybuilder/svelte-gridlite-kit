@@ -103,15 +103,27 @@
 
 	// ─── Reactive Computeds ───────────────────────────────────────────────────
 
-	let filteredColumns = $derived(columns.filter((col) => {
-		if (!searchQuery) return true;
-		const q = searchQuery.toLowerCase();
-		const label = getLabel(col).toLowerCase();
-		const name = col.name.toLowerCase();
-		return label.includes(q) || name.includes(q);
-	}));
-	let visibleCols = $derived(ordered(filteredColumns.filter((c) => isVisible(c.name, columnVisibility)), columnOrder));
-	let hiddenCols = $derived(ordered(filteredColumns.filter((c) => !isVisible(c.name, columnVisibility)), columnOrder));
+	let filteredColumns = $derived(
+		columns.filter((col) => {
+			if (!searchQuery) return true;
+			const q = searchQuery.toLowerCase();
+			const label = getLabel(col).toLowerCase();
+			const name = col.name.toLowerCase();
+			return label.includes(q) || name.includes(q);
+		})
+	);
+	let visibleCols = $derived(
+		ordered(
+			filteredColumns.filter((c) => isVisible(c.name, columnVisibility)),
+			columnOrder
+		)
+	);
+	let hiddenCols = $derived(
+		ordered(
+			filteredColumns.filter((c) => !isVisible(c.name, columnVisibility)),
+			columnOrder
+		)
+	);
 
 	// Flat list for keyboard navigation (visible first, then hidden)
 	let allItems = $derived([...visibleCols, ...hiddenCols]);
@@ -163,9 +175,7 @@
 		// If the dragged column is in the selection, drag all selected
 		// Otherwise, drag just this one column
 		if (selectedColumns.has(colName) && selectedColumns.size > 1) {
-			draggedColumns = allItems
-				.filter((c) => selectedColumns.has(c.name))
-				.map((c) => c.name);
+			draggedColumns = allItems.filter((c) => selectedColumns.has(c.name)).map((c) => c.name);
 		} else {
 			draggedColumns = [colName];
 			selectedColumns = new Set([colName]);
@@ -193,7 +203,7 @@
 		}
 
 		// Determine before/after based on mouse position within the element
-		const target = (event.currentTarget as HTMLElement);
+		const target = event.currentTarget as HTMLElement;
 		const rect = target.getBoundingClientRect();
 		const midY = rect.top + rect.height / 2;
 		dropPosition = event.clientY < midY ? 'before' : 'after';
@@ -234,9 +244,7 @@
 		// 2. Handle reordering within the visible section
 		if (targetSection === 'visible' && onOrderChange) {
 			// Build the current effective order
-			let currentOrder = columnOrder.length > 0
-				? [...columnOrder]
-				: columns.map((c) => c.name);
+			let currentOrder = columnOrder.length > 0 ? [...columnOrder] : columns.map((c) => c.name);
 
 			// Remove dragged columns from current order
 			const remaining = currentOrder.filter((name) => !draggedColumns.includes(name));
@@ -358,8 +366,18 @@
 	>
 		<!-- Search -->
 		<div class="gridlite-column-picker-search">
-			<svg class="gridlite-column-picker-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+			<svg
+				class="gridlite-column-picker-search-icon"
+				fill="none"
+				stroke="currentColor"
+				viewBox="0 0 24 24"
+			>
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+				/>
 			</svg>
 			<input
 				bind:this={searchInput}
@@ -371,12 +389,20 @@
 			{#if searchQuery}
 				<button
 					class="gridlite-column-picker-search-clear"
-					onclick={() => { searchQuery = ''; searchInput?.focus(); }}
+					onclick={() => {
+						searchQuery = '';
+						searchInput?.focus();
+					}}
 					type="button"
 					title="Clear search"
 				>
 					<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M6 18L18 6M6 6l12 12"
+						/>
 					</svg>
 				</button>
 			{/if}
@@ -437,7 +463,10 @@
 						<input
 							type="checkbox"
 							checked={true}
-							onchange={(e) => { e.stopPropagation(); onVisibilityChange(col.name, false); }}
+							onchange={(e) => {
+								e.stopPropagation();
+								onVisibilityChange(col.name, false);
+							}}
 							onclick={(e) => e.stopPropagation()}
 						/>
 						<span class="gridlite-column-picker-item-label">{getLabel(col)}</span>
@@ -495,7 +524,10 @@
 						<input
 							type="checkbox"
 							checked={false}
-							onchange={(e) => { e.stopPropagation(); onVisibilityChange(col.name, true); }}
+							onchange={(e) => {
+								e.stopPropagation();
+								onVisibilityChange(col.name, true);
+							}}
 							onclick={(e) => e.stopPropagation()}
 						/>
 						<span class="gridlite-column-picker-item-label">{getLabel(col)}</span>

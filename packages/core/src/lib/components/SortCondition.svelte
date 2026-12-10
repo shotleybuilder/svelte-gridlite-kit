@@ -45,14 +45,18 @@
 	}
 
 	// Available columns: include current column or columns not already sorted
-	let availableColumns = $derived(columns.filter((col) => {
-		return col.name === sort.column || !existingSorts.some((s) => s.column === col.name);
-	}));
+	let availableColumns = $derived(
+		columns.filter((col) => {
+			return col.name === sort.column || !existingSorts.some((s) => s.column === col.name);
+		})
+	);
 
-	let columnOptions = $derived(availableColumns.map((col) => ({
-		name: col.name,
-		label: getColumnLabel(col)
-	})));
+	let columnOptions = $derived(
+		availableColumns.map((col) => ({
+			name: col.name,
+			label: getColumnLabel(col)
+		}))
+	);
 </script>
 
 <div class="sort-condition">
@@ -73,7 +77,8 @@
 	>
 		{#each directionOptions as option}
 			<option value={option.value}>
-				{option.icon} {option.label}
+				{option.icon}
+				{option.label}
 			</option>
 		{/each}
 	</select>

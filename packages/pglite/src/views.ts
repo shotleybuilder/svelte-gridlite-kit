@@ -164,10 +164,10 @@ export async function deleteView(
       `DELETE FROM _gridlite_column_state WHERE grid_id = $1 AND view_id = $2`,
       [gridId, viewId],
     );
-    await tx.query(`DELETE FROM _gridlite_views WHERE grid_id = $1 AND id = $2`, [
-      gridId,
-      viewId,
-    ]);
+    await tx.query(
+      `DELETE FROM _gridlite_views WHERE grid_id = $1 AND id = $2`,
+      [gridId, viewId],
+    );
   });
 }
 

@@ -87,7 +87,9 @@ export class TanStackDBAdapter implements QueryAdapter {
     }
     if (this.columns.length === 0) {
       // The contract: init() rejects when no columns can be found (#58)
-      throw new Error("TanStackDBAdapter: no columns (pass `columns` or a Zod object `schema`)");
+      throw new Error(
+        "TanStackDBAdapter: no columns (pass `columns` or a Zod object `schema`)",
+      );
     }
     this.allowedColumns = this.columns.map((c) => c.name);
     this.schema = makeSchema(this.columns);
@@ -114,7 +116,10 @@ export class TanStackDBAdapter implements QueryAdapter {
     return this.columns.map((c) => ({ name: c.name, dataType: c.dataType }));
   }
 
-  private live<D>(descriptor: D, compile: (d: D) => CompiledQuery): LiveQueryHandle {
+  private live<D>(
+    descriptor: D,
+    compile: (d: D) => CompiledQuery,
+  ): LiveQueryHandle {
     return createDerivedHandle({
       collection: this.collection,
       fields: this.fields,
@@ -137,7 +142,8 @@ export class TanStackDBAdapter implements QueryAdapter {
       paginate([], q.page, q.pageSize);
       return {
         predicate,
-        derive: (rows) => paginate(sortFlat(rows, q.sorting, this.schema), q.page, q.pageSize),
+        derive: (rows) =>
+          paginate(sortFlat(rows, q.sorting, this.schema), q.page, q.pageSize),
       };
     });
   }
@@ -156,7 +162,11 @@ export class TanStackDBAdapter implements QueryAdapter {
 
   async executeGroupCount(query: GroupCountDescriptor): Promise<number> {
     const rows = await snapshot(this.collection, this.predicate(query));
-    return groupRows(rows, { grouping: query.grouping, aggregateFilters: query.aggregateFilters }, this.schema).length;
+    return groupRows(
+      rows,
+      { grouping: query.grouping, aggregateFilters: query.aggregateFilters },
+      this.schema,
+    ).length;
   }
 
   createLiveGroupDetail(query: GroupDetailDescriptor): LiveHandle {
@@ -177,7 +187,11 @@ export class TanStackDBAdapter implements QueryAdapter {
     if (!this.allowedColumns.includes(column)) {
       throw new Error(`Column "${column}" is not in the allowed columns list`);
     }
-    return distinctValues(await snapshot(this.collection, () => true), column, this.schema);
+    return distinctValues(
+      await snapshot(this.collection, () => true),
+      column,
+      this.schema,
+    );
   }
 
   async getNumericRange(
@@ -186,7 +200,11 @@ export class TanStackDBAdapter implements QueryAdapter {
     if (!this.allowedColumns.includes(column)) {
       throw new Error(`Column "${column}" is not in the allowed columns list`);
     }
-    return numericRange(await snapshot(this.collection, () => true), column, this.schema);
+    return numericRange(
+      await snapshot(this.collection, () => true),
+      column,
+      this.schema,
+    );
   }
 
   // ─── State Persistence (delegated to StorageProvider) ─────────────────────

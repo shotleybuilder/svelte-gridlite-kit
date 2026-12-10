@@ -45,9 +45,7 @@
 	const suggestions = new ConditionSuggestions(() => adapter);
 
 	$effect(() => {
-		suggestions.sync(
-			group.children.filter((c): c is FilterCondition => !isFilterGroup(c))
-		);
+		suggestions.sync(group.children.filter((c): c is FilterCondition => !isFilterGroup(c)));
 	});
 
 	// ─── Child management ─────────────────────────────────────────────────────
@@ -85,9 +83,7 @@
 		const newGroup: FilterGroup = {
 			id: generateId(),
 			logic: group.logic === 'and' ? 'or' : 'and',
-			children: [
-				{ id: generateId(), field: '', operator: 'equals', value: '' } as FilterCondition
-			]
+			children: [{ id: generateId(), field: '', operator: 'equals', value: '' } as FilterCondition]
 		};
 		onUpdate({ ...group, children: [...group.children, newGroup] });
 	}
@@ -114,7 +110,12 @@
 		<span class="group-label">group</span>
 		<button class="group-remove-btn" onclick={onRemove} title="Remove group" type="button">
 			<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M6 18L18 6M6 6l12 12"
+				/>
 			</svg>
 		</button>
 	</div>
@@ -157,14 +158,24 @@
 	<div class="gridlite-filter-group-actions">
 		<button class="add-condition-btn" onclick={addCondition} type="button">
 			<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+				/>
 			</svg>
 			Condition
 		</button>
 		{#if depth < MAX_DEPTH}
 			<button class="add-group-btn" onclick={addSubGroup} type="button">
 				<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+					/>
 				</svg>
 				Group
 			</button>

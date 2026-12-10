@@ -5,7 +5,10 @@ import { deriveColumnsFromZodSchema } from "./schema.js";
 
 const summary = (schema: { shape: Record<string, unknown> }) =>
   Object.fromEntries(
-    deriveColumnsFromZodSchema(schema).map((c) => [c.name, `${c.dataType}${c.nullable ? "?" : ""}${c.hasDefault ? "=" : ""}`]),
+    deriveColumnsFromZodSchema(schema).map((c) => [
+      c.name,
+      `${c.dataType}${c.nullable ? "?" : ""}${c.hasDefault ? "=" : ""}`,
+    ]),
   );
 
 const EXPECTED = {
@@ -55,7 +58,10 @@ describe("deriveColumnsFromZodSchema (#54.7)", () => {
   });
 
   it("pipes and transforms use the stored (input) type", () => {
-    const schema = z4.object({ n: z4.string().transform((s) => s.length), d: z4.string().pipe(z4.coerce.date()) });
+    const schema = z4.object({
+      n: z4.string().transform((s) => s.length),
+      d: z4.string().pipe(z4.coerce.date()),
+    });
     expect(summary(schema)).toEqual({ n: "text", d: "text" });
   });
 });

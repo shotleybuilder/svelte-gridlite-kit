@@ -48,7 +48,10 @@ export function waitForReady(collection: Collection): Promise<void> {
 }
 
 /** All rows of the source collection that match `predicate`, once it's ready. */
-export async function snapshot(collection: AnyCollection, predicate: Predicate): Promise<Row[]> {
+export async function snapshot(
+  collection: AnyCollection,
+  predicate: Predicate,
+): Promise<Row[]> {
   const rows = (await collection.toArrayWhenReady()) as Row[];
   return rows.map(cleanRow).filter(predicate);
 }
@@ -57,7 +60,9 @@ function errorOf(e: unknown): Error {
   return e instanceof Error ? e : new Error(String(e));
 }
 
-export function createDerivedHandle<D>(options: DerivedHandleOptions<D>): LiveQueryHandle {
+export function createDerivedHandle<D>(
+  options: DerivedHandleOptions<D>,
+): LiveQueryHandle {
   const { collection, fields, compile } = options;
   const subscribers = new Set<(state: LiveQueryState) => void>();
   let destroyed = false;
@@ -79,7 +84,12 @@ export function createDerivedHandle<D>(options: DerivedHandleOptions<D>): LiveQu
   function recompute() {
     if (!live || !compiled) return;
     if (live.status === "error") {
-      emit({ rows: [], fields, loading: false, error: new Error("TanStack DB collection error") });
+      emit({
+        rows: [],
+        fields,
+        loading: false,
+        error: new Error("TanStack DB collection error"),
+      });
       return;
     }
     if (live.status !== "ready") {
@@ -108,13 +118,17 @@ export function createDerivedHandle<D>(options: DerivedHandleOptions<D>): LiveQu
     } catch (e) {
       compiled = null;
       // Deliver asynchronously, like a query that failed to run
-      queueMicrotask(() => emit({ rows: [], fields, loading: false, error: errorOf(e) }));
+      queueMicrotask(() =>
+        emit({ rows: [], fields, loading: false, error: errorOf(e) }),
+      );
       return;
     }
     const predicate = compiled.predicate;
     const coll = createLiveQueryCollection((q) =>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (q as any).from({ source: collection }).fn.where((row: { source: Row }) => predicate(cleanRow(row.source))),
+      (q as any)
+        .from({ source: collection })
+        .fn.where((row: { source: Row }) => predicate(cleanRow(row.source))),
     ) as AnyCollection;
     live = coll;
     const sub = coll.subscribeChanges(
@@ -134,7 +148,8 @@ export function createDerivedHandle<D>(options: DerivedHandleOptions<D>): LiveQu
         if (live === coll && delivered !== coll) recompute();
       })
       .catch((e: unknown) => {
-        if (live === coll) emit({ rows: [], fields, loading: false, error: errorOf(e) });
+        if (live === coll)
+          emit({ rows: [], fields, loading: false, error: errorOf(e) });
       });
   }
 

@@ -84,7 +84,6 @@
 		onClose();
 	}
 
-
 	function handleClickOutside(event: MouseEvent) {
 		if (menuRef && !menuRef.contains(event.target as Node)) {
 			onClose();
@@ -145,24 +144,14 @@
 
 		<button class="menu-item" onclick={handleFilterGreaterThan} role="menuitem" type="button">
 			<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
-					d="M9 5l7 7-7 7"
-				/>
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
 			</svg>
 			<span>Greater than <strong>{displayValue}</strong></span>
 		</button>
 
 		<button class="menu-item" onclick={handleFilterLessThan} role="menuitem" type="button">
 			<svg class="menu-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					stroke-width="2"
-					d="M15 19l-7-7 7-7"
-				/>
+				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
 			</svg>
 			<span>Less than <strong>{displayValue}</strong></span>
 		</button>

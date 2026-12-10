@@ -7,9 +7,13 @@
 // 0.Y.Z and later patches of 0.Y only.
 import { readFileSync } from "node:fs";
 
-const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url)));
+const read = (path) =>
+  JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url)));
 const core = read("packages/core/package.json");
-const adapters = ["packages/pglite/package.json", "packages/tanstack-db/package.json"];
+const adapters = [
+  "packages/pglite/package.json",
+  "packages/tanstack-db/package.json",
+];
 
 const parse = (v) => v.split(".").map(Number);
 function caretIncludes(range, version) {
@@ -17,7 +21,8 @@ function caretIncludes(range, version) {
   if (!m) return false;
   const [rMaj, rMin, rPat] = parse(m[1]);
   const [vMaj, vMin, vPat] = parse(version.split("-")[0]);
-  if (rMaj > 0) return vMaj === rMaj && (vMin > rMin || (vMin === rMin && vPat >= rPat));
+  if (rMaj > 0)
+    return vMaj === rMaj && (vMin > rMin || (vMin === rMin && vPat >= rPat));
   return vMaj === 0 && vMin === rMin && vPat >= rPat;
 }
 
@@ -31,7 +36,9 @@ for (const path of adapters) {
     );
     failed = true;
   } else {
-    console.log(`✓ ${pkg.name}@${pkg.version}: peer ${core.name} "${range}" includes ${core.version}`);
+    console.log(
+      `✓ ${pkg.name}@${pkg.version}: peer ${core.name} "${range}" includes ${core.version}`,
+    );
   }
 }
 process.exit(failed ? 1 : 0);

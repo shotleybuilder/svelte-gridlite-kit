@@ -3,12 +3,12 @@
  */
 
 export interface FuzzyMatch {
-	/** The original string that was matched */
-	text: string;
-	/** The match score (higher = better match) */
-	score: number;
-	/** Indices of characters that matched in the original string */
-	matchedIndices: number[];
+  /** The original string that was matched */
+  text: string;
+  /** The match score (higher = better match) */
+  score: number;
+  /** Indices of characters that matched in the original string */
+  matchedIndices: number[];
 }
 
 /**
@@ -26,81 +26,92 @@ export interface FuzzyMatch {
  * @returns FuzzyMatch object or null if no match
  */
 export function fuzzyMatch(pattern: string, target: string): FuzzyMatch | null {
-	if (!pattern) {
-		return { text: target, score: 0, matchedIndices: [] };
-	}
+  if (!pattern) {
+    return { text: target, score: 0, matchedIndices: [] };
+  }
 
-	const patternLower = pattern.toLowerCase();
-	const targetLower = target.toLowerCase();
+  const patternLower = pattern.toLowerCase();
+  const targetLower = target.toLowerCase();
 
-	// Quick check: all pattern characters must exist in target
-	let patternIdx = 0;
-	for (let i = 0; i < targetLower.length && patternIdx < patternLower.length; i++) {
-		if (targetLower[i] === patternLower[patternIdx]) {
-			patternIdx++;
-		}
-	}
+  // Quick check: all pattern characters must exist in target
+  let patternIdx = 0;
+  for (
+    let i = 0;
+    i < targetLower.length && patternIdx < patternLower.length;
+    i++
+  ) {
+    if (targetLower[i] === patternLower[patternIdx]) {
+      patternIdx++;
+    }
+  }
 
-	if (patternIdx !== patternLower.length) {
-		return null; // Not all pattern characters found
-	}
+  if (patternIdx !== patternLower.length) {
+    return null; // Not all pattern characters found
+  }
 
-	// Find optimal match positions using greedy algorithm
-	const matchedIndices: number[] = [];
-	let score = 0;
-	patternIdx = 0;
-	let lastMatchIdx = -1;
-	let consecutiveCount = 0;
+  // Find optimal match positions using greedy algorithm
+  const matchedIndices: number[] = [];
+  let score = 0;
+  patternIdx = 0;
+  let lastMatchIdx = -1;
+  let consecutiveCount = 0;
 
-	for (let i = 0; i < targetLower.length && patternIdx < patternLower.length; i++) {
-		if (targetLower[i] === patternLower[patternIdx]) {
-			matchedIndices.push(i);
+  for (
+    let i = 0;
+    i < targetLower.length && patternIdx < patternLower.length;
+    i++
+  ) {
+    if (targetLower[i] === patternLower[patternIdx]) {
+      matchedIndices.push(i);
 
-			// Base score for match
-			score += 1;
+      // Base score for match
+      score += 1;
 
-			// Bonus for consecutive matches
-			if (lastMatchIdx === i - 1) {
-				consecutiveCount++;
-				score += consecutiveCount * 2;
-			} else {
-				consecutiveCount = 0;
-			}
+      // Bonus for consecutive matches
+      if (lastMatchIdx === i - 1) {
+        consecutiveCount++;
+        score += consecutiveCount * 2;
+      } else {
+        consecutiveCount = 0;
+      }
 
-			// Bonus for match at start of string
-			if (i === 0) {
-				score += 10;
-			}
+      // Bonus for match at start of string
+      if (i === 0) {
+        score += 10;
+      }
 
-			// Bonus for match at word boundary (after space, underscore, or uppercase)
-			if (i > 0) {
-				const prevChar = target[i - 1];
-				const currChar = target[i];
-				if (prevChar === ' ' || prevChar === '_' || prevChar === '-') {
-					score += 5;
-				} else if (currChar === currChar.toUpperCase() && currChar !== currChar.toLowerCase()) {
-					// CamelCase boundary
-					score += 3;
-				}
-			}
+      // Bonus for match at word boundary (after space, underscore, or uppercase)
+      if (i > 0) {
+        const prevChar = target[i - 1];
+        const currChar = target[i];
+        if (prevChar === " " || prevChar === "_" || prevChar === "-") {
+          score += 5;
+        } else if (
+          currChar === currChar.toUpperCase() &&
+          currChar !== currChar.toLowerCase()
+        ) {
+          // CamelCase boundary
+          score += 3;
+        }
+      }
 
-			lastMatchIdx = i;
-			patternIdx++;
-		}
-	}
+      lastMatchIdx = i;
+      patternIdx++;
+    }
+  }
 
-	// Bonus for shorter target strings (prefer more specific matches)
-	score += Math.max(0, 20 - target.length);
+  // Bonus for shorter target strings (prefer more specific matches)
+  score += Math.max(0, 20 - target.length);
 
-	// Bonus if pattern matches significant portion of target
-	const coverageRatio = pattern.length / target.length;
-	score += Math.floor(coverageRatio * 10);
+  // Bonus if pattern matches significant portion of target
+  const coverageRatio = pattern.length / target.length;
+  score += Math.floor(coverageRatio * 10);
 
-	return {
-		text: target,
-		score,
-		matchedIndices
-	};
+  return {
+    text: target,
+    score,
+    matchedIndices,
+  };
 }
 
 /**
@@ -111,26 +122,34 @@ export function fuzzyMatch(pattern: string, target: string): FuzzyMatch | null {
  * @param limit - Maximum number of results to return (default: all)
  * @returns Array of FuzzyMatch objects sorted by score (highest first)
  */
-export function fuzzySearch(pattern: string, items: string[], limit?: number): FuzzyMatch[] {
-	if (!pattern) {
-		// Return all items with zero score when no pattern
-		const results = items.map((text) => ({ text, score: 0, matchedIndices: [] as number[] }));
-		return limit ? results.slice(0, limit) : results;
-	}
+export function fuzzySearch(
+  pattern: string,
+  items: string[],
+  limit?: number,
+): FuzzyMatch[] {
+  if (!pattern) {
+    // Return all items with zero score when no pattern
+    const results = items.map((text) => ({
+      text,
+      score: 0,
+      matchedIndices: [] as number[],
+    }));
+    return limit ? results.slice(0, limit) : results;
+  }
 
-	const matches: FuzzyMatch[] = [];
+  const matches: FuzzyMatch[] = [];
 
-	for (const item of items) {
-		const match = fuzzyMatch(pattern, item);
-		if (match) {
-			matches.push(match);
-		}
-	}
+  for (const item of items) {
+    const match = fuzzyMatch(pattern, item);
+    if (match) {
+      matches.push(match);
+    }
+  }
 
-	// Sort by score descending
-	matches.sort((a, b) => b.score - a.score);
+  // Sort by score descending
+  matches.sort((a, b) => b.score - a.score);
 
-	return limit ? matches.slice(0, limit) : matches;
+  return limit ? matches.slice(0, limit) : matches;
 }
 
 /**
@@ -142,35 +161,35 @@ export function fuzzySearch(pattern: string, items: string[], limit?: number): F
  * @returns Array of text segments with isMatch flag
  */
 export function highlightMatches(
-	text: string,
-	matchedIndices: number[]
+  text: string,
+  matchedIndices: number[],
 ): { text: string; isMatch: boolean }[] {
-	if (!matchedIndices.length) {
-		return [{ text, isMatch: false }];
-	}
+  if (!matchedIndices.length) {
+    return [{ text, isMatch: false }];
+  }
 
-	const matchSet = new Set(matchedIndices);
-	const segments: { text: string; isMatch: boolean }[] = [];
-	let currentSegment = '';
-	let currentIsMatch = matchSet.has(0);
+  const matchSet = new Set(matchedIndices);
+  const segments: { text: string; isMatch: boolean }[] = [];
+  let currentSegment = "";
+  let currentIsMatch = matchSet.has(0);
 
-	for (let i = 0; i < text.length; i++) {
-		const isMatch = matchSet.has(i);
+  for (let i = 0; i < text.length; i++) {
+    const isMatch = matchSet.has(i);
 
-		if (isMatch === currentIsMatch) {
-			currentSegment += text[i];
-		} else {
-			if (currentSegment) {
-				segments.push({ text: currentSegment, isMatch: currentIsMatch });
-			}
-			currentSegment = text[i];
-			currentIsMatch = isMatch;
-		}
-	}
+    if (isMatch === currentIsMatch) {
+      currentSegment += text[i];
+    } else {
+      if (currentSegment) {
+        segments.push({ text: currentSegment, isMatch: currentIsMatch });
+      }
+      currentSegment = text[i];
+      currentIsMatch = isMatch;
+    }
+  }
 
-	if (currentSegment) {
-		segments.push({ text: currentSegment, isMatch: currentIsMatch });
-	}
+  if (currentSegment) {
+    segments.push({ text: currentSegment, isMatch: currentIsMatch });
+  }
 
-	return segments;
+  return segments;
 }

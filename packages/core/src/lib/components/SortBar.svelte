@@ -58,9 +58,9 @@
 	}
 
 	// Columns not yet in sorting list
-	let availableColumnsForNew = $derived(columns.filter(
-		(col) => !sorting.some((s) => s.column === col.name)
-	));
+	let availableColumnsForNew = $derived(
+		columns.filter((col) => !sorting.some((s) => s.column === col.name))
+	);
 
 	let hasSorts = $derived(sorting.length > 0);
 	let validSortCount = $derived(sorting.filter((s) => s.column !== '').length);

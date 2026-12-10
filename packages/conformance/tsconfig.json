@@ -12,7 +12,9 @@
     // fresh clone doesn't need the adapters built first.
     "paths": {
       "@shotleybuilder/gridlite-adapter-pglite": ["../pglite/src/index.ts"],
-      "@shotleybuilder/gridlite-adapter-tanstack-db": ["../tanstack-db/src/index.ts"]
+      "@shotleybuilder/gridlite-adapter-tanstack-db": [
+        "../tanstack-db/src/index.ts"
+      ]
     }
   },
   "include": ["src/**/*.ts", "vitest.config.ts"]

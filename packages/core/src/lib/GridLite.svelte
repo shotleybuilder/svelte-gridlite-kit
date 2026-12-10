@@ -28,12 +28,7 @@
 		DetailChangeEvent,
 		RowDetailContext
 	} from './types.js';
-	import type {
-		QueryAdapter,
-		LiveHandle,
-		LiveQueryHandle,
-		LiveQueryState
-	} from './adapter.js';
+	import type { QueryAdapter, LiveHandle, LiveQueryHandle, LiveQueryState } from './adapter.js';
 	import { MAX_GROUP_LEVELS } from './types.js';
 	import { groupKeyOf, isWithin, staleKeys } from './grouping.js';
 	import FilterBar from './components/FilterBar.svelte';
@@ -239,27 +234,33 @@
 
 	let totalPages = $derived(pageSize > 0 ? Math.ceil(totalRows / pageSize) : 0);
 
-	let containerClass = $derived([
-		'gridlite-container',
-		`gridlite-row-${rowHeight}`,
-		`gridlite-spacing-${columnSpacing}`,
-		`gridlite-layout-${toolbarLayout}`,
-		theme ? `gridlite-${theme}` : '',
-		classNames.container ?? ''
-	].filter(Boolean).join(' '));
+	let containerClass = $derived(
+		[
+			'gridlite-container',
+			`gridlite-row-${rowHeight}`,
+			`gridlite-spacing-${columnSpacing}`,
+			`gridlite-layout-${toolbarLayout}`,
+			theme ? `gridlite-${theme}` : '',
+			classNames.container ?? ''
+		]
+			.filter(Boolean)
+			.join(' ')
+	);
 
 	// Visible columns (respecting config + columnVisibility toggle state)
-	let visibleColumns = $derived(columns.filter((col) => {
-		// If columnVisibility has an explicit entry, use it
-		if (col.name in columnVisibility) {
-			return columnVisibility[col.name];
-		}
-		// Otherwise fall back to config defaults
-		if (config?.defaultVisibleColumns) {
-			return config.defaultVisibleColumns.includes(col.name);
-		}
-		return true;
-	}));
+	let visibleColumns = $derived(
+		columns.filter((col) => {
+			// If columnVisibility has an explicit entry, use it
+			if (col.name in columnVisibility) {
+				return columnVisibility[col.name];
+			}
+			// Otherwise fall back to config defaults
+			if (config?.defaultVisibleColumns) {
+				return config.defaultVisibleColumns.includes(col.name);
+			}
+			return true;
+		})
+	);
 
 	// Ordered columns (columnOrder state takes priority, then config default, then schema order)
 	let orderedColumns = $derived.by(() => {
@@ -287,9 +288,11 @@
 	let hiddenColumnCount = $derived(columns.length - visibleColumns.length);
 
 	// Columns to show in headers and child rows when grouping — excludes grouped columns
-	let nonGroupedColumns = $derived(isGrouped
-		? orderedColumns.filter((col) => !validGrouping.some((g) => g.column === col.name))
-		: orderedColumns);
+	let nonGroupedColumns = $derived(
+		isGrouped
+			? orderedColumns.filter((col) => !validGrouping.some((g) => g.column === col.name))
+			: orderedColumns
+	);
 
 	// Merge custom labels into columnConfigs for sub-components
 	let mergedColumnConfigs = $derived.by(() => {
@@ -559,9 +562,7 @@
 	async function refreshTotals(gen: number) {
 		if (features.pagination === false) return;
 		const grouped = grouping.some((g) => g.column !== '');
-		const total = grouped
-			? await countGroups().catch(() => totalGroups)
-			: await countRows();
+		const total = grouped ? await countGroups().catch(() => totalGroups) : await countRows();
 		if (gen !== queryGen || isDestroyed) return;
 
 		if (grouped) totalGroups = total;
@@ -699,7 +700,6 @@
 				// stay open across live updates (#51).
 				const currentKeys = new Set(newGroupData.map((g) => groupKey(g)));
 				dropGroupKeys(staleKeys(trackedGroupKeys(), null, currentKeys));
-
 			});
 
 			// Subscribe expanded groups (e.g. after a filter/sort change that rebuilds)
@@ -761,7 +761,10 @@
 				const subGroupConfig = cleanAgg(groupingSnapshot[nextDepth]);
 
 				// Filter sorting to parent + current level columns + virtual _count
-				const subColumnNames = [...groupingSnapshot.slice(0, nextDepth + 1).map((g) => g.column), '_count'];
+				const subColumnNames = [
+					...groupingSnapshot.slice(0, nextDepth + 1).map((g) => g.column),
+					'_count'
+				];
 				const groupSorting = sorting.filter((s) => subColumnNames.includes(s.column));
 
 				const handle = adapter.createLiveGroupSummary({
@@ -778,8 +781,18 @@
 						// NULL parents still use is_empty (also matches ''); precise in R5.
 						...parentValues.map((pv) =>
 							pv.value == null
-								? { id: `_group_${pv.column}`, field: pv.column, operator: 'is_empty' as const, value: null }
-								: { id: `_group_${pv.column}`, field: pv.column, operator: 'in' as const, value: [pv.value] }
+								? {
+										id: `_group_${pv.column}`,
+										field: pv.column,
+										operator: 'is_empty' as const,
+										value: null
+									}
+								: {
+										id: `_group_${pv.column}`,
+										field: pv.column,
+										operator: 'in' as const,
+										value: [pv.value]
+									}
 						)
 					],
 					filterLogic: 'and',
@@ -886,7 +899,11 @@
 		return null;
 	}
 
-	function updateGroupNode(node: GroupRow, targetKey: string, updates: Partial<GroupRow>): GroupRow {
+	function updateGroupNode(
+		node: GroupRow,
+		targetKey: string,
+		updates: Partial<GroupRow>
+	): GroupRow {
 		if (groupKey(node) === targetKey) {
 			return { ...node, ...updates };
 		}
@@ -933,7 +950,8 @@
 		const nowValid = newGrouping.filter((g) => g.column !== '');
 
 		// Only reset expand state and page if the valid group columns actually changed
-		const changed = prevValid.length !== nowValid.length ||
+		const changed =
+			prevValid.length !== nowValid.length ||
 			prevValid.some((g, i) => g.column !== nowValid[i]?.column);
 		if (changed) {
 			expandedGroups = new Set();
@@ -985,7 +1003,8 @@
 			const prevValid = grouping.filter((g) => g.column !== '');
 			grouping = options.grouping;
 			const nowValid = options.grouping.filter((g) => g.column !== '');
-			const changed = prevValid.length !== nowValid.length ||
+			const changed =
+				prevValid.length !== nowValid.length ||
 				prevValid.some((g, i) => g.column !== nowValid[i]?.column);
 			if (changed) {
 				expandedGroups = new Set();
@@ -1162,16 +1181,19 @@
 	function handleContextFilterEquals(columnName: string, value: unknown) {
 		const id = `ctx-${Date.now()}`;
 		if (isBlank(value)) {
-			setFilters([...filters, { id, field: columnName, operator: 'is_empty', value: null }], filterLogic);
+			setFilters(
+				[...filters, { id, field: columnName, operator: 'is_empty', value: null }],
+				filterLogic
+			);
 			filterExpanded = true;
 			return;
 		}
 		const col = columns.find((c) => c.name === columnName);
 		const isJson = col?.dataType === 'json';
 		// JSONB columns need jsonb_has_key; for objects, stringify; for primitives, convert to string
-		const operator = isJson ? 'jsonb_has_key' as const : 'equals' as const;
-		const filterValue = isJson && typeof value === 'object' && value !== null
-			? JSON.stringify(value) : value;
+		const operator = isJson ? ('jsonb_has_key' as const) : ('equals' as const);
+		const filterValue =
+			isJson && typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
 		const newFilter: FilterCondition = { id, field: columnName, operator, value: filterValue };
 		setFilters([...filters, newFilter], filterLogic);
 		filterExpanded = true;
@@ -1180,15 +1202,18 @@
 	function handleContextFilterNotEquals(columnName: string, value: unknown) {
 		const id = `ctx-${Date.now()}`;
 		if (isBlank(value)) {
-			setFilters([...filters, { id, field: columnName, operator: 'is_not_empty', value: null }], filterLogic);
+			setFilters(
+				[...filters, { id, field: columnName, operator: 'is_not_empty', value: null }],
+				filterLogic
+			);
 			filterExpanded = true;
 			return;
 		}
 		const col = columns.find((c) => c.name === columnName);
 		const isJson = col?.dataType === 'json';
-		const operator = isJson ? 'jsonb_not_has_key' as const : 'not_equals' as const;
-		const filterValue = isJson && typeof value === 'object' && value !== null
-			? JSON.stringify(value) : value;
+		const operator = isJson ? ('jsonb_not_has_key' as const) : ('not_equals' as const);
+		const filterValue =
+			isJson && typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
 		const newFilter: FilterCondition = { id, field: columnName, operator, value: filterValue };
 		setFilters([...filters, newFilter], filterLogic);
 		filterExpanded = true;
@@ -1678,10 +1703,9 @@
 			const active = document.activeElement;
 			if (focusWasInPanel || !active || active === document.body) {
 				await tick();
-				const target =
-					returnTo?.isConnected
-						? returnTo
-						: containerEl?.querySelector<HTMLElement>('td[data-cell][tabindex="0"]');
+				const target = returnTo?.isConnected
+					? returnTo
+					: containerEl?.querySelector<HTMLElement>('td[data-cell][tabindex="0"]');
 				target?.focus();
 			}
 		}
@@ -1702,7 +1726,6 @@
 		if (features.rowDetail) void requestDetail(idOf(row));
 		onRowClick?.(row);
 	}
-
 
 	// Flatten the group tree into a renderable list of items
 	interface FlatGroupItem {
@@ -1840,7 +1863,8 @@
 			<button
 				class="gridlite-view-control-btn"
 				class:active={showColumnPicker}
-				onclick={(e) => { e.stopPropagation();
+				onclick={(e) => {
+					e.stopPropagation();
 					showColumnPicker = !showColumnPicker;
 					showRowHeightMenu = false;
 					showColumnSpacingMenu = false;
@@ -1852,7 +1876,12 @@
 				aria-expanded={showColumnPicker}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"
+					/>
 				</svg>
 				<span class="gridlite-btn-label">Columns</span>
 				{#if hiddenColumnCount > 0}
@@ -1928,7 +1957,8 @@
 			<button
 				class="gridlite-view-control-btn"
 				class:active={showRowHeightMenu}
-				onclick={(e) => { e.stopPropagation();
+				onclick={(e) => {
+					e.stopPropagation();
 					showRowHeightMenu = !showRowHeightMenu;
 					showColumnSpacingMenu = false;
 					showColumnPicker = false;
@@ -1940,7 +1970,12 @@
 				aria-expanded={showRowHeightMenu}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M4 6h16M4 12h16M4 18h16"
+					/>
 				</svg>
 			</button>
 			{#if showRowHeightMenu}
@@ -1966,7 +2001,8 @@
 			<button
 				class="gridlite-view-control-btn"
 				class:active={showColumnSpacingMenu}
-				onclick={(e) => { e.stopPropagation();
+				onclick={(e) => {
+					e.stopPropagation();
 					showColumnSpacingMenu = !showColumnSpacingMenu;
 					showRowHeightMenu = false;
 					showColumnPicker = false;
@@ -1978,7 +2014,12 @@
 				aria-expanded={showColumnSpacingMenu}
 			>
 				<svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 9h16M4 15h16" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M9 4v16M15 4v16M4 9h16M4 15h16"
+					/>
 				</svg>
 			</button>
 			{#if showColumnSpacingMenu}
@@ -2008,7 +2049,12 @@
 		<div class="gridlite-toolbar-search">
 			<div class="gridlite-search">
 				<svg class="gridlite-search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+					<path
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						stroke-width="2"
+						d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+					/>
 				</svg>
 				<input
 					class="gridlite-search-input"
@@ -2018,9 +2064,20 @@
 					oninput={handleGlobalSearchInput}
 				/>
 				{#if globalFilter}
-					<button class="gridlite-search-clear" onclick={clearGlobalSearch} type="button" title="Clear search" aria-label="Clear search">
+					<button
+						class="gridlite-search-clear"
+						onclick={clearGlobalSearch}
+						type="button"
+						title="Clear search"
+						aria-label="Clear search"
+					>
 						<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M6 18L18 6M6 6l12 12"
+							/>
 						</svg>
 					</button>
 				{/if}
@@ -2126,302 +2183,338 @@
 			class:gridlite-aggrid-body={toolbarLayout === 'aggrid'}
 			class:gridlite-has-panel={panelMode && detailRowId !== null}
 		>
-		<!-- Table, row-cap notice and pagination stack in one column, so in the
+			<!-- Table, row-cap notice and pagination stack in one column, so in the
 		     aggrid layout the sidebar sits beside all three (#1) -->
-		<div class="gridlite-main">
-		<div class="gridlite-table-wrap">
-		<table
-			class={`gridlite-table ${classNames.table ?? ''}`}
-			style={features.columnResizing ? 'table-layout: fixed;' : ''}
-		>
-			<thead class={`gridlite-thead ${classNames.thead ?? ''}`}>
-				<tr class={classNames.tr ?? ''}>
-					{#each (isGrouped ? nonGroupedColumns : orderedColumns) as col (col.name)}
-						{@const sortDir = sorting.find((s) => s.column === col.name)?.direction}
-						<th
-							aria-sort={sortDir === 'asc' ? 'ascending' : sortDir === 'desc' ? 'descending' : undefined}
-							class={`gridlite-th ${classNames.th ?? ''}`}
-							class:dragging={draggedColumnId === col.name}
-							class:drag-over={dragOverColumnId === col.name && draggedColumnId !== col.name}
-							style={features.columnResizing ? `width: ${getColumnWidth(col.name)}px;` : ''}
-							ondragover={(e) => handleDragOver(e, col.name)}
-							ondrop={(e) => handleDrop(e, col.name)}
-						>
-							<div class="gridlite-th-wrapper">
-								<!-- svelte-ignore a11y_no_static_element_interactions -->
-								<div
-									class="gridlite-th-content"
-									draggable={(features.columnReordering ?? false) && editingColumnLabel !== col.name}
-									ondragstart={(e) => handleDragStart(e, col.name)}
-									ondragend={handleDragEnd}
-									style={features.columnReordering ? 'cursor: grab;' : ''}
-								>
-									{#if editingColumnLabel === col.name}
-										<!-- svelte-ignore a11y_autofocus -->
-										<input
-											bind:this={labelInput}
-											class="gridlite-th-label-input"
-											type="text"
-											aria-label={`Rename column ${col.name}`}
-											bind:value={editingLabelValue}
-											onblur={commitLabelEdit}
-											onkeydown={handleLabelKeydown}
-											onclick={(e) => e.stopPropagation()}
-											autofocus
-										/>
-									{:else}
-										<!-- svelte-ignore a11y_no_static_element_interactions -->
-										<span
-											class="gridlite-th-label"
-											ondblclick={(e) => { e.stopPropagation(); startEditingLabel(col.name); }}
-											title="Double-click to rename"
-										>
-											{getColumnLabel(col)}
-										</span>
-									{/if}
-									<button
-										class="gridlite-th-menu-btn"
-										onclick={(e) => { e.stopPropagation();
-											columnMenuOpen = columnMenuOpen === col.name ? null : col.name; }}
-										title="Column options"
-										aria-label={`${getColumnLabel(col)} column options`}
-										aria-haspopup="menu"
-										aria-expanded={columnMenuOpen === col.name}
-										type="button"
+			<div class="gridlite-main">
+				<div class="gridlite-table-wrap">
+					<table
+						class={`gridlite-table ${classNames.table ?? ''}`}
+						style={features.columnResizing ? 'table-layout: fixed;' : ''}
+					>
+						<thead class={`gridlite-thead ${classNames.thead ?? ''}`}>
+							<tr class={classNames.tr ?? ''}>
+								{#each isGrouped ? nonGroupedColumns : orderedColumns as col (col.name)}
+									{@const sortDir = sorting.find((s) => s.column === col.name)?.direction}
+									<th
+										aria-sort={sortDir === 'asc'
+											? 'ascending'
+											: sortDir === 'desc'
+												? 'descending'
+												: undefined}
+										class={`gridlite-th ${classNames.th ?? ''}`}
+										class:dragging={draggedColumnId === col.name}
+										class:drag-over={dragOverColumnId === col.name && draggedColumnId !== col.name}
+										style={features.columnResizing ? `width: ${getColumnWidth(col.name)}px;` : ''}
+										ondragover={(e) => handleDragOver(e, col.name)}
+										ondrop={(e) => handleDrop(e, col.name)}
 									>
-										<svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-										</svg>
-									</button>
-									<ColumnMenu
-										columnName={col.name}
-										isOpen={columnMenuOpen === col.name}
-										{sorting}
-										canSort={features.sorting ?? false}
-										canFilter={features.filtering ?? false}
-										canGroup={features.grouping ?? false}
-										onSort={handleColumnMenuSort}
-										onFilter={handleColumnMenuFilter}
-										onGroup={handleColumnMenuGroup}
-										onHide={handleColumnMenuHide}
-										onClose={() => (columnMenuOpen = null)}
-										label={getColumnLabel(col)}
-										onRename={startEditingLabel}
-										onMoveLeft={canMove(col.name, -1) ? (name) => moveColumn(name, -1) : undefined}
-										onMoveRight={canMove(col.name, 1) ? (name) => moveColumn(name, 1) : undefined}
-									/>
-								</div>
-								{#if features.columnResizing}
-									<!-- A focusable separator is the WAI-ARIA window splitter pattern -->
-									<!-- svelte-ignore a11y_no_noninteractive_tabindex a11y_no_noninteractive_element_interactions -->
-									<div
-										class="gridlite-resize-handle"
-										class:resizing={resizingColumn === col.name}
-										role="separator"
-										aria-orientation="vertical"
-										aria-label={`Resize ${getColumnLabel(col)} column`}
-										aria-valuenow={getColumnWidth(col.name)}
-										aria-valuemin={COL_MIN_WIDTH}
-										aria-valuemax={COL_MAX_WIDTH}
-										tabindex="0"
-										onmousedown={(e) => handleResizeStart(e, col.name)}
-										ontouchstart={(e) => handleResizeStart(e, col.name)}
-										onkeydown={(e) => handleResizeKeydown(e, col.name)}
-									></div>
-								{/if}
-							</div>
-						</th>
-					{/each}
-				</tr>
-			</thead>
-			<tbody
-				class={`gridlite-tbody ${classNames.tbody ?? ''}`}
-				class:gridlite-reloading={reloading}
-				aria-busy={reloading}
-			>
-				{#if isGrouped}
-					<!-- Grouped view: flattened tree of group headers and child rows -->
-					{#if flatGroupItems.length === 0}
-						<tr>
-							<td colspan={nonGroupedColumns.length} class="gridlite-empty">
-								No data
-							</td>
-						</tr>
-					{:else}
-						{#each flatGroupItems as item (item.key)}
-							{#if item.type === 'group'}
-								{@const group = item.group}
-								{@const key = groupKey(group)}
-								{@const expanded = expandedGroups.has(key)}
-								{@const loading = groupLoading.has(key)}
-								{@const aggs = getGroupAggregations(group)}
-								<!-- Group header row -->
-								<tr
-									class="gridlite-group-row"
-									onclick={() => toggleGroupExpand(group)}
-									role="button"
-									tabindex={0}
-									onkeydown={(e) => {
-										if (e.key === 'Enter' || e.key === ' ') {
-											e.preventDefault();
-											toggleGroupExpand(group);
-										}
-									}}
-								>
-									<td colspan={nonGroupedColumns.length} class="gridlite-group-td">
-										<div class="gridlite-group-header gridlite-group-level-{Math.min(group.depth, 2)}">
-											<svg
-												class="gridlite-group-chevron"
-												class:expanded
-												width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+										<div class="gridlite-th-wrapper">
+											<!-- svelte-ignore a11y_no_static_element_interactions -->
+											<div
+												class="gridlite-th-content"
+												draggable={(features.columnReordering ?? false) &&
+													editingColumnLabel !== col.name}
+												ondragstart={(e) => handleDragStart(e, col.name)}
+												ondragend={handleDragEnd}
+												style={features.columnReordering ? 'cursor: grab;' : ''}
 											>
-												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-											</svg>
-											<span class="gridlite-group-label">{getGroupLabel(group)}</span>
-											<span class="gridlite-group-count">{group.count}</span>
-											{#each aggs as agg}
-												<span class="gridlite-group-agg" title={agg.label}>{agg.label}: {agg.value}</span>
-											{/each}
-											{#if loading}
-												<span class="gridlite-group-loading">Loading...</span>
+												{#if editingColumnLabel === col.name}
+													<!-- svelte-ignore a11y_autofocus -->
+													<input
+														bind:this={labelInput}
+														class="gridlite-th-label-input"
+														type="text"
+														aria-label={`Rename column ${col.name}`}
+														bind:value={editingLabelValue}
+														onblur={commitLabelEdit}
+														onkeydown={handleLabelKeydown}
+														onclick={(e) => e.stopPropagation()}
+														autofocus
+													/>
+												{:else}
+													<!-- svelte-ignore a11y_no_static_element_interactions -->
+													<span
+														class="gridlite-th-label"
+														ondblclick={(e) => {
+															e.stopPropagation();
+															startEditingLabel(col.name);
+														}}
+														title="Double-click to rename"
+													>
+														{getColumnLabel(col)}
+													</span>
+												{/if}
+												<button
+													class="gridlite-th-menu-btn"
+													onclick={(e) => {
+														e.stopPropagation();
+														columnMenuOpen = columnMenuOpen === col.name ? null : col.name;
+													}}
+													title="Column options"
+													aria-label={`${getColumnLabel(col)} column options`}
+													aria-haspopup="menu"
+													aria-expanded={columnMenuOpen === col.name}
+													type="button"
+												>
+													<svg
+														width="14"
+														height="14"
+														fill="none"
+														stroke="currentColor"
+														viewBox="0 0 24 24"
+													>
+														<path
+															stroke-linecap="round"
+															stroke-linejoin="round"
+															stroke-width="2"
+															d="M19 9l-7 7-7-7"
+														/>
+													</svg>
+												</button>
+												<ColumnMenu
+													columnName={col.name}
+													isOpen={columnMenuOpen === col.name}
+													{sorting}
+													canSort={features.sorting ?? false}
+													canFilter={features.filtering ?? false}
+													canGroup={features.grouping ?? false}
+													onSort={handleColumnMenuSort}
+													onFilter={handleColumnMenuFilter}
+													onGroup={handleColumnMenuGroup}
+													onHide={handleColumnMenuHide}
+													onClose={() => (columnMenuOpen = null)}
+													label={getColumnLabel(col)}
+													onRename={startEditingLabel}
+													onMoveLeft={canMove(col.name, -1)
+														? (name) => moveColumn(name, -1)
+														: undefined}
+													onMoveRight={canMove(col.name, 1)
+														? (name) => moveColumn(name, 1)
+														: undefined}
+												/>
+											</div>
+											{#if features.columnResizing}
+												<!-- A focusable separator is the WAI-ARIA window splitter pattern -->
+												<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+												<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+												<div
+													class="gridlite-resize-handle"
+													class:resizing={resizingColumn === col.name}
+													role="separator"
+													aria-orientation="vertical"
+													aria-label={`Resize ${getColumnLabel(col)} column`}
+													aria-valuenow={getColumnWidth(col.name)}
+													aria-valuemin={COL_MIN_WIDTH}
+													aria-valuemax={COL_MAX_WIDTH}
+													tabindex="0"
+													onmousedown={(e) => handleResizeStart(e, col.name)}
+													ontouchstart={(e) => handleResizeStart(e, col.name)}
+													onkeydown={(e) => handleResizeKeydown(e, col.name)}
+												></div>
 											{/if}
 										</div>
-									</td>
-								</tr>
-							{:else}
-								{@const row = item.row}
-								<!-- Child data row -->
-								{@const open = detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
-								<tr
-									class={`gridlite-tr gridlite-group-child ${classNames.tr ?? ''}`}
-									class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
-									class:gridlite-row-open={open}
-									aria-current={open ? 'true' : undefined}
-									onclick={() => activateRow(row)}
-								>
-									{@render dataCells(row, nonGroupedColumns, item.key)}
-								</tr>
-							{/if}
-						{/each}
-					{/if}
-				{:else}
-					<!-- Flat (non-grouped) view -->
-					{#if storeState.rows.length === 0}
-						<tr>
-							<td colspan={orderedColumns.length} class="gridlite-empty">
-								No data
-							</td>
-						</tr>
-					{:else}
-						{#each visibleRows as row, rowIndex (flatRowKeys[rowIndex])}
-							{@const open = detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
-							<tr
-								class={`gridlite-tr ${classNames.tr ?? ''}`}
-								class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
-								class:gridlite-row-open={open}
-								aria-current={open ? 'true' : undefined}
-								onclick={() => activateRow(row)}
-							>
-								{@render dataCells(row, orderedColumns, flatRowKeys[rowIndex])}
+									</th>
+								{/each}
 							</tr>
-						{/each}
-					{/if}
-				{/if}
-			</tbody>
-		</table>
-		</div>
-
-		{#if truncated && !isGrouped}
-			<div class="gridlite-row-cap" role="status">
-				Showing the first {rowCap!.toLocaleString()}
-				{cappedTotal !== null ? `of ${cappedTotal.toLocaleString()} ` : ''}rows. Turn on pagination
-				or narrow the filters to see the rest.
-			</div>
-		{/if}
-
-		{#if features.pagination !== false && totalRows > 0}
-			<div class={`gridlite-pagination ${classNames.pagination ?? ''}`}>
-				<span>
-					Page {page + 1} of {totalPages} ({totalRows} {isGrouped ? 'groups' : 'rows'})
-				</span>
-				<div class="gridlite-pagination-controls">
-					<select
-						class="gridlite-page-size-select"
-						value={pageSize}
-						onchange={(e) => setPageSize(Number(e.currentTarget.value))}
-					>
-						{#each config?.pagination?.pageSizeOptions ?? [10, 25, 50, 100] as size}
-							<option value={size}>{size} / page</option>
-						{/each}
-					</select>
-					<button disabled={page === 0} onclick={() => setPage(0)}>
-						First
-					</button>
-					<button disabled={page === 0} onclick={() => setPage(page - 1)}>
-						Prev
-					</button>
-					<button disabled={page >= totalPages - 1} onclick={() => setPage(page + 1)}>
-						Next
-					</button>
-					<button disabled={page >= totalPages - 1} onclick={() => setPage(totalPages - 1)}>
-						Last
-					</button>
+						</thead>
+						<tbody
+							class={`gridlite-tbody ${classNames.tbody ?? ''}`}
+							class:gridlite-reloading={reloading}
+							aria-busy={reloading}
+						>
+							{#if isGrouped}
+								<!-- Grouped view: flattened tree of group headers and child rows -->
+								{#if flatGroupItems.length === 0}
+									<tr>
+										<td colspan={nonGroupedColumns.length} class="gridlite-empty"> No data </td>
+									</tr>
+								{:else}
+									{#each flatGroupItems as item (item.key)}
+										{#if item.type === 'group'}
+											{@const group = item.group}
+											{@const key = groupKey(group)}
+											{@const expanded = expandedGroups.has(key)}
+											{@const loading = groupLoading.has(key)}
+											{@const aggs = getGroupAggregations(group)}
+											<!-- Group header row -->
+											<tr
+												class="gridlite-group-row"
+												onclick={() => toggleGroupExpand(group)}
+												role="button"
+												tabindex={0}
+												onkeydown={(e) => {
+													if (e.key === 'Enter' || e.key === ' ') {
+														e.preventDefault();
+														toggleGroupExpand(group);
+													}
+												}}
+											>
+												<td colspan={nonGroupedColumns.length} class="gridlite-group-td">
+													<div
+														class="gridlite-group-header gridlite-group-level-{Math.min(
+															group.depth,
+															2
+														)}"
+													>
+														<svg
+															class="gridlite-group-chevron"
+															class:expanded
+															width="16"
+															height="16"
+															fill="none"
+															stroke="currentColor"
+															viewBox="0 0 24 24"
+														>
+															<path
+																stroke-linecap="round"
+																stroke-linejoin="round"
+																stroke-width="2"
+																d="M9 5l7 7-7 7"
+															/>
+														</svg>
+														<span class="gridlite-group-label">{getGroupLabel(group)}</span>
+														<span class="gridlite-group-count">{group.count}</span>
+														{#each aggs as agg}
+															<span class="gridlite-group-agg" title={agg.label}
+																>{agg.label}: {agg.value}</span
+															>
+														{/each}
+														{#if loading}
+															<span class="gridlite-group-loading">Loading...</span>
+														{/if}
+													</div>
+												</td>
+											</tr>
+										{:else}
+											{@const row = item.row}
+											<!-- Child data row -->
+											{@const open =
+												detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
+											<tr
+												class={`gridlite-tr gridlite-group-child ${classNames.tr ?? ''}`}
+												class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
+												class:gridlite-row-open={open}
+												aria-current={open ? 'true' : undefined}
+												onclick={() => activateRow(row)}
+											>
+												{@render dataCells(row, nonGroupedColumns, item.key)}
+											</tr>
+										{/if}
+									{/each}
+								{/if}
+							{:else}
+								<!-- Flat (non-grouped) view -->
+								{#if storeState.rows.length === 0}
+									<tr>
+										<td colspan={orderedColumns.length} class="gridlite-empty"> No data </td>
+									</tr>
+								{:else}
+									{#each visibleRows as row, rowIndex (flatRowKeys[rowIndex])}
+										{@const open =
+											detailRowId !== null && features.rowDetail && idOf(row) === detailRowId}
+										<tr
+											class={`gridlite-tr ${classNames.tr ?? ''}`}
+											class:gridlite-row-clickable={!!onRowClick || !!features.rowDetail}
+											class:gridlite-row-open={open}
+											aria-current={open ? 'true' : undefined}
+											onclick={() => activateRow(row)}
+										>
+											{@render dataCells(row, orderedColumns, flatRowKeys[rowIndex])}
+										</tr>
+									{/each}
+								{/if}
+							{/if}
+						</tbody>
+					</table>
 				</div>
+
+				{#if truncated && !isGrouped}
+					<div class="gridlite-row-cap" role="status">
+						Showing the first {rowCap!.toLocaleString()}
+						{cappedTotal !== null ? `of ${cappedTotal.toLocaleString()} ` : ''}rows. Turn on
+						pagination or narrow the filters to see the rest.
+					</div>
+				{/if}
+
+				{#if features.pagination !== false && totalRows > 0}
+					<div class={`gridlite-pagination ${classNames.pagination ?? ''}`}>
+						<span>
+							Page {page + 1} of {totalPages} ({totalRows}
+							{isGrouped ? 'groups' : 'rows'})
+						</span>
+						<div class="gridlite-pagination-controls">
+							<select
+								class="gridlite-page-size-select"
+								value={pageSize}
+								onchange={(e) => setPageSize(Number(e.currentTarget.value))}
+							>
+								{#each config?.pagination?.pageSizeOptions ?? [10, 25, 50, 100] as size}
+									<option value={size}>{size} / page</option>
+								{/each}
+							</select>
+							<button disabled={page === 0} onclick={() => setPage(0)}> First </button>
+							<button disabled={page === 0} onclick={() => setPage(page - 1)}> Prev </button>
+							<button disabled={page >= totalPages - 1} onclick={() => setPage(page + 1)}>
+								Next
+							</button>
+							<button disabled={page >= totalPages - 1} onclick={() => setPage(totalPages - 1)}>
+								Last
+							</button>
+						</div>
+					</div>
+				{/if}
 			</div>
-		{/if}
 
-		</div>
+			{#if panelMode && detailRowId !== null}
+				<RecordPanel
+					label={detailLabel}
+					hasPrev={detailIndex > 0}
+					hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
+					onClose={closeDetail}
+					onPrev={() => stepDetail(-1)}
+					onNext={() => stepDetail(1)}
+					bind:element={detailPanelEl}
+				>
+					{@render detailContent()}
+				</RecordPanel>
+			{/if}
 
-		{#if panelMode && detailRowId !== null}
-			<RecordPanel
-				label={detailLabel}
-				hasPrev={detailIndex > 0}
-				hasNext={detailIndex >= 0 && detailIndex < detailRows.length - 1}
-				onClose={closeDetail}
-				onPrev={() => stepDetail(-1)}
-				onNext={() => stepDetail(1)}
-				bind:element={detailPanelEl}
-			>
-				{@render detailContent()}
-			</RecordPanel>
-		{/if}
-
-		{#if toolbarLayout === 'aggrid'}
-			<!-- aggrid sidebar: columns and filters on the right -->
-			<aside class="gridlite-aggrid-sidebar" aria-label="Columns and filters">
-				{#if features.columnVisibility}
-					<div class="gridlite-aggrid-sidebar-section">
-						<div class="gridlite-aggrid-sidebar-header">Columns</div>
-						<ColumnPicker
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							{columnVisibility}
-							{columnOrder}
-							isOpen={true}
-							defaultVisibleColumns={config?.defaultVisibleColumns}
-							onVisibilityChange={setColumnVisibility}
-							onToggleAll={toggleAllColumns}
-							onOrderChange={handleColumnOrderChange}
-						/>
-					</div>
-				{/if}
-				{#if features.filtering}
-					<div class="gridlite-aggrid-sidebar-section">
-						<div class="gridlite-aggrid-sidebar-header">Filters</div>
-						<FilterBar
-							{adapter}
-							{columns}
-							columnConfigs={mergedColumnConfigs}
-							conditions={filters}
-							onConditionsChange={handleFiltersChange}
-							logic={filterLogic}
-							onLogicChange={handleLogicChange}
-							inline
-						/>
-					</div>
-				{/if}
-			</aside>
-		{/if}
+			{#if toolbarLayout === 'aggrid'}
+				<!-- aggrid sidebar: columns and filters on the right -->
+				<aside class="gridlite-aggrid-sidebar" aria-label="Columns and filters">
+					{#if features.columnVisibility}
+						<div class="gridlite-aggrid-sidebar-section">
+							<div class="gridlite-aggrid-sidebar-header">Columns</div>
+							<ColumnPicker
+								{columns}
+								columnConfigs={mergedColumnConfigs}
+								{columnVisibility}
+								{columnOrder}
+								isOpen={true}
+								defaultVisibleColumns={config?.defaultVisibleColumns}
+								onVisibilityChange={setColumnVisibility}
+								onToggleAll={toggleAllColumns}
+								onOrderChange={handleColumnOrderChange}
+							/>
+						</div>
+					{/if}
+					{#if features.filtering}
+						<div class="gridlite-aggrid-sidebar-section">
+							<div class="gridlite-aggrid-sidebar-header">Filters</div>
+							<FilterBar
+								{adapter}
+								{columns}
+								columnConfigs={mergedColumnConfigs}
+								conditions={filters}
+								onConditionsChange={handleFiltersChange}
+								logic={filterLogic}
+								onLogicChange={handleLogicChange}
+								inline
+							/>
+						</div>
+					{/if}
+				</aside>
+			{/if}
 		</div>
 
 		{#if contextMenu}

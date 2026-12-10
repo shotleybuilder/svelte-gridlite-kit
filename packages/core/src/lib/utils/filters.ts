@@ -46,7 +46,11 @@ export function parseInList(text: string): string[] | "" {
 
 /** Text shown in the input for an `in` condition's value. */
 export function formatInList(value: unknown): string {
-  return Array.isArray(value) ? value.join(", ") : value == null ? "" : String(value);
+  return Array.isArray(value)
+    ? value.join(", ")
+    : value == null
+      ? ""
+      : String(value);
 }
 
 /**
@@ -100,9 +104,7 @@ export function getOperatorsForType(
 
     case "boolean":
       return ALL_OPERATORS.filter((op) =>
-        ["equals", "not_equals", "is_empty", "is_not_empty"].includes(
-          op.value,
-        ),
+        ["equals", "not_equals", "is_empty", "is_not_empty"].includes(op.value),
       );
 
     case "select":

@@ -1,9 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
-import {
-  introspectTable,
-  getColumnNames,
-} from "./schema.js";
+import { introspectTable, getColumnNames } from "./schema.js";
 
 // ─── introspectTable (requires PGLite) ──────────────────────────────────────
 

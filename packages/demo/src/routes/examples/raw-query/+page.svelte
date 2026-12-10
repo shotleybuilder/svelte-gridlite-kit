@@ -12,7 +12,10 @@
 	import { GridLite } from '@shotleybuilder/svelte-gridlite-kit';
 	import type { QueryAdapter } from '@shotleybuilder/svelte-gridlite-kit';
 	import '@shotleybuilder/svelte-gridlite-kit/styles';
-	import { createPGLiteAdapter, type PGliteWithLive } from '@shotleybuilder/gridlite-adapter-pglite';
+	import {
+		createPGLiteAdapter,
+		type PGliteWithLive
+	} from '@shotleybuilder/gridlite-adapter-pglite';
 
 	let db: PGliteWithLive | null = $state(null);
 	let adapter: QueryAdapter | null = $state(null);
@@ -90,12 +93,40 @@
 		`);
 
 		// Seed 30 employees across departments
-		const names = ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace',
-			'Henry', 'Iris', 'Jack', 'Karen', 'Leo', 'Mia', 'Nathan', 'Olivia',
-			'Paul', 'Quinn', 'Rachel', 'Sam', 'Tina', 'Uma', 'Victor', 'Wendy',
-			'Xavier', 'Yuki', 'Zara', 'Aaron', 'Bella', 'Carlos', 'Daphne'];
-		const values = names.map((n, i) =>
-			`('${n}', ${(i % 5) + 1}, ${55000 + Math.floor(Math.random() * 80000)})`
+		const names = [
+			'Alice',
+			'Bob',
+			'Charlie',
+			'Diana',
+			'Eve',
+			'Frank',
+			'Grace',
+			'Henry',
+			'Iris',
+			'Jack',
+			'Karen',
+			'Leo',
+			'Mia',
+			'Nathan',
+			'Olivia',
+			'Paul',
+			'Quinn',
+			'Rachel',
+			'Sam',
+			'Tina',
+			'Uma',
+			'Victor',
+			'Wendy',
+			'Xavier',
+			'Yuki',
+			'Zara',
+			'Aaron',
+			'Bella',
+			'Carlos',
+			'Daphne'
+		];
+		const values = names.map(
+			(n, i) => `('${n}', ${(i % 5) + 1}, ${55000 + Math.floor(Math.random() * 80000)})`
 		);
 		await db.exec(`INSERT INTO employees (name, department_id, salary) VALUES ${values.join(',')}`);
 
@@ -106,18 +137,17 @@
 <main>
 	<h1>Raw SQL Query Example</h1>
 	<p>
-		Using the <code>query</code> prop for JOINs, aggregates, and CTEs.
-		All toolbar controls work — the query is wrapped as a subquery with filter/sort/pagination applied on top.
+		Using the <code>query</code> prop for JOINs, aggregates, and CTEs. All toolbar controls work — the
+		query is wrapped as a subquery with filter/sort/pagination applied on top.
 	</p>
 
 	{#if ready && adapter}
 		<!-- Query selector -->
 		<div class="query-selector">
 			{#each Object.entries(queries) as [key, q]}
-				<button
-					class:active={selectedQuery === key}
-					onclick={() => selectedQuery = key}
-				>{q.label}</button>
+				<button class:active={selectedQuery === key} onclick={() => (selectedQuery = key)}
+					>{q.label}</button
+				>
 			{/each}
 		</div>
 
@@ -152,14 +182,61 @@
 </main>
 
 <style>
-	main { max-width: 1100px; margin: 0 auto; padding: 24px; }
-	h1 { margin: 0 0 4px; font-size: 1.5rem; }
-	p { margin: 0 0 12px; color: #666; }
-	code { background: #f1f3f5; padding: 2px 6px; border-radius: 3px; font-size: 0.875rem; }
-	.query-selector { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-	.query-selector button { padding: 8px 16px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
-	.query-selector button:hover { background: #f1f3f5; }
-	.query-selector button.active { background: #edf2ff; border-color: #4c6ef5; color: #4c6ef5; font-weight: 600; }
-	.query-description { font-style: italic; color: #495057; margin-bottom: 8px; }
-	.sql-preview { background: #1a1a2e; color: #a5d8ff; padding: 16px; border-radius: 8px; font-size: 13px; overflow-x: auto; margin-bottom: 16px; line-height: 1.5; }
+	main {
+		max-width: 1100px;
+		margin: 0 auto;
+		padding: 24px;
+	}
+	h1 {
+		margin: 0 0 4px;
+		font-size: 1.5rem;
+	}
+	p {
+		margin: 0 0 12px;
+		color: #666;
+	}
+	code {
+		background: #f1f3f5;
+		padding: 2px 6px;
+		border-radius: 3px;
+		font-size: 0.875rem;
+	}
+	.query-selector {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 12px;
+		flex-wrap: wrap;
+	}
+	.query-selector button {
+		padding: 8px 16px;
+		border: 1px solid #d1d5db;
+		border-radius: 6px;
+		background: #fff;
+		cursor: pointer;
+		font-size: 13px;
+	}
+	.query-selector button:hover {
+		background: #f1f3f5;
+	}
+	.query-selector button.active {
+		background: #edf2ff;
+		border-color: #4c6ef5;
+		color: #4c6ef5;
+		font-weight: 600;
+	}
+	.query-description {
+		font-style: italic;
+		color: #495057;
+		margin-bottom: 8px;
+	}
+	.sql-preview {
+		background: #1a1a2e;
+		color: #a5d8ff;
+		padding: 16px;
+		border-radius: 8px;
+		font-size: 13px;
+		overflow-x: auto;
+		margin-bottom: 16px;
+		line-height: 1.5;
+	}
 </style>

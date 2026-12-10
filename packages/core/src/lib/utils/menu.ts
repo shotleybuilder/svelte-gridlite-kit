@@ -23,7 +23,11 @@ export function openMenuFocus(menu: HTMLElement): () => void {
   menuItems(menu)[0]?.focus();
   return () => {
     const active = document.activeElement;
-    const lost = !active || active === document.body || menu.contains(active) || !active.isConnected;
+    const lost =
+      !active ||
+      active === document.body ||
+      menu.contains(active) ||
+      !active.isConnected;
     if (lost && previous?.isConnected) previous.focus();
   };
 }
@@ -31,28 +35,32 @@ export function openMenuFocus(menu: HTMLElement): () => void {
 /**
  * Handle a keydown inside a menu. Returns true when the key was handled.
  */
-export function handleMenuKeydown(event: KeyboardEvent, menu: HTMLElement, close: () => void): boolean {
+export function handleMenuKeydown(
+  event: KeyboardEvent,
+  menu: HTMLElement,
+  close: () => void,
+): boolean {
   const items = menuItems(menu);
   if (items.length === 0) return false;
   const index = items.indexOf(document.activeElement as HTMLElement);
   const move = (i: number) => items[(i + items.length) % items.length].focus();
   switch (event.key) {
-    case 'ArrowDown':
+    case "ArrowDown":
       move(index + 1);
       break;
-    case 'ArrowUp':
+    case "ArrowUp":
       move(index < 0 ? items.length - 1 : index - 1);
       break;
-    case 'Home':
+    case "Home":
       move(0);
       break;
-    case 'End':
+    case "End":
       move(items.length - 1);
       break;
-    case 'Escape':
+    case "Escape":
       close();
       break;
-    case 'Tab':
+    case "Tab":
       // Leaving the menu closes it; let Tab move focus on as usual
       close();
       return true;

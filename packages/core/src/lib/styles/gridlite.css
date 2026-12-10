@@ -1092,10 +1092,10 @@
 
 /* Unpaginated row cap notice (#60) */
 .gridlite-row-cap {
-	padding: 0.5rem 0.75rem;
-	font-size: 0.8125rem;
-	color: var(--gl-text-muted, #6b7280);
-	border-top: 1px solid var(--gl-border, #dee2e6);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--gl-text-muted, #6b7280);
+  border-top: 1px solid var(--gl-border, #dee2e6);
 }
 
 /* ─── Keyboard focus (#59) ───────────────────────────────────────────────── */

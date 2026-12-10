@@ -311,7 +311,9 @@ function buildConditionSQL(
       if (!Array.isArray(values) || values.length === 0) {
         return { sql: `FALSE`, params: [] };
       }
-      const placeholders = values.map((_, i) => `$${paramIndex + i}`).join(", ");
+      const placeholders = values
+        .map((_, i) => `$${paramIndex + i}`)
+        .join(", ");
       return {
         sql: `${quotedCol} IN (${placeholders})`,
         params: [...values],
@@ -447,7 +449,12 @@ function buildFilterAndSearchParts(
   const parts: string[] = [];
   const params: unknown[] = [];
 
-  const filter = buildNodeList(filters, filterLogic, paramOffset, allowedColumns);
+  const filter = buildNodeList(
+    filters,
+    filterLogic,
+    paramOffset,
+    allowedColumns,
+  );
   if (filter.sql) {
     const needsParens = filterLogic === "or" && filter.partCount > 1;
     parts.push(needsParens ? `(${filter.sql})` : filter.sql);
@@ -684,7 +691,9 @@ export function buildGroupByClause(
         const existing = aliases.get(alias);
         if (existing !== undefined) {
           if (existing === expr && alias !== "_count") continue; // exact duplicate
-          throw new Error(`Duplicate aggregate alias: ${JSON.stringify(alias)}`);
+          throw new Error(
+            `Duplicate aggregate alias: ${JSON.stringify(alias)}`,
+          );
         }
         aliases.set(alias, expr);
         aggParts.push(`${expr} AS ${quoteIdentifier(alias)}`);

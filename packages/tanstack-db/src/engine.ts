@@ -62,7 +62,9 @@ export function makeSchema(columns: ColumnMetadata[]): Schema {
 
 function checkColumn(schema: Schema, column: string): void {
   if (!schema.allowed.has(column)) {
-    throw new QueryError(`Column "${column}" is not in the allowed columns list`);
+    throw new QueryError(
+      `Column "${column}" is not in the allowed columns list`,
+    );
   }
 }
 
@@ -98,7 +100,9 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
       const s = String(value).trim();
       const n = s === "" ? NaN : Number(s);
       if (!Number.isFinite(n)) {
-        throw new QueryError(`Invalid number for column "${column}": ${JSON.stringify(value)}`);
+        throw new QueryError(
+          `Invalid number for column "${column}": ${JSON.stringify(value)}`,
+        );
       }
       return n;
     }
@@ -107,12 +111,16 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
       const s = String(value).trim().toLowerCase();
       if (TRUE_WORDS.has(s)) return true;
       if (FALSE_WORDS.has(s)) return false;
-      throw new QueryError(`Invalid boolean for column "${column}": ${JSON.stringify(value)}`);
+      throw new QueryError(
+        `Invalid boolean for column "${column}": ${JSON.stringify(value)}`,
+      );
     }
     case "date": {
       const t = toTime(value);
       if (t === null) {
-        throw new QueryError(`Invalid date for column "${column}": ${JSON.stringify(value)}`);
+        throw new QueryError(
+          `Invalid date for column "${column}": ${JSON.stringify(value)}`,
+        );
       }
       return t;
     }
@@ -121,7 +129,9 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
         try {
           return JSON.parse(value);
         } catch {
-          throw new QueryError(`Invalid JSON for column "${column}": ${JSON.stringify(value)}`);
+          throw new QueryError(
+            `Invalid JSON for column "${column}": ${JSON.stringify(value)}`,
+          );
         }
       }
       return value;
@@ -134,14 +144,19 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
 function cellValue(value: unknown, kind: Kind): unknown {
   if (value === null || value === undefined) return null;
   if (kind === "date") return toTime(value);
-  if (kind === "number") return typeof value === "number" ? value : Number(value);
-  if (kind === "boolean") return typeof value === "boolean" ? value : TRUE_WORDS.has(String(value).toLowerCase());
+  if (kind === "number")
+    return typeof value === "number" ? value : Number(value);
+  if (kind === "boolean")
+    return typeof value === "boolean"
+      ? value
+      : TRUE_WORDS.has(String(value).toLowerCase());
   if (kind === "text") return String(value);
   return value;
 }
 
 function toTime(value: unknown): number | null {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.getTime();
+  if (value instanceof Date)
+    return Number.isNaN(value.getTime()) ? null : value.getTime();
   if (typeof value === "number") return value;
   const s = String(value).trim();
   // Date-only strings parse as UTC midnight, like a Postgres DATE.
@@ -186,21 +201,27 @@ export function sqlText(value: unknown, type?: ColumnDataType): string | null {
 }
 
 function isMidnightUTC(d: Date): boolean {
-  return d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+  return (
+    d.getUTCHours() === 0 &&
+    d.getUTCMinutes() === 0 &&
+    d.getUTCSeconds() === 0 &&
+    d.getUTCMilliseconds() === 0
+  );
 }
 
 function jsonbText(value: unknown): string {
   if (value === null || value === undefined) return "null";
   if (Array.isArray(value)) return `[${value.map(jsonbText).join(", ")}]`;
   if (typeof value === "object") {
-    const keys = Object.keys(value as object).sort((a, b) => a.length - b.length || compareText(a, b));
+    const keys = Object.keys(value as object).sort(
+      (a, b) => a.length - b.length || compareText(a, b),
+    );
     return `{${keys.map((k) => `${JSON.stringify(k)}: ${jsonbText((value as Row)[k])}`).join(", ")}}`;
   }
   return JSON.stringify(value);
 }
 
 // ─── Three-valued logic ─────────────────────────────────────────────────────
-
 
 function and3(values: Truth[]): Truth {
   let unknown = false;
@@ -239,7 +260,11 @@ export function isValidLeaf(c: FilterCondition): boolean {
 type Test = (row: Row) => Truth;
 
 /** `ILIKE` with `%`/`_` matched literally (core escapes them since 0.10.1). */
-function ilike(text: string | null, needle: string, mode: "contains" | "starts" | "ends"): Truth {
+function ilike(
+  text: string | null,
+  needle: string,
+  mode: "contains" | "starts" | "ends",
+): Truth {
   if (text === null) return null;
   const t = text.toLowerCase();
   const n = needle.toLowerCase();
@@ -265,12 +290,16 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     }
     const other = c.valueColumn;
     const cmp = comparator(c.operator);
-    if (!cmp) throw new QueryError(`Operator "${c.operator}" does not support column-to-column comparison`);
+    if (!cmp)
+      throw new QueryError(
+        `Operator "${c.operator}" does not support column-to-column comparison`,
+      );
     const distinct = c.operator === "not_equals"; // IS DISTINCT FROM (#62)
     return (row) => {
       const a = cell(row);
       const b = cellValue(row[other], kind);
-      if (a === null || b === null) return distinct ? (a === null) !== (b === null) : null;
+      if (a === null || b === null)
+        return distinct ? (a === null) !== (b === null) : null;
       return cmp(compareValues(a, b, kind));
     };
   }
@@ -293,7 +322,12 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     case "starts_with":
     case "ends_with": {
       const needle = String(c.value);
-      const mode = c.operator === "starts_with" ? "starts" : c.operator === "ends_with" ? "ends" : "contains";
+      const mode =
+        c.operator === "starts_with"
+          ? "starts"
+          : c.operator === "ends_with"
+            ? "ends"
+            : "contains";
       const negate = c.operator === "not_contains";
       return (row) => {
         const t = ilike(sqlText(row[field], type), needle, mode);
@@ -350,7 +384,9 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
       };
     }
     default:
-      throw new QueryError(`Unknown filter operator: ${(c as FilterCondition).operator}`);
+      throw new QueryError(
+        `Unknown filter operator: ${(c as FilterCondition).operator}`,
+      );
   }
 }
 
@@ -366,7 +402,8 @@ function hasKey(value: unknown, key: string): Truth {
     }
   }
   if (Array.isArray(v)) return v.some((e) => e === key);
-  if (typeof v === "object" && v !== null) return Object.prototype.hasOwnProperty.call(v, key);
+  if (typeof v === "object" && v !== null)
+    return Object.prototype.hasOwnProperty.call(v, key);
   return v === key;
 }
 
@@ -391,7 +428,11 @@ function comparator(op: string): ((cmp: number) => boolean) | null {
   }
 }
 
-function compileNodes(nodes: FilterNode[], logic: FilterLogic, schema: Schema): Test | null {
+function compileNodes(
+  nodes: FilterNode[],
+  logic: FilterLogic,
+  schema: Schema,
+): Test | null {
   const tests: Test[] = [];
   for (const node of nodes) {
     const t = isFilterGroup(node)
@@ -417,15 +458,29 @@ export interface FilterInput {
  * Compile filters and global search into one row predicate. Throws a
  * QueryError for unknown columns or values that don't fit the column type.
  */
-export function compilePredicate(input: FilterInput, schema: Schema): Predicate {
-  const filter = compileNodes(input.filters ?? [], input.filterLogic ?? "and", schema);
+export function compilePredicate(
+  input: FilterInput,
+  schema: Schema,
+): Predicate {
+  const filter = compileNodes(
+    input.filters ?? [],
+    input.filterLogic ?? "and",
+    schema,
+  );
 
   let search: Test | null = null;
   const term = input.globalSearch;
   if (term) {
-    const cols = input.searchColumns?.length ? input.searchColumns : [...schema.allowed];
+    const cols = input.searchColumns?.length
+      ? input.searchColumns
+      : [...schema.allowed];
     for (const col of cols) checkColumn(schema, col);
-    search = (row) => or3(cols.map((col) => ilike(sqlText(row[col], schema.types.get(col)), term, "contains")));
+    search = (row) =>
+      or3(
+        cols.map((col) =>
+          ilike(sqlText(row[col], schema.types.get(col)), term, "contains"),
+        ),
+      );
   }
 
   if (!filter && !search) return () => true;
@@ -468,7 +523,11 @@ function sortRows(rows: Row[], keys: SortKey[]): Row[] {
 }
 
 /** ORDER BY for flat queries. Unknown columns are an error, as in SQL. */
-export function sortFlat(rows: Row[], sorting: SortConfig[] | undefined, schema: Schema): Row[] {
+export function sortFlat(
+  rows: Row[],
+  sorting: SortConfig[] | undefined,
+  schema: Schema,
+): Row[] {
   if (!sorting?.length) return rows;
   const keys = sorting.map((s) => {
     checkColumn(schema, s.column);
@@ -483,8 +542,15 @@ export function sortFlat(rows: Row[], sorting: SortConfig[] | undefined, schema:
 
 export function paginate<T>(rows: T[], page?: number, pageSize?: number): T[] {
   if (page == null || pageSize == null) return rows;
-  if (!Number.isSafeInteger(pageSize) || pageSize <= 0 || !Number.isSafeInteger(page) || page < 0) {
-    throw new QueryError("page must be a non-negative integer and pageSize a positive integer");
+  if (
+    !Number.isSafeInteger(pageSize) ||
+    pageSize <= 0 ||
+    !Number.isSafeInteger(page) ||
+    page < 0
+  ) {
+    throw new QueryError(
+      "page must be a non-negative integer and pageSize a positive integer",
+    );
   }
   return rows.slice(page * pageSize, (page + 1) * pageSize);
 }
@@ -501,13 +567,24 @@ function aggregateSpecs(grouping: GroupConfig[], schema: Schema): AggSpec[] {
   const specs = new Map<string, AggSpec>();
   for (const g of grouping) {
     for (const agg of g.aggregations ?? []) {
-      const countAll = agg.function === "count" && (!agg.column || agg.column === "*");
+      const countAll =
+        agg.function === "count" && (!agg.column || agg.column === "*");
       if (!countAll) checkColumn(schema, agg.column);
       const alias = aggregationAlias(agg);
-      const spec: AggSpec = { alias, fn: agg.function, column: countAll ? null : agg.column };
+      const spec: AggSpec = {
+        alias,
+        fn: agg.function,
+        column: countAll ? null : agg.column,
+      };
       const existing = specs.get(alias);
-      if (alias === "_count" || (existing && (existing.fn !== spec.fn || existing.column !== spec.column))) {
-        throw new QueryError(`Duplicate aggregate alias: ${JSON.stringify(alias)}`);
+      if (
+        alias === "_count" ||
+        (existing &&
+          (existing.fn !== spec.fn || existing.column !== spec.column))
+      ) {
+        throw new QueryError(
+          `Duplicate aggregate alias: ${JSON.stringify(alias)}`,
+        );
       }
       specs.set(alias, spec);
     }
@@ -515,23 +592,38 @@ function aggregateSpecs(grouping: GroupConfig[], schema: Schema): AggSpec[] {
   return [...specs.values()];
 }
 
-function aggregate(rows: Row[], fn: AggSpec["fn"], column: string | null, schema: Schema): unknown {
+function aggregate(
+  rows: Row[],
+  fn: AggSpec["fn"],
+  column: string | null,
+  schema: Schema,
+): unknown {
   if (column === null) return rows.length; // COUNT(*)
   const kind = kindOf(schema.types.get(column));
-  const values = rows.map((r) => r[column]).filter((v) => v !== null && v !== undefined);
+  const values = rows
+    .map((r) => r[column])
+    .filter((v) => v !== null && v !== undefined);
   switch (fn) {
     case "count":
       return values.length;
     case "sum":
-      return values.length ? values.reduce((s: number, v) => s + Number(v), 0) : null;
+      return values.length
+        ? values.reduce((s: number, v) => s + Number(v), 0)
+        : null;
     case "avg":
-      return values.length ? values.reduce((s: number, v) => s + Number(v), 0) / values.length : null;
+      return values.length
+        ? values.reduce((s: number, v) => s + Number(v), 0) / values.length
+        : null;
     case "min":
     case "max": {
       if (!values.length) return null;
       let best = values[0];
       for (const v of values.slice(1)) {
-        const c = compareValues(cellValue(v, kind), cellValue(best, kind), kind);
+        const c = compareValues(
+          cellValue(v, kind),
+          cellValue(best, kind),
+          kind,
+        );
         if (fn === "min" ? c < 0 : c > 0) best = v;
       }
       return best;
@@ -552,7 +644,11 @@ export interface GroupInput {
  * filtered rows, mirroring core's buildGroupSummaryQuery. Each result row
  * holds the group columns, `_count` (COUNT(*)) and the declared aggregations.
  */
-export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[] {
+export function groupRows(
+  rows: Row[],
+  input: GroupInput,
+  schema: Schema,
+): Row[] {
   const groupCols = input.grouping.map((g) => g.column);
   for (const col of groupCols) checkColumn(schema, col);
   const specs = aggregateSpecs(input.grouping, schema);
@@ -561,7 +657,9 @@ export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[]
   const buckets = new Map<string, { values: unknown[]; rows: Row[] }>();
   for (const row of rows) {
     const values = groupCols.map((c) => row[c] ?? null);
-    const key = JSON.stringify(values.map((v, i) => groupKeyPart(v, schema.types.get(groupCols[i]))));
+    const key = JSON.stringify(
+      values.map((v, i) => groupKeyPart(v, schema.types.get(groupCols[i]))),
+    );
     let b = buckets.get(key);
     if (!b) buckets.set(key, (b = { values, rows: [] }));
     b.rows.push(row);
@@ -570,7 +668,8 @@ export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[]
   let groups = [...buckets.values()].map((b) => {
     const out: Row = {};
     groupCols.forEach((c, i) => (out[c] = b.values[i]));
-    for (const s of specs) out[s.alias] = aggregate(b.rows, s.fn, s.column, schema);
+    for (const s of specs)
+      out[s.alias] = aggregate(b.rows, s.fn, s.column, schema);
     out._count = b.rows.length;
     return { out, rows: b.rows };
   });
@@ -581,12 +680,17 @@ export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[]
     if (raw === null || raw === undefined || raw === "") return [];
     const value = typeof raw === "number" ? raw : Number(raw);
     if (!Number.isFinite(value)) return [];
-    const countAll = af.function === "count" && (!af.column || af.column === "*");
-    if (!countAll && !af.column) throw new QueryError("Non-count aggregate filters require a column");
+    const countAll =
+      af.function === "count" && (!af.column || af.column === "*");
+    if (!countAll && !af.column)
+      throw new QueryError("Non-count aggregate filters require a column");
     if (!countAll) checkColumn(schema, af.column!);
     const cmp = comparator(af.operator);
-    if (!cmp) throw new QueryError(`Invalid aggregate operator: ${af.operator}`);
-    return [{ fn: af.function, column: countAll ? null : af.column!, value, cmp }];
+    if (!cmp)
+      throw new QueryError(`Invalid aggregate operator: ${af.operator}`);
+    return [
+      { fn: af.function, column: countAll ? null : af.column!, value, cmp },
+    ];
   });
   if (having.length) {
     groups = groups.filter((g) =>
@@ -609,15 +713,28 @@ export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[]
     if (s.column === "_count") {
       keys.push({ get: (r) => r._count, kind: "number", desc });
     } else if (aliasKinds.has(s.column) && !groupCols.includes(s.column)) {
-      keys.push({ get: (r) => r[s.column], kind: aliasKinds.get(s.column)!, desc });
+      keys.push({
+        get: (r) => r[s.column],
+        kind: aliasKinds.get(s.column)!,
+        desc,
+      });
     } else if (groupCols.includes(s.column)) {
       sorted.add(s.column);
-      keys.push({ get: (r) => r[s.column], kind: kindOf(schema.types.get(s.column)), desc });
+      keys.push({
+        get: (r) => r[s.column],
+        kind: kindOf(schema.types.get(s.column)),
+        desc,
+      });
     }
     // anything else is ignored, as in core
   }
   for (const c of groupCols) {
-    if (!sorted.has(c)) keys.push({ get: (r) => r[c], kind: kindOf(schema.types.get(c)), desc: false });
+    if (!sorted.has(c))
+      keys.push({
+        get: (r) => r[c],
+        kind: kindOf(schema.types.get(c)),
+        desc: false,
+      });
   }
 
   const ordered = sortRows(
@@ -628,7 +745,8 @@ export function groupRows(rows: Row[], input: GroupInput, schema: Schema): Row[]
 }
 
 function aggKind(s: AggSpec, schema: Schema): Kind {
-  if (s.fn === "count" || s.fn === "sum" || s.fn === "avg" || s.column === null) return "number";
+  if (s.fn === "count" || s.fn === "sum" || s.fn === "avg" || s.column === null)
+    return "number";
   return kindOf(schema.types.get(s.column));
 }
 
@@ -665,7 +783,11 @@ export function compileGroupValues(
  * Distinct non-NULL values as text, sorted, at most 200, like the PGLite
  * adapter's `SELECT DISTINCT col::text`. JSON columns list their top-level keys.
  */
-export function distinctValues(rows: Row[], column: string, schema: Schema): string[] {
+export function distinctValues(
+  rows: Row[],
+  column: string,
+  schema: Schema,
+): string[] {
   checkColumn(schema, column);
   const type = schema.types.get(column);
   const out = new Set<string>();

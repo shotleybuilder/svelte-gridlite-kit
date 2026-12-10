@@ -276,7 +276,9 @@ describe("#57 persistence safety", () => {
       { name: "a", width: w, position: 0 },
       { name: "b", width: w, position: 1 },
     ];
-    await Promise.all([1, 2, 3, 4, 5].map((w) => saveColumnState(db, "g", cols(w))));
+    await Promise.all(
+      [1, 2, 3, 4, 5].map((w) => saveColumnState(db, "g", cols(w))),
+    );
     const state = await loadColumnState(db, "g");
     expect(state).toHaveLength(2);
     expect(new Set(state.map((c) => c.width)).size).toBe(1);
@@ -298,7 +300,9 @@ describe("#57 persistence safety", () => {
     expect(await loadView(db, "gridA", "v")).toBeNull();
     expect((await loadView(db, "gridB", "v"))?.name).toBe("B");
     expect(await loadColumnState(db, "gridA", "v")).toEqual([]);
-    expect((await loadColumnState(db, "gridB", "v")).map((c) => c.name)).toEqual(["y"]);
+    expect(
+      (await loadColumnState(db, "gridB", "v")).map((c) => c.name),
+    ).toEqual(["y"]);
   });
 
   it("setDefaultView leaves exactly one default per grid", async () => {
@@ -309,7 +313,9 @@ describe("#57 persistence safety", () => {
     await setDefaultView(db, "g", "v1");
     await setDefaultView(db, "g", "v2");
     expect((await loadDefaultView(db, "g"))?.id).toBe("v2");
-    const defaults = await db.query(`SELECT grid_id, id FROM _gridlite_views WHERE is_default ORDER BY grid_id`);
+    const defaults = await db.query(
+      `SELECT grid_id, id FROM _gridlite_views WHERE is_default ORDER BY grid_id`,
+    );
     expect(defaults.rows).toEqual([
       { grid_id: "g", id: "v2" },
       { grid_id: "other", id: "v1" },

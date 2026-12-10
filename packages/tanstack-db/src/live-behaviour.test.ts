@@ -6,7 +6,10 @@
  */
 import { describe, it, expect } from "vitest";
 import { createCollection, localOnlyCollectionOptions } from "@tanstack/db";
-import type { LiveQueryHandle, LiveQueryState } from "@shotleybuilder/svelte-gridlite-kit/adapter";
+import type {
+  LiveQueryHandle,
+  LiveQueryState,
+} from "@shotleybuilder/svelte-gridlite-kit/adapter";
 import type { ColumnMetadata } from "@shotleybuilder/svelte-gridlite-kit/types";
 import { createTanStackDBAdapter } from "./adapter.js";
 
@@ -17,16 +20,38 @@ interface Item {
 }
 
 const COLUMNS: ColumnMetadata[] = [
-  { name: "id", dataType: "number", postgresType: "integer", nullable: false, hasDefault: false },
-  { name: "name", dataType: "text", postgresType: "text", nullable: false, hasDefault: false },
-  { name: "qty", dataType: "number", postgresType: "integer", nullable: true, hasDefault: false },
+  {
+    name: "id",
+    dataType: "number",
+    postgresType: "integer",
+    nullable: false,
+    hasDefault: false,
+  },
+  {
+    name: "name",
+    dataType: "text",
+    postgresType: "text",
+    nullable: false,
+    hasDefault: false,
+  },
+  {
+    name: "qty",
+    dataType: "number",
+    postgresType: "integer",
+    nullable: true,
+    hasDefault: false,
+  },
 ];
 
 let seq = 0;
 async function setup(rows: Item[]) {
   // Stock options: no autoIndex, no indexes (the quick-start setup)
   const collection = createCollection(
-    localOnlyCollectionOptions<Item, number>({ id: `live-${++seq}`, getKey: (r) => r.id, initialData: rows }),
+    localOnlyCollectionOptions<Item, number>({
+      id: `live-${++seq}`,
+      getKey: (r) => r.id,
+      initialData: rows,
+    }),
   );
   const adapter = createTanStackDBAdapter({ collection, columns: COLUMNS });
   await adapter.init();
@@ -48,7 +73,10 @@ function watch(handle: LiveQueryHandle) {
       new Promise<LiveQueryState>((resolve, reject) => {
         const queued = settled.shift();
         if (queued) return resolve(queued);
-        const t = setTimeout(() => reject(new Error("no state within 2s")), 2000);
+        const t = setTimeout(
+          () => reject(new Error("no state within 2s")),
+          2000,
+        );
         waiters.push((s) => {
           clearTimeout(t);
           resolve(s);
@@ -60,7 +88,11 @@ function watch(handle: LiveQueryHandle) {
 const names = (s: LiveQueryState) => s.rows.map((r) => r.name);
 
 describe("#53 pagination on a collection without indexes", () => {
-  const rows = [1, 2, 3, 4, 5, 6].map((id) => ({ id, name: `n${id}`, qty: id }));
+  const rows = [1, 2, 3, 4, 5, 6].map((id) => ({
+    id,
+    name: `n${id}`,
+    qty: id,
+  }));
 
   it("a page larger than the data doesn't throw", async () => {
     const { adapter } = await setup(rows);
@@ -72,16 +104,30 @@ describe("#53 pagination on a collection without indexes", () => {
 
   it("partial last page and pages past the end", async () => {
     const { adapter } = await setup(rows);
-    const last = await watch(adapter.createLiveQuery({ sorting: [{ column: "id", direction: "asc" }], page: 1, pageSize: 4 })).next();
+    const last = await watch(
+      adapter.createLiveQuery({
+        sorting: [{ column: "id", direction: "asc" }],
+        page: 1,
+        pageSize: 4,
+      }),
+    ).next();
     expect(names(last)).toEqual(["n5", "n6"]);
-    const past = await watch(adapter.createLiveQuery({ page: 9, pageSize: 4 })).next();
+    const past = await watch(
+      adapter.createLiveQuery({ page: 9, pageSize: 4 }),
+    ).next();
     expect(past.rows).toEqual([]);
     expect(past.error).toBeNull();
   });
 
   it("paged group summaries don't throw", async () => {
     const { adapter } = await setup(rows);
-    const s = await watch(adapter.createLiveGroupSummary({ grouping: [{ column: "qty" }], page: 0, pageSize: 25 })).next();
+    const s = await watch(
+      adapter.createLiveGroupSummary({
+        grouping: [{ column: "qty" }],
+        page: 0,
+        pageSize: 25,
+      }),
+    ).next();
     expect(s.error).toBeNull();
     expect(s.rows).toHaveLength(6);
   });
@@ -94,7 +140,13 @@ describe("live updates", () => {
       { id: 2, name: "d", qty: 4 },
       { id: 3, name: "f", qty: 6 },
     ]);
-    const w = watch(adapter.createLiveQuery({ sorting: [{ column: "name", direction: "asc" }], page: 0, pageSize: 2 }));
+    const w = watch(
+      adapter.createLiveQuery({
+        sorting: [{ column: "name", direction: "asc" }],
+        page: 0,
+        pageSize: 2,
+      }),
+    );
     expect(names(await w.next())).toEqual(["b", "d"]);
 
     collection.insert({ id: 4, name: "a", qty: 1 });
@@ -107,7 +159,11 @@ describe("live updates", () => {
   it("a filtered query picks up rows that start matching", async () => {
     const { adapter, collection } = await setup([{ id: 1, name: "x", qty: 1 }]);
     const w = watch(
-      adapter.createLiveQuery({ filters: [{ id: "f", field: "qty", operator: "greater_than", value: "5" }] }),
+      adapter.createLiveQuery({
+        filters: [
+          { id: "f", field: "qty", operator: "greater_than", value: "5" },
+        ],
+      }),
     );
     expect((await w.next()).rows).toEqual([]);
 
@@ -122,7 +178,9 @@ describe("live updates", () => {
       { id: 1, name: "a", qty: 1 },
       { id: 2, name: "a", qty: 2 },
     ]);
-    const w = watch(adapter.createLiveGroupSummary({ grouping: [{ column: "name" }] }));
+    const w = watch(
+      adapter.createLiveGroupSummary({ grouping: [{ column: "name" }] }),
+    );
     expect((await w.next()).rows).toEqual([{ name: "a", _count: 2 }]);
 
     collection.insert({ id: 3, name: "b", qty: null });
@@ -140,7 +198,9 @@ describe("live updates", () => {
     const handle = adapter.createLiveQuery({});
     const w = watch(handle);
     expect((await w.next()).rows).toHaveLength(2);
-    await handle.update({ filters: [{ id: "f", field: "name", operator: "equals", value: "b" }] });
+    await handle.update({
+      filters: [{ id: "f", field: "name", operator: "equals", value: "b" }],
+    });
     expect(names(await w.next())).toEqual(["b"]);
   });
 });
@@ -155,18 +215,26 @@ describe("row shape and errors", () => {
   it("invalid input is reported as state.error with its message", async () => {
     const { adapter } = await setup([{ id: 1, name: "a", qty: 1 }]);
     const bad = await watch(
-      adapter.createLiveQuery({ filters: [{ id: "f", field: "qty", operator: "equals", value: "abc" }] }),
+      adapter.createLiveQuery({
+        filters: [{ id: "f", field: "qty", operator: "equals", value: "abc" }],
+      }),
     ).next();
     expect(bad.error?.message).toMatch(/Invalid number for column "qty"/);
 
-    const unknown = await watch(adapter.createLiveQuery({ sorting: [{ column: "nope", direction: "asc" }] })).next();
+    const unknown = await watch(
+      adapter.createLiveQuery({
+        sorting: [{ column: "nope", direction: "asc" }],
+      }),
+    ).next();
     expect(unknown.error?.message).toMatch(/not in the allowed columns/);
   });
 
   it("executeCount rejects unknown filter columns", async () => {
     const { adapter } = await setup([{ id: 1, name: "a", qty: 1 }]);
     await expect(
-      adapter.executeCount({ filters: [{ id: "f", field: "nope", operator: "equals", value: "x" }] }),
+      adapter.executeCount({
+        filters: [{ id: "f", field: "nope", operator: "equals", value: "x" }],
+      }),
     ).rejects.toThrow(/not in the allowed columns/);
   });
 });
@@ -184,7 +252,9 @@ describe("emissions", () => {
 
     const empty: LiveQueryState[] = [];
     adapter
-      .createLiveQuery({ filters: [{ id: "f", field: "name", operator: "equals", value: "zzz" }] })
+      .createLiveQuery({
+        filters: [{ id: "f", field: "name", operator: "equals", value: "zzz" }],
+      })
       .subscribe((s) => {
         if (!s.loading) empty.push(s);
       });
@@ -207,8 +277,14 @@ describe("contract (#58)", () => {
 
   it("init() rejects when there are no columns", async () => {
     const collection = createCollection(
-      localOnlyCollectionOptions<Item, number>({ id: `live-${++seq}`, getKey: (r) => r.id, initialData: [] }),
+      localOnlyCollectionOptions<Item, number>({
+        id: `live-${++seq}`,
+        getKey: (r) => r.id,
+        initialData: [],
+      }),
     );
-    await expect(createTanStackDBAdapter({ collection, columns: [] }).init()).rejects.toThrow(/no columns/);
+    await expect(
+      createTanStackDBAdapter({ collection, columns: [] }).init(),
+    ).rejects.toThrow(/no columns/);
   });
 });
