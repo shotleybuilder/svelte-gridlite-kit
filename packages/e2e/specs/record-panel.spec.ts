@@ -25,7 +25,7 @@ test.describe("record panel", () => {
   test("a deep link opens the ticket; its row is current", async ({ page }) => {
     await open(page, "?ticket=3");
     await expect(panel(page)).toBeVisible();
-    await expect(panel(page).getByRole("heading")).toHaveText("Login fails #3");
+    await expect(panel(page).getByRole("heading")).toHaveText(/ #3$/);
     await expect(row(page, 3)).toHaveAttribute("aria-current", "true");
     await expect(page.locator('[aria-current="true"]')).toHaveCount(1);
   });

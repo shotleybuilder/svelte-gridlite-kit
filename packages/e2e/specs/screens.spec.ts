@@ -29,8 +29,18 @@ const ROUTES = [
  */
 async function setGridTheme(page: Page, theme: Theme) {
   await page.emulateMedia({ colorScheme: theme });
+  // Chromium runs init scripts before <html> exists; set it when it appears
   await page.addInitScript((value) => {
-    document.documentElement.dataset.gridliteTheme = value;
+    const set = () => {
+      const html = document.documentElement;
+      if (html) html.dataset.gridliteTheme = value;
+      return Boolean(html);
+    };
+    if (!set()) {
+      new MutationObserver((_, observer) => {
+        if (set()) observer.disconnect();
+      }).observe(document, { childList: true });
+    }
   }, theme);
 }
 

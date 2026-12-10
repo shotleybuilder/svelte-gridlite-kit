@@ -60,7 +60,8 @@
 				const subcat = subcats[i % subcats.length];
 				const brand = brands[i % brands.length];
 				const price = (10 + Math.random() * 490).toFixed(2);
-				const cost = (5 + Math.random() * 200).toFixed(2);
+				// A share of the price, so margin (NUMERIC(5, 2)) stays in range
+				const cost = (parseFloat(price) * (0.3 + Math.random() * 0.6)).toFixed(2);
 				const margin = ((1 - parseFloat(cost) / parseFloat(price)) * 100).toFixed(2);
 				const stock = Math.floor(Math.random() * 500);
 				const reorder = 5 + Math.floor(Math.random() * 50);

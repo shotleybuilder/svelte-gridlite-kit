@@ -133,6 +133,7 @@
 
 <style>
 	.gridlite-record-panel {
+		box-sizing: border-box;
 		background: var(--gl-bg, #fff);
 		border: 1px solid var(--gl-border, #dee2e6);
 		border-radius: 0.5rem;

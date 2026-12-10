@@ -408,6 +408,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 8px 0;
   font-size: 13px;
   color: var(--gl-text-secondary, #495057);
@@ -417,6 +419,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: wrap;
 }
 
 .gridlite-pagination button {
@@ -1148,6 +1151,9 @@
 .gridlite-body.gridlite-has-panel {
   display: flex;
   align-items: flex-start;
+  /* Wraps rather than switching to a column: a container query can't style
+     its own container, only descendants (see the query below) */
+  flex-wrap: wrap;
   gap: 1rem;
   container-type: inline-size;
   container-name: gridlite-body;
@@ -1169,13 +1175,12 @@
 }
 
 @container gridlite-body (max-width: 640px) {
-  .gridlite-has-panel {
-    flex-direction: column;
-    align-items: stretch;
+  .gridlite-has-panel > .gridlite-main,
+  .gridlite-has-panel > .gridlite-record-panel {
+    flex: 0 0 100%;
   }
 
   .gridlite-has-panel > .gridlite-record-panel {
-    flex: none;
     position: static;
     max-height: none;
     overflow: visible;

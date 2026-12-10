@@ -160,7 +160,7 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 | 3 | No open `bug` issues | ✅ none open |
 | 4 | Theming and keyboard accessibility | ✅ R6 (#43, #59) |
 | 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) not cut; SIF still has its own panels (user: 1.0 waits for SIF) |
-| 6 | The e2e specs pass locally on the fleet's Firefox | ⬜ written and type-checked; blocked until the browser SSD is back |
+| 6 | The e2e specs pass locally on the fleet's Firefox | ✅ 39/39 in Firefox, and in Chromium (opt-in), after fixing four bugs the first run found |
 | 7 | Every published package has a README on npm (install, minimal use, links) | ✅ README and MIT LICENSE (Spongl Ltd) in each package; npm includes both whatever `files` says. On npm from the next publish |
 | 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ⬜ |
 | 9 | Lint is either green and gated in CI, or dropped | ✅ the repo is formatted, ESLint is configured, and `pnpm lint` is in CI (user: format all, gate in CI); not yet run on GitHub |
