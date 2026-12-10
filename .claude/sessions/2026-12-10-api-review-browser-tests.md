@@ -1,10 +1,95 @@
 ---
 session: "API Review & Browser Tests"
-status: active
+status: closed
 opened: 2026-12-10
+closed: 2026-12-10
+outcome: success
+
+summary: >
+  Reviewed the public API for 1.0 and narrowed it in 0.14: the sub-components and pglite internals are no
+  longer exported, ignored options are removed, global search is globalSearch everywhere, and core's README
+  states what semver covers. A full browser suite (58 specs, Firefox and Chromium) found a pglite data-loss
+  bug (saves never reached IndexedDB after a transaction), unreadable date and JSON cells, and a11y gaps,
+  all fixed in the published core 0.14.0, pglite 0.10.0 and tanstack-db 0.11.3.
+
+decisions:
+  - what: "Stop exporting the 9 sub-components and pglite's internals in 0.14 (RecordPanel stays)"
+    why: "The user rejected 'no fleet app uses them' as the test, since a public library may have outside users (1,063 downloads a month). The deciding argument: an export is a semver promise, and these props are GridLite's internal wiring, so documenting them would only freeze them"
+    result: "pglite exports 4 names; core exports no sub-components; re-adding one later is a minor"
+  - what: "Remove accepted-but-ignored options now, and plan them as 1.x features"
+    why: "The user wanted them on the roadmap between 1.0 and 2.0, and a 1.0 type shouldn't promise a no-op. Adding an option later is non-breaking"
+    result: "minWidth/maxWidth, presets, sortingMode, tfoot and the bar class names are listed in the roadmap's 1.x features"
+  - what: "globalFilter becomes globalSearch everywhere; applyConfig accepts the old key at runtime"
+    why: "There were three names for one thing; no fleet app used globalFilter; grid states saved by older versions must still apply"
+    result: "GridState.globalSearch, setGlobalSearch(); a regression test covers the old key"
+  - what: "Fix PGLite's missing sync in the adapter (durableTransaction), not by avoiding transactions"
+    why: "The transactions from #57 prevent interleaved DELETE/INSERT saves; the bug is PGLite 0.5.5 skipping syncToFs while its transaction flag is set, COMMIT included"
+    result: "All 3 transaction sites (saveColumnState, deleteView, migrations) sync after commit; tests fail without the fix"
+  - what: "Default display of raw values via an exported displayValue(): DATE as YYYY-MM-DD, timestamps in local time, JSON compact"
+    why: "Date.toString() (with timezone names) and [object Object] showed in every app that didn't pass a format"
+    result: "Used by cells, group labels, the default row detail and the cell menu"
+  - what: "Group header rows keep table semantics, with a button carrying aria-expanded inside"
+    why: "The same role=button problem R7 fixed for data rows; it was found from the accessibility snapshot"
+    result: "The row stays clickable for the mouse; the button handles the keyboard and screen readers"
+
+metrics:
+  tests: { core: 393, core_component: 77, pglite: 91, tanstack_db: 60, conformance: 103 }
+  e2e: { specs: 58, firefox: "58/58", chromium: "58/58", new: "grid 14, persistence 1, screens +4" }
+  api: { core_components_unexported: 9, pglite_exports_before: 17, pglite_exports_after: 4, dead_options_removed: 9, grid_lite_props_documented: "19/19 (was 9)" }
+  bugs_found_by_browser: { product: 4, spec_mistakes: 4 }
+
+lessons:
+  - title: "PGLite (0.5.5) doesn't sync to IndexedDB/OPFS after transaction()"
+    detail: "Queries inside a transaction, and its COMMIT, run with the transaction flag set, so syncToFs is skipped. The writes persist only when a later ordinary query runs. Call db.syncToFs() after every transaction on a persistent database. In-memory tests never show it."
+    tag: adapter
+  - title: "Debug probes can hide the bug they're probing"
+    detail: "Every debug script queried the database (window.__db) before reloading. That query flushed the pending writes, so the scripts passed while the spec failed. The first probe without the query showed the loss, and I'd overlooked its output. Compare probe runs with and without the probe."
+    tag: testing
+  - title: "A seed with ON CONFLICT DO NOTHING can't prove persistence"
+    detail: "The 'data persists' test passed whether or not anything persisted, because the reload re-seeded. Assert on state only the earlier session could have written."
+    tag: testing
+  - title: "An accessibility snapshot of a real page is a fast audit"
+    detail: "One ariaSnapshot() of the main demo surfaced the Date.toString and [object Object] cells, an unnamed select, role=button group rows, an '×' button name and missing aria-expanded, before any spec was written. It's also how the role and label selectors were chosen."
+    tag: testing
+  - title: "Ask what an export promises, not who uses it"
+    detail: "Fleet usage told us removing exports was cheap, not whether it was right. The user pointed out a public library has unknown users. The useful framing for the decision was the semver cost of each export."
+    tag: packaging
+  - title: "Playwright hangs clicking a very wide table row in Firefox"
+    detail: "Clicking a 2040px colspan <tr> inside an overflow wrapper stalls at 'scrolling into view', though the element is visible and stable. Click a child control instead, which matches what a user does."
+    tag: testing
+  - title: "Line-based deletion of debug code breaks after Prettier reflows it"
+    detail: "Prettier spread one-line debug statements over several lines, so deleting lines matching DBG left fragments and syntax errors. Remove debug code with exact Edit calls, or before formatting."
+    tag: tooling
+
+artifacts:
+  - packages/core/src/lib/index.ts
+  - packages/core/src/lib/types.ts
+  - packages/core/src/lib/GridLite.svelte
+  - packages/core/src/lib/utils/formatters.ts
+  - packages/core/src/lib/components/FilterCondition.svelte
+  - packages/core/src/lib/components/CellContextMenu.svelte
+  - packages/core/src/lib/styles/gridlite.css
+  - packages/core/src/tests/r8.svelte.test.ts
+  - packages/core/README.md
+  - packages/pglite/src/index.ts
+  - packages/pglite/src/transaction.ts
+  - packages/pglite/src/views.ts
+  - packages/pglite/src/migrations.ts
+  - packages/demo/src/routes/examples/persistence/+page.svelte
+  - packages/e2e/specs/grid.spec.ts
+  - packages/e2e/specs/persistence.spec.ts
+  - CHANGELOG.md
+
+depends_on:
+  - 2026-12-10-issue-65-v1.md
+  - 2026-12-09-release-roadmap.md
+
+enables:
+  - Cutting 1.0.0 once SIF reports on the record panel (SIF's pending session targets 0.14)
+  - The 1.x features listed in the roadmap (minWidth/maxWidth, presets, sortingMode, tfoot, bar classes)
 ---
 
-# Session: API Review & Browser Tests (ACTIVE)
+# Session: API Review & Browser Tests (CLOSED)
 
 ## Problem
 
@@ -26,13 +111,13 @@ opened: 2026-12-10
 - ✅ e2e: columns (menu, hide/show, reorder, resize by mouse and keyboard, rename) and keyboard cell navigation
 - ✅ e2e: pagination, global search, and saved views or column layout persisting across a reload (IndexedDB PGLite)
 - ✅ Fix what the browser run finds; Firefox and Chromium green (58/58 each)
-- ✅ Release the fixes and API changes as 0.14: cut 2026-12-10 (core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3); awaiting publish
+- ✅ Release the fixes and API changes as 0.14: published 2026-12-10 (core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3)
 
 ## Dependencies
 
 - ✅ R7 published (core 0.13.0, pglite 0.9.2, tanstack-db 0.11.2); see `2026-12-10-issue-65-v1.md`
 - ✅ `packages/e2e` on the fleet standard, with the browsers in the shared cache (the SSD is back)
-- ⬜ SIF's record-panel report: doesn't block this session, but blocks the 1.0 cut
+- ⏸️ SIF's record-panel report (deferred: it blocks the 1.0 cut, not this session. SIF's pending session targets 0.14)
 
 ## API inventory and review
 
