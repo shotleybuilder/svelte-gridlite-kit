@@ -25,10 +25,10 @@ The 1.0 release candidate: fixes from SIF's adoption report (core 0.10 → 0.14,
 ### Affected packages
 
 - `@shotleybuilder/svelte-gridlite-kit` 0.14.0 → 1.0.0-rc.0.
-- `@shotleybuilder/gridlite-adapter-pglite` 0.10.0 → 0.10.1 (peer `^0.14.0 || ^1.0.0-rc.0`; no code changes).
-- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.3 → 0.11.4 (peer `^0.14.0 || ^1.0.0-rc.0`; no code changes).
+- `@shotleybuilder/gridlite-adapter-pglite` 0.10.0 → 0.10.1 (peer `^1.0.0-rc.0`; no code changes).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.3 → 0.11.4 (peer `^1.0.0-rc.0`; no code changes).
 
-Publish core first, with `--tag next` so `latest` stays on 0.14.0 until 1.0.0.
+Publish core first. Publish all three with `--tag next`, so `latest` stays on core 0.14.0, pglite 0.10.0 and tanstack-db 0.11.3 until 1.0.0. The adapters' peer `^1.0.0-rc.0` covers the release candidates and every 1.x, so 1.0.0 won't need new adapter releases.
 
 ## core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3 — 2026-12-10
 

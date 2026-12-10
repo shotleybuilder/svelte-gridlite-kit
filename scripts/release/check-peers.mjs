@@ -3,8 +3,9 @@
 // include the core package's current version, or leaks `workspace:` (npm
 // publish doesn't rewrite it). Guards against #27, #30, #35 and #41.
 //
-// Peer ranges must be a caret range (^X.Y.Z). Under 0.x, ^0.Y.Z matches
-// 0.Y.Z and later patches of 0.Y only.
+// Peer ranges must be a caret range (^X.Y.Z, or ^X.Y.Z-pre for a release
+// candidate). Under 0.x, ^0.Y.Z matches 0.Y.Z and later patches of 0.Y only.
+// ^1.0.0-rc.0 matches the 1.0.0 release candidates and every 1.x.
 import { readFileSync } from "node:fs";
 
 const read = (path) =>
@@ -17,8 +18,11 @@ const adapters = [
 
 const parse = (v) => v.split(".").map(Number);
 function caretIncludes(range, version) {
-  const m = /^\^(\d+\.\d+\.\d+)$/.exec(range);
+  const m = /^\^(\d+\.\d+\.\d+)(-[0-9A-Za-z.]+)?$/.exec(range);
   if (!m) return false;
+  // A prerelease version only matches a range with a prerelease on the same X.Y.Z
+  const pre = version.includes("-");
+  if (pre && !(m[2] && version.split("-")[0] === m[1])) return false;
   const [rMaj, rMin, rPat] = parse(m[1]);
   const [vMaj, vMin, vPat] = parse(version.split("-")[0]);
   if (rMaj > 0)

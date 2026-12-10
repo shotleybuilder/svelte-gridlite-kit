@@ -45,4 +45,4 @@ SIF upgraded from core 0.10 to 0.14 and adopted the record panel on two grids. I
 
 ## Release
 
-core 1.0.0-rc.0, with pglite 0.10.1 and tanstack-db 0.11.4 widening their peer to `^0.14.0 || ^1.0.0-rc.0` (a caret range on 0.14 doesn't match a 1.0 prerelease). Publish with `--tag next`, so `latest` stays on 0.14.0 until 1.0.0.
+core 1.0.0-rc.0, with pglite 0.10.1 and tanstack-db 0.11.4 moving their peer to `^1.0.0-rc.0` (a caret range on 0.14 doesn't match a 1.0 prerelease, and `scripts/release/check-peers.mjs` only accepts a single caret range; it now accepts a prerelease one). Publish all three with `--tag next`, so `latest` stays on 0.14.0 until 1.0.0. The peer also covers 1.x, so 1.0.0 needs no adapter release.
