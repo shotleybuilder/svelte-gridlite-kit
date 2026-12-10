@@ -48,7 +48,7 @@ pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db check # TanStack DB o
 ### Testing
 ```bash
 pnpm test:run                  # Run all tests across all packages
-pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (423 tests)
+pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (427 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (91 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (64 tests)
 pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB conformance (108 tests)
@@ -237,7 +237,7 @@ features={{
 
 - Test framework: Vitest
 - **Core tests** (`packages/core/`): Query builder, pure functions — ~333 tests (`unit` project, Node)
-- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 90 tests (`component` project, jsdom; see `vitest.workspace.ts`)
+- **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 94 tests (`component` project, jsdom; see `vitest.workspace.ts`)
 - **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views — ~91 tests
 - **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, shared sources, Zod 3/4 schemas, storage — ~64 tests
 - **Conformance** (`packages/conformance/`): every descriptor through PGLite and TanStack DB; results must match unless listed in `KNOWN_DIFFERENCES` — 108 tests (incl. `window.test.ts`: infinite-scroll blocks on a separate fixture). Add a case here when changing either adapter's query semantics

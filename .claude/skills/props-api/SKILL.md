@@ -18,11 +18,11 @@ user-invocable: true
 | `columnSpacing` | `ColumnSpacing` | `'normal'` | Column spacing variant. Bindable (`bind:columnSpacing`). |
 | `toolbarLayout` | `ToolbarLayout` | `'airtable'` | Toolbar arrangement preset |
 | `theme` | `'light' \| 'dark'` | — | Built-in palette (since 0.12). Unset, the grid uses inherited `--gl-*` tokens, light by default. See the Styling skill. |
-| `onRowClick` | `(row) => void` | — | Row click callback |
+| `onRowClick` | `(row) => void` | — | Row click (or Enter on a cell) callback. With row detail on, it runs after `canChangeDetail` allows the change, and not at all on a refusal (since 1.0). |
 | `onStateChange` | `(state) => void` | — | State change callback |
 | `detailRowId` | `string \| null` | `null` | Bindable (since 0.13): the open row detail's id, the `config.rowKey` value (`#<index>` without one). Set it to open a row, e.g. from a `?id=` deep link; `null` closes. |
 | `detailLabel` | `string` | `'Row details'` | Accessible name (and panel header) of the row detail. |
-| `onDetailChange` | `(e: DetailChangeEvent) => void` | — | `{ id, row, reason }`, with reason `'open' \| 'navigate' \| 'close' \| 'left-view'`. `left-view`: the open row is no longer among the rows on screen (filtered out, paged away, deleted). |
+| `onDetailChange` | `(e: DetailChangeEvent) => void` | — | `{ id, row, reason }`, with reason `'open' \| 'navigate' \| 'close' \| 'set' \| 'left-view'`. `open`, `navigate` and `close` are user actions. `set` (since 1.0): your code changed `detailRowId`, e.g. a deep link; `row` is null until the row is on screen. `left-view`: the open row is no longer among the rows on screen (filtered out, paged away, deleted). |
 | `canChangeDetail` | `(nextId) => boolean \| Promise<boolean>` | — | Guard against losing unsaved work: return false to keep the current row open. Called for close, prev/next and clicking another row; not for changes you make through `detailRowId`. |
 
 ## Creating an Adapter

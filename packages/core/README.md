@@ -47,7 +47,7 @@ Columns are discovered from the schema when `config.columns` is omitted. PGLite 
 - **Sorting, grouping** up to 3 levels with aggregates, **pagination** or a capped unpaginated view, **global search**
 - **Columns:** show/hide, reorder, resize, rename; the layout is saved through the adapter
 - **Saved views** per grid
-- **Row detail** as a modal or a non-modal **record panel** beside the grid (`rowDetailMode: 'panel'`)
+- **Row detail** as a modal or a non-modal **record panel** beside the grid (`rowDetailMode: 'panel'`). The panel is an `<aside>` named by `detailLabel`, so tests find it with `getByRole('complementary', { name })`
 - **Theming** with `--gl-*` custom properties, and an opt-in dark palette (`theme="dark"`)
 - **Keyboard and screen-reader access:** menus, header actions, cell navigation, `aria-sort`
 

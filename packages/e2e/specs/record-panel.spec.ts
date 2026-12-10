@@ -23,11 +23,16 @@ test.describe("record panel", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
   test("a deep link opens the ticket; its row is current", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
     await open(page, "?ticket=3");
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).getByRole("heading")).toHaveText(/ #3$/);
     await expect(row(page, 3)).toHaveAttribute("aria-current", "true");
     await expect(page.locator('[aria-current="true"]')).toHaveCount(1);
+    // The deep link survives loading (SIF's report: it was dropped first)
+    await expect(page).toHaveURL(/ticket=3/);
+    expect(errors).toEqual([]);
   });
 
   test("sits beside the grid and sticks under the app header", async ({

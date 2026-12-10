@@ -1726,10 +1726,17 @@
 		return key ? String(row[key]) : `#${detailRows.indexOf(row)}`;
 	}
 
-	/** Every change of the open row goes through here: the guard, then the event. */
-	async function requestDetail(nextId: string | null) {
+	/**
+	 * Every user change of the open row goes through here: the guard, then the
+	 * event. `allowed` runs once the change is made (or wasn't needed), never
+	 * when the guard refuses.
+	 */
+	async function requestDetail(nextId: string | null, allowed?: () => void) {
 		const current = detailRowId;
-		if (nextId === current) return;
+		if (nextId === current) {
+			allowed?.();
+			return;
+		}
 		if (canChangeDetail && !(await canChangeDetail(nextId))) return;
 		if (detailRowId !== current) return; // changed while the guard waited
 		const focusWasInPanel = !!detailPanelEl?.contains(document.activeElement);
@@ -1749,9 +1756,11 @@
 						? detailRows[index]
 						: null;
 		if (nextId === null) pendingStep = null;
+		reportedId = nextId; // reported here, so the binding watch doesn't report 'set'
 		detailRowId = nextId;
 		detailSnapshot = row;
 		onDetailChange?.({ id: nextId, row, reason });
+		allowed?.();
 		if (!panelMode) return; // the modal handles its own focus
 		if (reason === 'open') {
 			await tick();
@@ -1789,10 +1798,13 @@
 		if (target !== undefined) void requestDetail(target);
 	}
 
-	/** A row was clicked or Enter was pressed on one of its cells. */
+	/**
+	 * A row was clicked or Enter was pressed on one of its cells. With row
+	 * detail, `onRowClick` waits for `canChangeDetail` and is skipped on a refusal.
+	 */
 	function activateRow(row: Record<string, unknown>) {
-		if (features.rowDetail) void requestDetail(idOf(row));
-		onRowClick?.(row);
+		if (features.rowDetail) void requestDetail(idOf(row), () => onRowClick?.(row));
+		else onRowClick?.(row);
 	}
 
 	// Flatten the group tree into a renderable list of items
@@ -2205,13 +2217,28 @@
 
 	// Keep the snapshot fresh while the row is on screen; report when it leaves.
 	let lastDetail: { id: string | null; inView: boolean } = { id: null, inView: false };
+	/** The last id reported to onDetailChange (as open, navigate, close or set). */
+	let reportedId: string | null = null;
 	$effect(() => {
+		const id = detailRowId;
+		// Changed through the binding (a deep link, or the app): report it
+		if (id !== reportedId) {
+			reportedId = id;
+			untrack(() => {
+				const row =
+					id === null
+						? null
+						: mode === 'scroll'
+							? scrollRowById(id)
+							: (detailRows[detailIds.indexOf(id)] ?? null);
+				onDetailChange?.({ id, row, reason: 'set' });
+			});
+		}
 		if (mode === 'scroll') {
 			// Scroll mode watches the open row with a query of its own (watchDetail)
-			lastDetail = { id: detailRowId, inView: false };
+			lastDetail = { id, inView: false };
 			return;
 		}
-		const id = detailRowId;
 		const inView = detailIndex >= 0;
 		if (inView) detailSnapshot = detailRows[detailIndex];
 		const prev = lastDetail;

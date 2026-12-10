@@ -328,3 +328,80 @@ describe("#65 rows keep table semantics; modal tracks by id", () => {
     expect(document.querySelector(".test-detail")!.textContent).toBe("2:bob");
   });
 });
+
+describe("1.0 rc: SIF's report", () => {
+  it("setting detailRowId through the binding reports 'set', unguarded", async () => {
+    const guard = vi.fn(() => false);
+    const { container, rerender, events } = await setup({
+      rowDetail: detail,
+      canChangeDetail: guard,
+    });
+    await rerender({ detailRowId: "3" });
+    await settle();
+    await rerender({ detailRowId: "99" });
+    await settle();
+    await rerender({ detailRowId: null });
+    await settle();
+    expect(panel(container)).toBeNull();
+    expect(guard).not.toHaveBeenCalled();
+    expect(events.map((e) => [e.reason, e.id, e.row?.name ?? null])).toEqual([
+      ["set", "3", "cat"],
+      ["set", "99", null],
+      ["set", null, null],
+    ]);
+  });
+
+  it("a deep link at mount reports 'set' once; user changes after it aren't doubled", async () => {
+    const { container, events } = await setup({
+      rowDetail: detail,
+      detailRowId: "2",
+    });
+    expect(text(container)).toBe("2:bob");
+    await fireEvent.click(rowByName(container, "cat"));
+    await settle();
+    await fireEvent.keyDown(panel(container)!, { key: "Escape" });
+    await settle();
+    expect(events.map((e) => [e.reason, e.id])).toEqual([
+      ["set", "2"],
+      ["navigate", "3"],
+      ["close", null],
+    ]);
+  });
+
+  it("onRowClick waits for canChangeDetail and is skipped on a refusal", async () => {
+    let allow = true;
+    const order: string[] = [];
+    const onRowClick = vi.fn((row: Row) => order.push(`click ${row.id}`));
+    const { container } = await setup({
+      rowDetail: detail,
+      canChangeDetail: async () => {
+        order.push("guard");
+        return allow;
+      },
+      onDetailChange: (e: DetailChangeEvent) =>
+        order.push(`${e.reason} ${e.id}`),
+      onRowClick,
+    });
+    await fireEvent.click(rowByName(container, "ann"));
+    await settle();
+    allow = false;
+    await fireEvent.click(rowByName(container, "cat"));
+    await settle();
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(["guard", "open 1", "click 1", "guard"]);
+    // Clicking the open row again needs no change, so it isn't guarded
+    await fireEvent.click(rowByName(container, "ann"));
+    await settle();
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("the panel is a complementary landmark named by detailLabel", async () => {
+    const { container, getByRole } = await setup({
+      rowDetail: detail,
+      detailLabel: "Case",
+    });
+    await fireEvent.click(rowByName(container, "bob"));
+    await settle();
+    expect(getByRole("complementary", { name: "Case" })).toBe(panel(container));
+  });
+});

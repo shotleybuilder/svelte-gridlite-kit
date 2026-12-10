@@ -346,7 +346,9 @@ describe("#64 row detail in scroll mode", () => {
     await settleBlocks();
     expect(pages(adapter)).toContain(1);
     expect(guard).toHaveBeenCalledWith("101");
-    expect(events).toEqual([]); // vetoed (opening through the binding emits nothing)
+    // Vetoed: only the binding's 'set' was reported
+    expect(events.map((e) => [e.reason, e.id])).toEqual([["set", "100"]]);
+    expect(events[0].row).toMatchObject({ id: 100 });
 
     guard.mockResolvedValue(true);
     await fireEvent.click(next);
