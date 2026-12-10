@@ -21,7 +21,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ R4 tanstack-db 0.10.0: adapter parity (published 2026-12-09)
 - ✅ R5 core 0.11.0 + pglite 0.9.0 + tanstack-db 0.11.0: contract and persistence (breaking) (published 2026-12-09)
 - ✅ R6 core 0.12.0: theming, accessibility, performance (published 2026-12-10)
-- ⬜ R7 core 0.13.0: record panel (#65), CI
+- ⬜ R7 core 0.13.0: record panel (#65), CI. Cut 2026-12-10 (pglite 0.9.2, tanstack-db 0.11.2); awaiting publish
 - ✅ Evaluate pnpm 12 (adopted 12.28.0, 2026-12-10) (bump the `packageManager` pin in its own commit, between releases)
 - ⬜ Define 1.0 criteria and schedule; cut 1.0.0 (in `2026-12-10-issue-65-v1.md`)
 
@@ -159,7 +159,7 @@ Criteria, checked 2026-12-10 (session `2026-12-10-issue-65-v1.md`). 1.0.0 is a s
 | 2 | CI runs on GitHub and is green: check, all four test suites, package, build | ✅ first run green (2026-12-10, 122 s), pnpm 12 included |
 | 3 | No open `bug` issues | ✅ none open |
 | 4 | Theming and keyboard accessibility | ✅ R6 (#43, #59) |
-| 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) not cut; SIF still has its own panels (user: 1.0 waits for SIF) |
+| 5 | The record panel (#65) has shipped in a minor and a real consumer (SIF) has used it | ⬜ R7 (0.13.0) cut, awaiting publish; then SIF adopts it, replacing its own panels (user: 1.0 waits for SIF) |
 | 6 | The e2e specs pass locally on the fleet's Firefox | ✅ 39/39 in Firefox, and in Chromium (opt-in), after fixing four bugs the first run found |
 | 7 | Every published package has a README on npm (install, minimal use, links) | ✅ README and MIT LICENSE (Spongl Ltd) in each package; npm includes both whatever `files` says. On npm from the next publish |
 | 8 | The public API is reviewed and the stability promise written: what semver covers (props, `GridConfig`/`GridFeatures`, `QueryAdapter`, exported types, `--gl-*` tokens, documented `.gridlite-*` classes) and what it doesn't (internal markup) | ⬜ |

@@ -1,5 +1,52 @@
 # Changelog
 
+## core 0.13.0, pglite 0.9.2, tanstack-db 0.11.2 — 2026-12-10
+
+Release R7: the record panel. Core only; the adapter contract is unchanged. The adapters get patch releases that widen their core peer to `^0.13.0` and add a README and LICENSE. This is the last 0.x minor planned before 1.0.
+
+### Added
+
+- **Record panel** (#65): `features.rowDetailMode: 'panel'` shows the row detail beside the grid instead of in a modal. It's the "back of the card": a few columns in the grid, every field in the panel.
+  - It isn't modal: the grid stays usable, and clicking another row shows that row.
+  - It sticks to the top of the viewport while the grid scrolls. Set `--gl-panel-top` to clear a sticky app header, and `--gl-panel-width` to resize it (default 40%).
+  - When the grid is narrower than 640px, the panel stacks under it (a container query, so it follows the grid's width, not the window's).
+  - Keyboard: Enter on a cell opens the row; Escape closes; Alt+↑/↓ moves to the previous or next row; on close, focus returns to the row's cell.
+  - Without a `rowDetail` snippet, it lists every column, including hidden ones.
+  - Exported as `RecordPanel` for your own layouts.
+- **Open-row state in both modes:**
+  - `detailRowId` (bindable) is the open row's `config.rowKey` value. Bind it to the URL for deep links.
+  - `onDetailChange({ id, row, reason })`: the reason is `'open'`, `'navigate'`, `'close'` or `'left-view'`.
+  - `canChangeDetail(nextId)`, which may be async, returns `false` to keep the current row open, for example while there's unsaved work.
+  - `detailLabel` names the panel or modal for screen readers.
+- **`features.rowDetailCloseWhenHidden`.** By default, when a filter or update removes the open row from the results, the detail keeps showing its last snapshot and emits `'left-view'` once. With this flag set, it closes instead.
+- **`rowDetail` snippet context.** The snippet receives `{ row, id, close, prev, next, hasPrev, hasNext }`.
+- **The open row is marked** with `aria-current="true"` and the `gridlite-row-open` class (`--gl-row-open-bg`, plus an accent bar).
+- **The adapters have npm READMEs and every package ships a LICENSE** (MIT, Spongl Ltd).
+
+### Changed
+
+- **Rows keep their table semantics.** In 0.12, a row with row detail had `role="button"` and its own tab stop. That hid it from screen readers as a table row, and it took focus from the cell navigation. A row is now clickable (`gridlite-row-clickable`), and **Enter on a focused cell** opens it. Tests or styles that targeted `tr[role=button]` need updating.
+- **The modal tracks its row by `config.rowKey`, not by position.** It used to hold a row index, so a live update or re-sort could swap the open row for another.
+- **`rowDetailMode` is `'modal' | 'panel'`.** `'drawer'` and `'inline'` were listed in the type but never implemented, and are removed.
+
+### Fixed
+
+- **The pagination bar overflowed narrow screens.** On a 390px phone it was 10px too wide, so the whole page scrolled sideways. It now wraps.
+
+### Tests
+
+- 13 component tests for the panel and row-detail state (core: 384).
+- New `packages/e2e` (private): Playwright specs for the record panel and for every demo route at phone and desktop width in light and dark. They follow the Sertantai fleet's e2e standard and run locally, not in CI. Their first run found the pagination overflow, and that the panel failed to stack under a narrow grid; both are fixed in this release.
+- CI on GitHub Actions: type-check, tests, lint (Prettier and ESLint, now configured; the repo was formatted in one commit, listed in `.git-blame-ignore-revs`), package and build.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.12.0 → 0.13.0.
+- `@shotleybuilder/gridlite-adapter-pglite` 0.9.1 → 0.9.2 (peer `^0.13.0`; README and LICENSE; no code changes).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.1 → 0.11.2 (peer `^0.13.0`; README and LICENSE; no code changes).
+
+Publish core first.
+
 ## core 0.12.0, pglite 0.9.1, tanstack-db 0.11.1 — 2026-12-09
 
 Release R6: theming, accessibility, performance and the aggrid layout. Core only; nothing changes in the adapter contract. The adapters get patch releases that only widen their core peer to `^0.12.0`.
