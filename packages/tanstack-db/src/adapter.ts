@@ -33,9 +33,15 @@ import {
   paginate,
   sortFlat,
   type Predicate,
+  type Row,
   type Schema,
 } from "./engine.js";
-import { createDerivedHandle, snapshot, type CompiledQuery } from "./live.js";
+import {
+  createDerivedHandle,
+  SharedSources,
+  snapshot,
+  type CompiledQuery,
+} from "./live.js";
 import { deriveColumnsFromZodSchema } from "./schema.js";
 import { InMemoryStorage, type StorageProvider } from "./storage.js";
 
@@ -63,6 +69,8 @@ export class TanStackDBAdapter implements QueryAdapter {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private schemaOption?: { shape: Record<string, any> };
   private columnsOption?: ColumnMetadata[];
+  /** Flat queries over the same filters and sort share one live collection (#64). */
+  private sources: SharedSources;
 
   constructor(options: TanStackDBAdapterOptions) {
     if (!options.collection) {
@@ -75,6 +83,7 @@ export class TanStackDBAdapter implements QueryAdapter {
     this.columnsOption = options.columns;
     this.schemaOption = options.schema;
     this.storage = options.storage ?? new InMemoryStorage();
+    this.sources = new SharedSources(this.collection);
   }
 
   // ─── Lifecycle ────────────────────────────────────────────────────────────
@@ -125,6 +134,7 @@ export class TanStackDBAdapter implements QueryAdapter {
       fields: this.fields,
       compile,
       descriptor,
+      sources: this.sources,
     });
   }
 
@@ -140,10 +150,23 @@ export class TanStackDBAdapter implements QueryAdapter {
       // Validate sort columns up front so bad input fails like it does in SQL
       sortFlat([], q.sorting, this.schema);
       paginate([], q.page, q.pageSize);
+      const prepare = (rows: Row[]) => sortFlat(rows, q.sorting, this.schema);
+      const slice = (sorted: Row[]) => paginate(sorted, q.page, q.pageSize);
       return {
         predicate,
-        derive: (rows) =>
-          paginate(sortFlat(rows, q.sorting, this.schema), q.page, q.pageSize),
+        derive: (rows) => slice(prepare(rows)),
+        share: {
+          key: JSON.stringify([
+            q.filters ?? [],
+            q.filterLogic ?? "and",
+            q.globalSearch ?? "",
+            q.searchColumns ?? null,
+            q.sorting ?? [],
+          ]),
+          prepare,
+          slice,
+          unfiltered: !q.filters?.length && !q.globalSearch,
+        },
       };
     });
   }

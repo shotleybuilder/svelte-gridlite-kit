@@ -288,3 +288,92 @@ describe("contract (#58)", () => {
     ).rejects.toThrow(/no columns/);
   });
 });
+
+describe("#64 blocks over one result share a live collection", () => {
+  const rows = [1, 2, 3, 4, 5, 6].map((id) => ({
+    id,
+    name: `n${id}`,
+    qty: id % 2,
+  }));
+  const SORT = [
+    { column: "qty", direction: "asc" as const },
+    { column: "id", direction: "asc" as const },
+  ];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const shared = (adapter: unknown) => (adapter as any).sources.size as number;
+
+  it("blocks with the same filters and sort share one source; it's released with the last", async () => {
+    const { adapter } = await setup(rows);
+    const b0 = adapter.createLiveQuery({ sorting: SORT, page: 0, pageSize: 2 });
+    const b1 = adapter.createLiveQuery({ sorting: SORT, page: 1, pageSize: 2 });
+    expect(names(await watch(b0).next())).toEqual(["n2", "n4"]);
+    expect(names(await watch(b1).next())).toEqual(["n6", "n1"]);
+    expect(shared(adapter)).toBe(1);
+
+    const other = adapter.createLiveQuery({
+      filters: [{ id: "f", field: "qty", operator: "equals", value: 1 }],
+      sorting: SORT,
+      page: 0,
+      pageSize: 2,
+    });
+    expect(names(await watch(other).next())).toEqual(["n1", "n3"]);
+    expect(shared(adapter)).toBe(2);
+
+    await b0.destroy();
+    expect(shared(adapter)).toBe(2);
+    await b1.destroy();
+    await other.destroy();
+    expect(shared(adapter)).toBe(0);
+  });
+
+  it("a write shifts rows across block boundaries in every block", async () => {
+    const { adapter, collection } = await setup(rows);
+    const w0 = watch(
+      adapter.createLiveQuery({ sorting: SORT, page: 0, pageSize: 2 }),
+    );
+    const w1 = watch(
+      adapter.createLiveQuery({ sorting: SORT, page: 1, pageSize: 2 }),
+    );
+    await w0.next();
+    await w1.next();
+    collection.insert({ id: 0, name: "n0", qty: 0 });
+    expect(names(await w0.next())).toEqual(["n0", "n2"]);
+    expect(names(await w1.next())).toEqual(["n4", "n6"]);
+  });
+
+  it("filtered blocks follow rows leaving the filter", async () => {
+    const { adapter, collection } = await setup(rows);
+    const filters = [
+      { id: "f", field: "qty", operator: "equals" as const, value: 1 },
+    ];
+    const w0 = watch(
+      adapter.createLiveQuery({ filters, sorting: SORT, page: 0, pageSize: 2 }),
+    );
+    const w1 = watch(
+      adapter.createLiveQuery({ filters, sorting: SORT, page: 1, pageSize: 2 }),
+    );
+    expect(names(await w0.next())).toEqual(["n1", "n3"]);
+    expect(names(await w1.next())).toEqual(["n5"]);
+    collection.update(1, (d) => {
+      d.qty = 0;
+    });
+    expect(names(await w0.next())).toEqual(["n3", "n5"]);
+    expect(names(await w1.next())).toEqual([]);
+  });
+
+  it("update() moves a handle to another source and releases the old one", async () => {
+    const { adapter } = await setup(rows);
+    const h = adapter.createLiveQuery({ sorting: SORT, page: 0, pageSize: 2 });
+    const w = watch(h);
+    await w.next();
+    await h.update({
+      sorting: [{ column: "id", direction: "desc" }],
+      page: 0,
+      pageSize: 2,
+    });
+    expect(names(await w.next())).toEqual(["n6", "n5"]);
+    expect(shared(adapter)).toBe(1);
+    await h.destroy();
+    expect(shared(adapter)).toBe(0);
+  });
+});
