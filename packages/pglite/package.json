@@ -1,6 +1,6 @@
 {
   "name": "@shotleybuilder/gridlite-adapter-pglite",
-  "version": "0.9.2",
+  "version": "0.10.0",
   "description": "PGLite adapter for svelte-gridlite-kit",
   "author": "Sertantai",
   "license": "MIT",
@@ -31,7 +31,7 @@
   },
   "peerDependencies": {
     "@electric-sql/pglite": ">=0.5.0 <0.7.0",
-    "@shotleybuilder/svelte-gridlite-kit": "^0.13.0"
+    "@shotleybuilder/svelte-gridlite-kit": "^0.14.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.0",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (core 0.14.0, pglite 0.10.0)
+## core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3 — 2026-12-10
 
 The 1.0 API review, and fixes from the first full browser run. This narrows the public API to what 1.0 will promise; see **Stability** in core's README. Nothing changes in the adapter contract or in results.
 
@@ -32,6 +32,21 @@ The 1.0 API review, and fixes from the first full browser run. This narrows the 
 
   The Filter, Sort and Group toggles report `aria-expanded`.
 - **`GridLiteProps` lists every prop.** It used to list 9 of the 19. The component now declares its props with it, so the two can't drift.
+
+### Migration from 0.13
+
+- Replace `globalFilter` with `globalSearch` in `GridState` reads and `applyConfig` calls, and `setGlobalFilter` with `setGlobalSearch`. Saved states with `globalFilter` still apply.
+- Remove any imports of the sub-components or of pglite's internals. Use `<GridLite>`, and the adapter's methods (`adapter.saveView(gridId, view)` and so on).
+- Remove `minWidth`, `maxWidth`, `presets`, `sortingMode` and the `tfoot`/`filterBar`/`sortBar`/`groupBar` class names from configs. They did nothing.
+- Styles or tests that targeted `tr.gridlite-group-row[role=button]` should target `.gridlite-group-toggle`.
+
+### Affected packages
+
+- `@shotleybuilder/svelte-gridlite-kit` 0.13.0 → 0.14.0.
+- `@shotleybuilder/gridlite-adapter-pglite` 0.9.2 → 0.10.0 (fewer exports; saves reach storage; peer `^0.14.0`).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.2 → 0.11.3 (peer `^0.14.0`; no code changes).
+
+Publish core first.
 
 ## core 0.13.0, pglite 0.9.2, tanstack-db 0.11.2 — 2026-12-10
 

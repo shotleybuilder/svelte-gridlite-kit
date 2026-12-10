@@ -26,7 +26,7 @@ opened: 2026-12-10
 - ✅ e2e: columns (menu, hide/show, reorder, resize by mouse and keyboard, rename) and keyboard cell navigation
 - ✅ e2e: pagination, global search, and saved views or column layout persisting across a reload (IndexedDB PGLite)
 - ✅ Fix what the browser run finds; Firefox and Chromium green (58/58 each)
-- ⬜ Release the fixes and API changes as 0.14 if there are any
+- ✅ Release the fixes and API changes as 0.14: cut 2026-12-10 (core 0.14.0, pglite 0.10.0, tanstack-db 0.11.3); awaiting publish
 
 ## Dependencies
 
