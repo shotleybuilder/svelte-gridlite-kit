@@ -20,6 +20,10 @@ export default defineConfig({
         __dirname,
         "../core/src/lib/query/builder.ts",
       ),
+      "@shotleybuilder/svelte-gridlite-kit/errors": path.resolve(
+        __dirname,
+        "../core/src/lib/errors.ts",
+      ),
       "@shotleybuilder/svelte-gridlite-kit": path.resolve(
         __dirname,
         "../core/src/lib/index.ts",

@@ -33,15 +33,20 @@ import type {
 } from "@shotleybuilder/svelte-gridlite-kit/types";
 import { isFilterGroup } from "@shotleybuilder/svelte-gridlite-kit/types";
 import { aggregationAlias } from "@shotleybuilder/svelte-gridlite-kit/builder";
+import {
+  GridLiteQueryError,
+  type QueryErrorCode,
+} from "@shotleybuilder/svelte-gridlite-kit/errors";
 
 export type Row = Record<string, unknown>;
 /** SQL truth value: true, false, or unknown (null). */
 type Truth = boolean | null;
 export type Predicate = (row: Row) => boolean;
 
-export class QueryError extends Error {
-  constructor(message: string) {
-    super(message);
+/** Kept for compatibility; a GridLiteQueryError with the same codes (#70). */
+export class QueryError extends GridLiteQueryError {
+  constructor(code: QueryErrorCode, message: string) {
+    super(code, message);
     this.name = "QueryError";
   }
 }
@@ -63,6 +68,7 @@ export function makeSchema(columns: ColumnMetadata[]): Schema {
 function checkColumn(schema: Schema, column: string): void {
   if (!schema.allowed.has(column)) {
     throw new QueryError(
+      "unknown_column",
       `Column "${column}" is not in the allowed columns list`,
     );
   }
@@ -101,6 +107,7 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
       const n = s === "" ? NaN : Number(s);
       if (!Number.isFinite(n)) {
         throw new QueryError(
+          "invalid_descriptor",
           `Invalid number for column "${column}": ${JSON.stringify(value)}`,
         );
       }
@@ -112,6 +119,7 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
       if (TRUE_WORDS.has(s)) return true;
       if (FALSE_WORDS.has(s)) return false;
       throw new QueryError(
+        "invalid_descriptor",
         `Invalid boolean for column "${column}": ${JSON.stringify(value)}`,
       );
     }
@@ -119,6 +127,7 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
       const t = toTime(value);
       if (t === null) {
         throw new QueryError(
+          "invalid_descriptor",
           `Invalid date for column "${column}": ${JSON.stringify(value)}`,
         );
       }
@@ -130,6 +139,7 @@ function coerce(value: unknown, kind: Kind, column: string): unknown {
           return JSON.parse(value);
         } catch {
           throw new QueryError(
+            "invalid_descriptor",
             `Invalid JSON for column "${column}": ${JSON.stringify(value)}`,
           );
         }
@@ -285,6 +295,7 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     checkColumn(schema, c.valueColumn);
     if (c.intervalOffset) {
       throw new QueryError(
+        "unsupported",
         "TanStack DB adapter does not support interval offsets. Pre-compute date offsets in your collection data instead.",
       );
     }
@@ -292,6 +303,7 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     const cmp = comparator(c.operator);
     if (!cmp)
       throw new QueryError(
+        "invalid_descriptor",
         `Operator "${c.operator}" does not support column-to-column comparison`,
       );
     const distinct = c.operator === "not_equals"; // IS DISTINCT FROM (#62)
@@ -385,6 +397,7 @@ function compileLeaf(c: FilterCondition, schema: Schema): Test | null {
     }
     default:
       throw new QueryError(
+        "unknown_operator",
         `Unknown filter operator: ${(c as FilterCondition).operator}`,
       );
   }
@@ -549,6 +562,7 @@ export function paginate<T>(rows: T[], page?: number, pageSize?: number): T[] {
     page < 0
   ) {
     throw new QueryError(
+      "invalid_descriptor",
       "page must be a non-negative integer and pageSize a positive integer",
     );
   }
@@ -583,6 +597,7 @@ function aggregateSpecs(grouping: GroupConfig[], schema: Schema): AggSpec[] {
           (existing.fn !== spec.fn || existing.column !== spec.column))
       ) {
         throw new QueryError(
+          "invalid_descriptor",
           `Duplicate aggregate alias: ${JSON.stringify(alias)}`,
         );
       }
@@ -683,11 +698,17 @@ export function groupRows(
     const countAll =
       af.function === "count" && (!af.column || af.column === "*");
     if (!countAll && !af.column)
-      throw new QueryError("Non-count aggregate filters require a column");
+      throw new QueryError(
+        "invalid_descriptor",
+        "Non-count aggregate filters require a column",
+      );
     if (!countAll) checkColumn(schema, af.column!);
     const cmp = comparator(af.operator);
     if (!cmp)
-      throw new QueryError(`Invalid aggregate operator: ${af.operator}`);
+      throw new QueryError(
+        "unknown_operator",
+        `Invalid aggregate operator: ${af.operator}`,
+      );
     return [
       { fn: af.function, column: countAll ? null : af.column!, value, cmp },
     ];

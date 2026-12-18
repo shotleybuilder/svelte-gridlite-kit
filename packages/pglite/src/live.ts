@@ -16,6 +16,7 @@ import type {
   LiveQueryResults,
 } from "@electric-sql/pglite/live";
 import type { ParameterizedQuery } from "@shotleybuilder/svelte-gridlite-kit/types";
+import { toQueryError } from "./errors.js";
 
 // ─── Store Types ────────────────────────────────────────────────────────────
 
@@ -162,7 +163,7 @@ export function createLiveQueryStore<T = Record<string, unknown>>(
       if (isStale(gen)) return;
       setState({
         loading: false,
-        error: err instanceof Error ? err : new Error(String(err)),
+        error: toQueryError(err),
       });
     }
   }

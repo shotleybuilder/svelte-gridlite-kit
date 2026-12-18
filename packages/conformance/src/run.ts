@@ -12,6 +12,10 @@ import type {
   GroupCountDescriptor,
   GroupDetailDescriptor,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
+import {
+  isGridLiteQueryError,
+  type QueryErrorCode,
+} from "@shotleybuilder/svelte-gridlite-kit/errors";
 
 export type Case =
   | { kind: "flat"; name: string; q: QueryDescriptor }
@@ -22,10 +26,13 @@ export type Case =
   | { kind: "distinct"; name: string; column: string }
   | { kind: "range"; name: string; column: string };
 
-/** Errors are results too: both adapters must reject the same bad input. */
+/**
+ * Errors are results too: both adapters must reject the same bad input, with
+ * the same GridLiteQueryError code (null for an uncoded error) (#70).
+ */
 export type Outcome =
   | { ok: true; value: unknown }
-  | { ok: false; error: string };
+  | { ok: false; code: QueryErrorCode | null; error: string };
 
 function firstLoaded(handle: LiveHandle): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
@@ -93,7 +100,11 @@ export async function runCase(
   try {
     return { ok: true, value: await run(adapter, c) };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return {
+      ok: false,
+      code: isGridLiteQueryError(e) ? e.code : null,
+      error: e instanceof Error ? e.message : String(e),
+    };
   }
 }
 

@@ -12,6 +12,7 @@ export default defineConfig({
       "@shotleybuilder/svelte-gridlite-kit/schema": core("query/schema.ts"),
       "@shotleybuilder/svelte-gridlite-kit/adapter": core("adapter.ts"),
       "@shotleybuilder/svelte-gridlite-kit/builder": core("query/builder.ts"),
+      "@shotleybuilder/svelte-gridlite-kit/errors": core("errors.ts"),
       "@shotleybuilder/svelte-gridlite-kit": core("index.ts"),
       "@shotleybuilder/gridlite-adapter-pglite": path.resolve(
         __dirname,

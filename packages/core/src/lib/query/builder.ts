@@ -22,6 +22,7 @@ import type {
   AggregationConfig,
 } from "../types.js";
 import { isFilterGroup, isValidInterval } from "../types.js";
+import { GridLiteQueryError } from "../errors.js";
 
 // ─── Source Resolution ──────────────────────────────────────────────────────
 
@@ -90,16 +91,25 @@ export function quoteIdentifier(
   // embedded double quote, which keeps them injection-safe.
   if (hasAllowlist && allowedColumns!.includes(name)) {
     if (name.length === 0 || name.includes("\0")) {
-      throw new Error(`Invalid column name: ${JSON.stringify(name)}`);
+      throw new GridLiteQueryError(
+        "unknown_column",
+        `Invalid column name: ${JSON.stringify(name)}`,
+      );
     }
     return `"${name.replace(/"/g, '""')}"`;
   }
 
   if (!VALID_IDENTIFIER.test(name)) {
-    throw new Error(`Invalid column name: ${JSON.stringify(name)}`);
+    throw new GridLiteQueryError(
+      "unknown_column",
+      `Invalid column name: ${JSON.stringify(name)}`,
+    );
   }
   if (hasAllowlist) {
-    throw new Error(`Column not found: ${JSON.stringify(name)}`);
+    throw new GridLiteQueryError(
+      "unknown_column",
+      `Column not found: ${JSON.stringify(name)}`,
+    );
   }
   return `"${name}"`;
 }
@@ -186,7 +196,8 @@ function buildComparisonSQL(
     case "less_or_equal":
       return { sql: `${lhs} <= ${rhs}`, params: [] };
     default:
-      throw new Error(
+      throw new GridLiteQueryError(
+        "invalid_descriptor",
         `Operator "${operator}" does not support column-to-column comparison`,
       );
   }
@@ -227,7 +238,8 @@ function buildConditionSQL(
     if (condition.intervalOffset) {
       const trimmed = condition.intervalOffset.trim();
       if (!isValidInterval(trimmed)) {
-        throw new Error(
+        throw new GridLiteQueryError(
+          "invalid_descriptor",
           `Invalid interval: ${JSON.stringify(condition.intervalOffset)}`,
         );
       }
@@ -331,7 +343,8 @@ function buildConditionSQL(
       };
 
     default:
-      throw new Error(
+      throw new GridLiteQueryError(
+        "unknown_operator",
         `Unknown filter operator: ${(condition as FilterCondition).operator}`,
       );
   }
@@ -518,7 +531,10 @@ function mapAggregateOperator(op: AggregateFilterOperator): string {
     case "not_equals":
       return "!=";
     default:
-      throw new Error(`Unknown aggregate filter operator: ${op}`);
+      throw new GridLiteQueryError(
+        "unknown_operator",
+        `Unknown aggregate filter operator: ${op}`,
+      );
   }
 }
 
@@ -543,7 +559,10 @@ export function buildHavingClause(
 
   for (const af of aggregateFilters) {
     if (!VALID_AGGREGATES.includes(af.function)) {
-      throw new Error(`Invalid aggregate function: ${af.function}`);
+      throw new GridLiteQueryError(
+        "invalid_descriptor",
+        `Invalid aggregate function: ${af.function}`,
+      );
     }
 
     let aggExpr: string;
@@ -553,7 +572,10 @@ export function buildHavingClause(
       const col = quoteIdentifier(af.column, allowedColumns);
       aggExpr = `${af.function.toUpperCase()}(${col})`;
     } else {
-      throw new Error("Non-count aggregate filters require a column");
+      throw new GridLiteQueryError(
+        "invalid_descriptor",
+        "Non-count aggregate filters require a column",
+      );
     }
 
     // Skip incomplete or non-numeric values (e.g. a cleared input), as
@@ -679,7 +701,10 @@ export function buildGroupByClause(
     if (group.aggregations) {
       for (const agg of group.aggregations) {
         if (!VALID_AGGREGATES.includes(agg.function)) {
-          throw new Error(`Invalid aggregate function: ${agg.function}`);
+          throw new GridLiteQueryError(
+            "invalid_descriptor",
+            `Invalid aggregate function: ${agg.function}`,
+          );
         }
         const isCountAll =
           agg.function === "count" && (!agg.column || agg.column === "*");
@@ -691,7 +716,8 @@ export function buildGroupByClause(
         const existing = aliases.get(alias);
         if (existing !== undefined) {
           if (existing === expr && alias !== "_count") continue; // exact duplicate
-          throw new Error(
+          throw new GridLiteQueryError(
+            "invalid_descriptor",
             `Duplicate aggregate alias: ${JSON.stringify(alias)}`,
           );
         }
@@ -720,19 +746,24 @@ export function buildGroupByClause(
  */
 export function buildPaginationClause(page: number, pageSize: number): string {
   if (!Number.isSafeInteger(pageSize) || pageSize <= 0) {
-    throw new Error(
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
       `pageSize must be positive and a safe integer, got ${JSON.stringify(pageSize)}`,
     );
   }
   if (!Number.isSafeInteger(page) || page < 0) {
-    throw new Error(
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
       `page must be non-negative and a safe integer, got ${JSON.stringify(page)}`,
     );
   }
 
   const offset = page * pageSize;
   if (!Number.isSafeInteger(offset)) {
-    throw new Error("page * pageSize exceeds the safe integer range");
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
+      "page * pageSize exceeds the safe integer range",
+    );
   }
   return `LIMIT ${pageSize} OFFSET ${offset}`;
 }
@@ -831,7 +862,10 @@ export function buildGroupSummaryQuery(
   } = options;
 
   if (grouping.length === 0) {
-    throw new Error("buildGroupSummaryQuery requires at least one group");
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
+      "buildGroupSummaryQuery requires at least one group",
+    );
   }
 
   const fromClause = resolveFrom(table, source);
@@ -918,7 +952,10 @@ export function buildGroupCountQuery(
   } = options;
 
   if (grouping.length === 0) {
-    throw new Error("buildGroupCountQuery requires at least one group");
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
+      "buildGroupCountQuery requires at least one group",
+    );
   }
 
   const fromClause = resolveFrom(table, source);
@@ -1001,7 +1038,10 @@ export function buildGroupDetailQuery(
   } = options;
 
   if (groupValues.length === 0) {
-    throw new Error("buildGroupDetailQuery requires at least one group value");
+    throw new GridLiteQueryError(
+      "invalid_descriptor",
+      "buildGroupDetailQuery requires at least one group value",
+    );
   }
 
   const fromClause = resolveFrom(table, source);
