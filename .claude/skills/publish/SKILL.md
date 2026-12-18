@@ -7,6 +7,8 @@ Prepare a release and give the user the commands to publish. **Claude CANNOT run
 1. `@shotleybuilder/svelte-gridlite-kit`: `packages/core/`
 2. `@shotleybuilder/gridlite-adapter-pglite`: `packages/pglite/`
 3. `@shotleybuilder/gridlite-adapter-tanstack-db`: `packages/tanstack-db/`
+4. `@shotleybuilder/gridlite-adapter-http`: `packages/http/`
+5. `@shotleybuilder/gridlite-http-conformance`: `packages/http-conformance/` (depends on the HTTP adapter, so it goes after it)
 
 Publish core first; adapters declare it as a peer. Only publish packages whose version actually changed. The demo (`packages/demo/`) is private and never published.
 
@@ -31,7 +33,10 @@ Publish core first; adapters declare it as a peer. Only publish packages whose v
    npm view @shotleybuilder/svelte-gridlite-kit versions --json --prefer-online
    npm view @shotleybuilder/gridlite-adapter-pglite versions --json --prefer-online
    npm view @shotleybuilder/gridlite-adapter-tanstack-db versions --json --prefer-online
+   npm view @shotleybuilder/gridlite-adapter-http versions --json --prefer-online
+   npm view @shotleybuilder/gridlite-http-conformance versions --json --prefer-online
    ```
+   A 404 for a package that was never published is expected.
 
 6. **Commit everything on `main`, session docs included,** so `git status` is clean. The user publishes with pnpm's git checks on, and pnpm refuses to publish from a dirty tree or from any branch other than `main`. Being ahead of `origin` is fine.
 
@@ -43,12 +48,18 @@ Publish core first; adapters declare it as a peer. Only publish packages whose v
 # Core first (adapters depend on it)
 cd packages/core && pnpm build && pnpm publish --access public; cd ../..
 
-# Then adapters (order doesn't matter between these two)
+# Then adapters (order doesn't matter between these three)
 cd packages/pglite && pnpm build && pnpm publish --access public; cd ../..
 cd packages/tanstack-db && pnpm build && pnpm publish --access public; cd ../..
+cd packages/http && pnpm build && pnpm publish --access public; cd ../..
+
+# Then the HTTP conformance runner (it depends on the HTTP adapter)
+cd packages/http-conformance && pnpm build && pnpm publish --access public; cd ../..
 ```
 
 Each publish asks for its own email OTP.
+
+**Prereleases go on `next`.** While core is a 1.0 release candidate, add `--tag next` to every publish above, for example `pnpm publish --access public --tag next`. Then `latest` stays on the last stable release. For a package published for the first time, check its `dist-tags` afterwards.
 
 ## After publishing
 
@@ -57,10 +68,12 @@ Each publish asks for its own email OTP.
    npm view @shotleybuilder/svelte-gridlite-kit version --prefer-online
    npm view @shotleybuilder/gridlite-adapter-pglite version peerDependencies --prefer-online
    npm view @shotleybuilder/gridlite-adapter-tanstack-db version peerDependencies --prefer-online
+   npm view @shotleybuilder/gridlite-adapter-http dist-tags peerDependencies --prefer-online
+   npm view @shotleybuilder/gridlite-http-conformance dist-tags dependencies --prefer-online
    ```
    - **A 404 right after publishing isn't proof it failed.** The registry can take a few minutes to list a new version. To bypass the CDN, query `https://registry.npmjs.org/<scope%2Fname>` with a `Cache-Control: no-cache` header.
    - **`403 … cannot publish over the previously published versions`** means the version is already up: an earlier attempt succeeded.
-   - **Adapter `peerDependencies`** must show a semver range, never `workspace:`.
+   - **Adapter `peerDependencies`** must show a semver range, never `workspace:`, and so must the conformance runner's `dependencies` on the HTTP adapter.
 2. **Record the release:** tick the release in the roadmap session (`.claude/sessions/*-release-roadmap.md`) and close the release's session with `/session-close`.
 3. **Ask before acting outside the repo:** pushing `main` and closing the released GitHub issues are separate decisions. Offer them; don't do them unasked.
 

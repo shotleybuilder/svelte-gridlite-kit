@@ -510,4 +510,16 @@ export const CASES: Case[] = [
     q: { sorting: [{ column: "nope", direction: "asc" }] },
   },
   { kind: "distinct", name: "distinct unknown column", column: "nope" },
+  { kind: "range", name: "range unknown column", column: "nope" },
+  flat("unknown filter operator", [leaf("dept", "sounds_like", "Eng")]),
+  // PGLite: Postgres 22P02 (SQLSTATE class 22); TanStack DB: coercion error
+  flat("number filter with a non-numeric value", [
+    leaf("salary", "greater_than", "abc"),
+  ]),
+  { kind: "flat", name: "negative page", q: { page: -1, pageSize: 2 } },
+  {
+    kind: "groupSummary",
+    name: "unknown grouping column",
+    q: { grouping: [{ column: "nope" }] },
+  },
 ];

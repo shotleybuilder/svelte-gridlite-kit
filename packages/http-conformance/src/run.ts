@@ -1,7 +1,8 @@
 /**
  * Run a case through an adapter and normalise the result, so PGLite's wire
- * types (Date for DATE, bigint/numeric strings for aggregates) compare equal
- * to the plain JS values a TanStack DB collection holds.
+ * types (Date for DATE, bigint/numeric strings for aggregates), the plain JS
+ * values a TanStack DB collection holds, and the HTTP protocol's JSON all
+ * compare equal.
  */
 import type {
   QueryAdapter,
@@ -12,6 +13,22 @@ import type {
   GroupCountDescriptor,
   GroupDetailDescriptor,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
+import {
+  isGridLiteQueryError,
+  type QueryErrorCode,
+} from "@shotleybuilder/svelte-gridlite-kit/errors";
+
+/** The query half of QueryAdapter: all a case needs (#70). */
+export type RunnableAdapter = Pick<
+  QueryAdapter,
+  | "createLiveQuery"
+  | "executeCount"
+  | "createLiveGroupSummary"
+  | "executeGroupCount"
+  | "createLiveGroupDetail"
+  | "getDistinctValues"
+  | "getNumericRange"
+>;
 
 export type Case =
   | { kind: "flat"; name: string; q: QueryDescriptor }
@@ -22,10 +39,13 @@ export type Case =
   | { kind: "distinct"; name: string; column: string }
   | { kind: "range"; name: string; column: string };
 
-/** Errors are results too: both adapters must reject the same bad input. */
+/**
+ * Errors are results too: both adapters must reject the same bad input, with
+ * the same GridLiteQueryError code (null for an uncoded error) (#70).
+ */
 export type Outcome =
   | { ok: true; value: unknown }
-  | { ok: false; error: string };
+  | { ok: false; code: QueryErrorCode | null; error: string };
 
 function firstLoaded(handle: LiveHandle): Promise<Record<string, unknown>[]> {
   return new Promise((resolve, reject) => {
@@ -58,8 +78,12 @@ async function live(
   }
 }
 
+/** A DATE sent over HTTP as midnight UTC, `2020-01-15T00:00:00.000Z` (#70). */
+const MIDNIGHT_UTC = /^\d{4}-\d{2}-\d{2}T00:00:00(\.000)?Z$/;
+
 function normaliseValue(v: unknown): unknown {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === "string" && MIDNIGHT_UTC.test(v)) return v.slice(0, 10);
   if (typeof v === "bigint") return Number(v);
   if (typeof v === "number") return Math.round(v * 1e6) / 1e6;
   return v;
@@ -87,17 +111,21 @@ function normaliseRow(
 const ID_ONLY = (rows: Record<string, unknown>[]) => rows.map((r) => r.id);
 
 export async function runCase(
-  adapter: QueryAdapter,
+  adapter: RunnableAdapter,
   c: Case,
 ): Promise<Outcome> {
   try {
     return { ok: true, value: await run(adapter, c) };
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    return {
+      ok: false,
+      code: isGridLiteQueryError(e) ? e.code : null,
+      error: e instanceof Error ? e.message : String(e),
+    };
   }
 }
 
-async function run(adapter: QueryAdapter, c: Case): Promise<unknown> {
+async function run(adapter: RunnableAdapter, c: Case): Promise<unknown> {
   switch (c.kind) {
     case "flat": {
       const rows = await live(() => adapter.createLiveQuery(c.q));
@@ -142,4 +170,13 @@ async function run(adapter: QueryAdapter, c: Case): Promise<unknown> {
       return r && { min: Number(r.min), max: Number(r.max) };
     }
   }
+}
+
+/** What must match between adapters: the value, or the error's code (not its wording). */
+export type Comparable =
+  | { ok: true; value: unknown }
+  | { ok: false; code: QueryErrorCode | null };
+
+export function comparable(o: Outcome): Comparable {
+  return o.ok ? o : { ok: false, code: o.code };
 }

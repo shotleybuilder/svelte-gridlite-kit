@@ -16,6 +16,14 @@ export type {
   GroupDetailDescriptor,
 } from "./adapter.js";
 
+// Typed query errors (#70)
+export {
+  GridLiteQueryError,
+  isGridLiteQueryError,
+  QUERY_ERROR_CODES,
+} from "./errors.js";
+export type { QueryErrorCode } from "./errors.js";
+
 // Main component
 export { default as GridLite } from "./GridLite.svelte";
 

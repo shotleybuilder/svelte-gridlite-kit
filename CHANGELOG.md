@@ -16,6 +16,36 @@
 
 - **tanstack-db:** flat live queries with the same filters, search and sort now share one live collection and one sorted array; each handle only slices its page. At 100k rows, a second block costs 40 ms instead of 1.2 s. An unfiltered query subscribes to the source collection directly.
 
+## Unreleased: core 1.0.0-rc.1, pglite 0.10.2, tanstack-db 0.11.5, adapter-http 0.1.0, http-conformance 0.1.0
+
+The HTTP adapter (#70): the grid can query a server instead of holding the table. The adapter, its wire protocol and a server conformance runner are new. All adapters now reject bad queries with the same error codes.
+
+### Added
+
+- **Typed query errors** (core, `./errors`): `GridLiteQueryError` with a `code`. The codes are `unknown_column`, `unknown_operator`, `invalid_descriptor`, `unsupported`, `page_size_too_large` and `descriptor_too_large`; `isGridLiteQueryError` and `QUERY_ERROR_CODES` are exported too. The query builder and both adapters now throw it for every rejected query, and the conformance suite compares the codes across adapters.
+- **`@shotleybuilder/gridlite-adapter-http`** (new):
+  - sends each grid query as `GET {base}/{kind}?d=<base64url descriptor>`, with in-flight dedupe, an LRU, single-shot handles and `refresh()`;
+  - `./server` is a Fetch API reference handler over any `QueryAdapter`, with ETag/304, a page-size cap and coded 400s;
+  - the protocol is in its README.
+- **`@shotleybuilder/gridlite-http-conformance`** (new): the `gridlite-http-conformance` CLI checks a server against the protocol. It ships `fixture.sql` and `expected.json` (generated from PGLite).
+
+### Changed
+
+- **pglite:**
+  - `getNumericRange` rejects a column outside the allowlist with `unknown_column`. It returned `null` before, unlike `getDistinctValues` and the TanStack DB adapter.
+  - Postgres data exceptions (SQLSTATE class 22, e.g. `"abc"` in a number filter) reject with `invalid_descriptor`.
+- **tanstack-db:** `getDistinctValues` and `getNumericRange` reject an unknown column with `unknown_column` (they threw a plain `Error`).
+
+### Affected packages
+
+- **Not published yet:** the HTTP packages wait for svelte-gridlite-views#6 (saved views and column state). Core, pglite and tanstack-db can go first.
+- **Versions:** the core-side packages are still 1.0.0-rc.0 / 0.10.1 / 0.11.4 in `package.json`; they're bumped at release, with the adapters' peers on `^1.0.0-rc.1`. All publish with `--tag next`.
+
+### Migration
+
+- Code that matched error messages can match `err.code` instead.
+- If you relied on `getNumericRange` returning `null` for an unknown column (pglite), catch the error or check `getAllowedColumns()` first.
+
 ## core 1.0.0-rc.0, pglite 0.10.1, tanstack-db 0.11.4 — 2026-12-10
 
 The 1.0 release candidate: fixes from SIF's adoption report (core 0.10 → 0.14, the record panel on two grids). Nothing changes in the adapter contract or in results.

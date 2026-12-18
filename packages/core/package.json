@@ -45,6 +45,10 @@
       "types": "./dist/query/builder.d.ts",
       "import": "./dist/query/builder.js"
     },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.js"
+    },
     "./styles": "./dist/styles/gridlite.css"
   },
   "files": [

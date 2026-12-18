@@ -14,6 +14,11 @@
       "@shotleybuilder/gridlite-adapter-pglite": ["../pglite/src/index.ts"],
       "@shotleybuilder/gridlite-adapter-tanstack-db": [
         "../tanstack-db/src/index.ts"
+      ],
+      "@shotleybuilder/gridlite-adapter-http": ["../http/src/index.ts"],
+      "@shotleybuilder/gridlite-adapter-http/server": ["../http/src/server.ts"],
+      "@shotleybuilder/gridlite-http-conformance": [
+        "../http-conformance/src/index.ts"
       ]
     }
   },

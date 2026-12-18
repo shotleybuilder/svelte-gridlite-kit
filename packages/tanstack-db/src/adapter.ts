@@ -43,6 +43,7 @@ import {
   type CompiledQuery,
 } from "./live.js";
 import { deriveColumnsFromZodSchema } from "./schema.js";
+import { GridLiteQueryError } from "@shotleybuilder/svelte-gridlite-kit/errors";
 import { InMemoryStorage, type StorageProvider } from "./storage.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -208,7 +209,10 @@ export class TanStackDBAdapter implements QueryAdapter {
 
   async getDistinctValues(column: string): Promise<string[]> {
     if (!this.allowedColumns.includes(column)) {
-      throw new Error(`Column "${column}" is not in the allowed columns list`);
+      throw new GridLiteQueryError(
+        "unknown_column",
+        `Column "${column}" is not in the allowed columns list`,
+      );
     }
     return distinctValues(
       await snapshot(this.collection, () => true),
@@ -221,7 +225,10 @@ export class TanStackDBAdapter implements QueryAdapter {
     column: string,
   ): Promise<{ min: number; max: number } | null> {
     if (!this.allowedColumns.includes(column)) {
-      throw new Error(`Column "${column}" is not in the allowed columns list`);
+      throw new GridLiteQueryError(
+        "unknown_column",
+        `Column "${column}" is not in the allowed columns list`,
+      );
     }
     return numericRange(
       await snapshot(this.collection, () => true),

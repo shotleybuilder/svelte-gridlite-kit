@@ -41,6 +41,8 @@ import {
   type PGliteWithLive,
 } from "./live.js";
 import { introspectTable } from "./schema.js";
+import { coded } from "./errors.js";
+import { GridLiteQueryError } from "@shotleybuilder/svelte-gridlite-kit/errors";
 import { runMigrations } from "./migrations.js";
 import {
   loadColumnState as loadColumnStateFromDb,
@@ -231,9 +233,8 @@ export class PGLiteAdapter implements QueryAdapter {
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    const result = await this.db.query<{ total: string }>(
-      built.sql,
-      built.params as any[],
+    const result = await coded(() =>
+      this.db.query<{ total: string }>(built.sql, built.params as any[]),
     );
     return parseInt(result.rows[0]?.total ?? "0", 10);
   }
@@ -255,9 +256,8 @@ export class PGLiteAdapter implements QueryAdapter {
       ...query,
       allowedColumns: this.allowedColumns,
     });
-    const result = await this.db.query<{ total: string }>(
-      built.sql,
-      built.params as any[],
+    const result = await coded(() =>
+      this.db.query<{ total: string }>(built.sql, built.params as any[]),
     );
     return parseInt(result.rows[0]?.total ?? "0", 10);
   }
@@ -363,7 +363,14 @@ export class PGLiteAdapter implements QueryAdapter {
   async getNumericRange(
     column: string,
   ): Promise<{ min: number; max: number } | null> {
-    // Only query for numeric columns
+    // An unknown column is an error, as in getDistinctValues (#70); a
+    // non-numeric one simply has no range.
+    if (!this.allowedColumns.includes(column)) {
+      throw new GridLiteQueryError(
+        "unknown_column",
+        `Column "${column}" is not in the allowed columns list`,
+      );
+    }
     const colMeta = this.columns.find((c) => c.name === column);
     if (colMeta?.dataType !== "number") return null;
 
