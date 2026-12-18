@@ -25,7 +25,7 @@ The 2026-12-09 code review produced 17 new issues (#45–#61) plus root causes f
 - ✅ Evaluate pnpm 12 (adopted 12.28.0, 2026-12-10) (bump the `packageManager` pin in its own commit, between releases)
 - ⬜ Define 1.0 criteria and schedule; cut 1.0.0 (in `2026-12-10-issue-65-v1.md`)
 - ✅ 1.0.0-rc.0 on `next` (core 1.0.0-rc.0, pglite 0.10.1, tanstack-db 0.11.4; `2026-12-10-sif-report-1-0-rc.md`, closed)
-- ⬜ core 1.0.0-rc.1 (typed error codes, #70), pglite 0.10.2, tanstack-db 0.11.5 on `next`: prepared 2026-12-18, awaiting publish (`2026-12-18-issue-70.md`)
+- ✅ core 1.0.0-rc.1 (typed error codes, #70), pglite 0.10.2, tanstack-db 0.11.5 on `next` (published 2026-12-18; `2026-12-18-issue-70.md`)
 - ⬜ HTTP adapter (#70): adapter-http 0.1.0, http-conformance 0.1.0 on `next`, unreleased until svelte-gridlite-views#6 (`2026-12-18-issue-70.md`, suspended)
 
 ## Dependencies
