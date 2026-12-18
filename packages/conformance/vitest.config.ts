@@ -22,6 +22,18 @@ export default defineConfig({
         __dirname,
         "../tanstack-db/src/index.ts",
       ),
+      "@shotleybuilder/gridlite-adapter-http/server": path.resolve(
+        __dirname,
+        "../http/src/server.ts",
+      ),
+      "@shotleybuilder/gridlite-adapter-http": path.resolve(
+        __dirname,
+        "../http/src/index.ts",
+      ),
+      "@shotleybuilder/gridlite-http-conformance": path.resolve(
+        __dirname,
+        "../http-conformance/src/index.ts",
+      ),
     },
   },
   test: {

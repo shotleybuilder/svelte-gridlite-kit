@@ -1,0 +1,4201 @@
+{
+  "version": 1,
+  "table": "gridlite_conformance_employees",
+  "cases": {
+    "no filters": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "equals text": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "equals text is case-sensitive": {
+      "ok": true,
+      "value": {
+        "ids": [],
+        "rows": []
+      }
+    },
+    "equals number given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "equals number": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "equals boolean given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "equals date given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "not_equals text includes NULLs": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "not_equals number given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "not_equals boolean given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          4,
+          6,
+          8
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "not_equals under OR with a NULL cell": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "NOT inside AND keeps NULL rows only when the rest matches": {
+      "ok": true,
+      "value": {
+        "ids": [
+          6,
+          8
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "contains": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          4,
+          6,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "contains is case-insensitive": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "contains % matches literally": {
+      "ok": true,
+      "value": {
+        "ids": [
+          5
+        ],
+        "rows": [
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          }
+        ]
+      }
+    },
+    "contains _ matches literally": {
+      "ok": true,
+      "value": {
+        "ids": [
+          4
+        ],
+        "rows": [
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          }
+        ]
+      }
+    },
+    "contains backslash": {
+      "ok": true,
+      "value": {
+        "ids": [],
+        "rows": []
+      }
+    },
+    "not_contains includes NULLs": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          5,
+          6
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "starts_with": {
+      "ok": true,
+      "value": {
+        "ids": [
+          7
+        ],
+        "rows": [
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "ends_with": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "greater_than number given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "less_or_equal number given as string": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          4,
+          5
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          }
+        ]
+      }
+    },
+    "greater_or_equal number": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "less_than number": {
+      "ok": true,
+      "value": {
+        "ids": [
+          4
+        ],
+        "rows": [
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          }
+        ]
+      }
+    },
+    "is_after date": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          4,
+          6
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "is_before date": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          8
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "greater_than text": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "is_empty text (NULL or '')": {
+      "ok": true,
+      "value": {
+        "ids": [
+          5,
+          6
+        ],
+        "rows": [
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "is_not_empty text": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "is_empty number": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          6
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "is_not_empty boolean": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "in": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "in with an empty list matches nothing": {
+      "ok": true,
+      "value": {
+        "ids": [],
+        "rows": []
+      }
+    },
+    "in number column": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          4
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          }
+        ]
+      }
+    },
+    "in under OR": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          4,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "in inside an OR group": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "jsonb_has_key": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          5,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "jsonb_not_has_key includes NULLs": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          3,
+          4,
+          6,
+          8
+        ],
+        "rows": [
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "jsonb_has_key under OR": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "AND with nested OR": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "top-level OR": {
+      "ok": true,
+      "value": {
+        "ids": [
+          4,
+          7
+        ],
+        "rows": [
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "empty group is ignored": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "equals with empty value is skipped": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "contains with empty value is skipped": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "leaf with no field is skipped": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "incomplete row next to a real one": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          4,
+          8
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "incomplete row under OR": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          4,
+          8
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "search text": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "search number": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "search boolean": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          5,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "search date": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          }
+        ]
+      }
+    },
+    "search % literally": {
+      "ok": true,
+      "value": {
+        "ids": [
+          5
+        ],
+        "rows": [
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          }
+        ]
+      }
+    },
+    "search + filter": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          4,
+          8
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort number asc, NULLs last": {
+      "ok": true,
+      "value": {
+        "ids": [
+          4,
+          5,
+          2,
+          8,
+          7,
+          1,
+          3,
+          6
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort number desc, NULLs first": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          6,
+          1,
+          7,
+          8,
+          2,
+          5,
+          4
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort text asc": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          3,
+          5,
+          6,
+          8,
+          2,
+          4,
+          7
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort text desc": {
+      "ok": true,
+      "value": {
+        "ids": [
+          7,
+          4,
+          2,
+          8,
+          6,
+          5,
+          3,
+          1
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort nullable text": {
+      "ok": true,
+      "value": {
+        "ids": [
+          5,
+          1,
+          2,
+          7,
+          3,
+          4,
+          8,
+          6
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort boolean": {
+      "ok": true,
+      "value": {
+        "ids": [
+          2,
+          6,
+          8,
+          1,
+          3,
+          5,
+          7,
+          4
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "sort date desc": {
+      "ok": true,
+      "value": {
+        "ids": [
+          5,
+          6,
+          4,
+          2,
+          1,
+          7,
+          3,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "first page": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          }
+        ]
+      }
+    },
+    "last partial page": {
+      "ok": true,
+      "value": {
+        "ids": [
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "page past the end": {
+      "ok": true,
+      "value": {
+        "ids": [],
+        "rows": []
+      }
+    },
+    "page larger than the data": {
+      "ok": true,
+      "value": {
+        "ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        "rows": [
+          {
+            "code": "A1",
+            "id": 1,
+            "name": "Alice",
+            "dept": "Eng",
+            "salary": 120000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "remote": true
+            }
+          },
+          {
+            "code": null,
+            "id": 2,
+            "name": "bob",
+            "dept": "Eng",
+            "salary": 95000,
+            "bonus": null,
+            "active": false,
+            "hired": "2021-06-01",
+            "meta": null
+          },
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "E5",
+            "id": 5,
+            "name": "Eve 100%",
+            "dept": "",
+            "salary": 85000,
+            "bonus": null,
+            "active": true,
+            "hired": null,
+            "meta": {
+              "remote": false
+            }
+          },
+          {
+            "code": null,
+            "id": 6,
+            "name": "Frank",
+            "dept": null,
+            "salary": null,
+            "bonus": null,
+            "active": false,
+            "hired": "2023-02-01",
+            "meta": null
+          },
+          {
+            "code": "G7",
+            "id": 7,
+            "name": "grace",
+            "dept": "Marketing",
+            "salary": 110000,
+            "bonus": null,
+            "active": true,
+            "hired": "2020-01-15",
+            "meta": {
+              "lead": true,
+              "remote": true
+            }
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "filtered partial page": {
+      "ok": true,
+      "value": {
+        "ids": [
+          3,
+          8,
+          4
+        ],
+        "rows": [
+          {
+            "code": "C3",
+            "id": 3,
+            "name": "Carol",
+            "dept": "Sales",
+            "salary": null,
+            "bonus": null,
+            "active": true,
+            "hired": "2019-03-10",
+            "meta": {
+              "lead": true
+            }
+          },
+          {
+            "code": "D4",
+            "id": 4,
+            "name": "dave_x",
+            "dept": "Sales",
+            "salary": 70000,
+            "bonus": null,
+            "active": null,
+            "hired": "2022-11-30",
+            "meta": {}
+          },
+          {
+            "code": "H8",
+            "id": 8,
+            "name": "Heidi",
+            "dept": "Sales",
+            "salary": 99000,
+            "bonus": null,
+            "active": false,
+            "hired": "2018-07-04",
+            "meta": null
+          }
+        ]
+      }
+    },
+    "count all": {
+      "ok": true,
+      "value": 8
+    },
+    "count filtered (string number)": {
+      "ok": true,
+      "value": 4
+    },
+    "count with in under OR": {
+      "ok": true,
+      "value": 4
+    },
+    "count with search": {
+      "ok": true,
+      "value": 4
+    },
+    "group default order is the group column": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"\",\"_count\":1}",
+        "{\"dept\":\"Eng\",\"_count\":2}",
+        "{\"dept\":\"Marketing\",\"_count\":1}",
+        "{\"dept\":\"Sales\",\"_count\":3}",
+        "{\"dept\":null,\"_count\":1}"
+      ]
+    },
+    "group _count is COUNT(*) despite a nullable first column": {
+      "ok": true,
+      "value": [
+        "{\"active\":false,\"_count\":3}",
+        "{\"active\":null,\"_count\":1}",
+        "{\"active\":true,\"_count\":4}"
+      ]
+    },
+    "group sort _count desc": {
+      "ok": true,
+      "value": [
+        {
+          "dept": "Sales",
+          "_count": 3
+        },
+        {
+          "dept": "Eng",
+          "_count": 2
+        },
+        {
+          "dept": "",
+          "_count": 1
+        },
+        {
+          "dept": "Marketing",
+          "_count": 1
+        },
+        {
+          "dept": null,
+          "_count": 1
+        }
+      ]
+    },
+    "group sort column desc": {
+      "ok": true,
+      "value": [
+        {
+          "dept": null,
+          "_count": 1
+        },
+        {
+          "dept": "Sales",
+          "_count": 3
+        },
+        {
+          "dept": "Marketing",
+          "_count": 1
+        },
+        {
+          "dept": "Eng",
+          "_count": 2
+        },
+        {
+          "dept": "",
+          "_count": 1
+        }
+      ]
+    },
+    "group aggregations, SUM of all-NULL is NULL": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"\",\"sum_salary\":85000,\"avg_salary\":85000,\"min_hired\":null,\"max_salary\":85000,\"count_salary\":1,\"sum_bonus\":null,\"_count\":1}",
+        "{\"dept\":\"Eng\",\"sum_salary\":215000,\"avg_salary\":107500,\"min_hired\":\"2020-01-15\",\"max_salary\":120000,\"count_salary\":2,\"sum_bonus\":null,\"_count\":2}",
+        "{\"dept\":\"Marketing\",\"sum_salary\":110000,\"avg_salary\":110000,\"min_hired\":\"2020-01-15\",\"max_salary\":110000,\"count_salary\":1,\"sum_bonus\":null,\"_count\":1}",
+        "{\"dept\":\"Sales\",\"sum_salary\":169000,\"avg_salary\":84500,\"min_hired\":\"2018-07-04\",\"max_salary\":99000,\"count_salary\":2,\"sum_bonus\":null,\"_count\":3}",
+        "{\"dept\":null,\"sum_salary\":null,\"avg_salary\":null,\"min_hired\":\"2023-02-01\",\"max_salary\":null,\"count_salary\":0,\"sum_bonus\":null,\"_count\":1}"
+      ]
+    },
+    "group sort by aggregate alias": {
+      "ok": true,
+      "value": [
+        {
+          "dept": null,
+          "avg_salary": null,
+          "_count": 1
+        },
+        {
+          "dept": "Marketing",
+          "avg_salary": 110000,
+          "_count": 1
+        },
+        {
+          "dept": "Eng",
+          "avg_salary": 107500,
+          "_count": 2
+        },
+        {
+          "dept": "",
+          "avg_salary": 85000,
+          "_count": 1
+        },
+        {
+          "dept": "Sales",
+          "avg_salary": 84500,
+          "_count": 3
+        }
+      ]
+    },
+    "group page sorted by _count": {
+      "ok": true,
+      "value": [
+        {
+          "dept": "Sales",
+          "_count": 3
+        }
+      ]
+    },
+    "group partial page": {
+      "ok": true,
+      "value": [
+        {
+          "dept": "Sales",
+          "_count": 3
+        },
+        {
+          "dept": null,
+          "_count": 1
+        }
+      ]
+    },
+    "group with filters": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"\",\"_count\":1}",
+        "{\"dept\":\"Eng\",\"_count\":1}",
+        "{\"dept\":\"Marketing\",\"_count\":1}",
+        "{\"dept\":\"Sales\",\"_count\":1}"
+      ]
+    },
+    "HAVING count": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"Eng\",\"_count\":2}",
+        "{\"dept\":\"Sales\",\"_count\":3}"
+      ]
+    },
+    "HAVING before pagination": {
+      "ok": true,
+      "value": [
+        {
+          "dept": "",
+          "_count": 1
+        }
+      ]
+    },
+    "HAVING on an unselected aggregate": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"Eng\",\"_count\":2}"
+      ]
+    },
+    "HAVING on a custom-aliased aggregate": {
+      "ok": true,
+      "value": [
+        "{\"dept\":\"\",\"pay\":85000,\"_count\":1}",
+        "{\"dept\":\"Sales\",\"pay\":84500,\"_count\":3}"
+      ]
+    },
+    "sub-group summary under a parent (GridLite's shape)": {
+      "ok": true,
+      "value": [
+        "{\"active\":false,\"_count\":1}",
+        "{\"active\":null,\"_count\":1}",
+        "{\"active\":true,\"_count\":1}"
+      ]
+    },
+    "group count": {
+      "ok": true,
+      "value": 5
+    },
+    "group count with HAVING count": {
+      "ok": true,
+      "value": 2
+    },
+    "group count with HAVING sum": {
+      "ok": true,
+      "value": 1
+    },
+    "detail for a value": {
+      "ok": true,
+      "value": [
+        1,
+        2
+      ]
+    },
+    "detail for NULL": {
+      "ok": true,
+      "value": [
+        6
+      ]
+    },
+    "detail for ''": {
+      "ok": true,
+      "value": [
+        5
+      ]
+    },
+    "detail for a boolean": {
+      "ok": true,
+      "value": [
+        2,
+        6,
+        8
+      ]
+    },
+    "detail with filters": {
+      "ok": true,
+      "value": [
+        8
+      ]
+    },
+    "distinct text": {
+      "ok": true,
+      "value": [
+        "",
+        "Eng",
+        "Marketing",
+        "Sales"
+      ]
+    },
+    "distinct number": {
+      "ok": true,
+      "value": [
+        "110000",
+        "120000",
+        "70000",
+        "85000",
+        "95000",
+        "99000"
+      ]
+    },
+    "distinct boolean": {
+      "ok": true,
+      "value": [
+        "false",
+        "true"
+      ]
+    },
+    "distinct date": {
+      "ok": true,
+      "value": [
+        "2018-07-04",
+        "2019-03-10",
+        "2020-01-15",
+        "2021-06-01",
+        "2022-11-30",
+        "2023-02-01"
+      ]
+    },
+    "distinct json": {
+      "ok": true,
+      "value": [
+        "lead",
+        "remote"
+      ]
+    },
+    "range number": {
+      "ok": true,
+      "value": {
+        "min": 70000,
+        "max": 120000
+      }
+    },
+    "range all-NULL column": {
+      "ok": true,
+      "value": null
+    },
+    "range text column": {
+      "ok": true,
+      "value": null
+    },
+    "unknown filter column": {
+      "ok": false,
+      "code": "unknown_column"
+    },
+    "unknown sort column": {
+      "ok": false,
+      "code": "unknown_column"
+    },
+    "distinct unknown column": {
+      "ok": false,
+      "code": "unknown_column"
+    },
+    "range unknown column": {
+      "ok": false,
+      "code": "unknown_column"
+    },
+    "unknown filter operator": {
+      "ok": false,
+      "code": "unknown_operator"
+    },
+    "number filter with a non-numeric value": {
+      "ok": false,
+      "code": "invalid_descriptor"
+    },
+    "negative page": {
+      "ok": false,
+      "code": "invalid_descriptor"
+    },
+    "unknown grouping column": {
+      "ok": false,
+      "code": "unknown_column"
+    }
+  }
+}

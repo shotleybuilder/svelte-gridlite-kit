@@ -1,0 +1,14 @@
+{
+  // Type-check against the HTTP adapter's source (like vitest.config.ts), so
+  // `pnpm check` works before anything is built. `tsc` (build) uses
+  // tsconfig.json and the built adapter.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "..",
+    "paths": {
+      "@shotleybuilder/gridlite-adapter-http": ["../http/src/index.ts"],
+      "@shotleybuilder/gridlite-adapter-http/server": ["../http/src/server.ts"]
+    }
+  }
+}

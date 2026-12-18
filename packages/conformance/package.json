@@ -2,17 +2,20 @@
   "name": "gridlite-conformance",
   "version": "0.0.0",
   "private": true,
-  "description": "Cross-adapter conformance suite: the same descriptors through PGLite (reference) and TanStack DB (#56)",
+  "description": "Cross-adapter conformance suite: the same descriptors through PGLite (reference), TanStack DB and HTTP (#56, #70)",
   "type": "module",
   "scripts": {
     "test": "vitest",
     "test:run": "vitest run",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "generate": "UPDATE_EXPECTED=1 vitest run src/expected.test.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.0",
+    "@shotleybuilder/gridlite-adapter-http": "workspace:^",
     "@shotleybuilder/gridlite-adapter-pglite": "workspace:^",
     "@shotleybuilder/gridlite-adapter-tanstack-db": "workspace:^",
+    "@shotleybuilder/gridlite-http-conformance": "workspace:^",
     "@shotleybuilder/svelte-gridlite-kit": "workspace:^",
     "@tanstack/db": "^0.6.0",
     "@types/node": "^22.20.7",

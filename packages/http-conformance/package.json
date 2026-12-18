@@ -1,0 +1,55 @@
+{
+  "name": "@shotleybuilder/gridlite-http-conformance",
+  "version": "0.1.0",
+  "description": "Checks a server against the GridLite HTTP wire protocol: the conformance cases, fixture.sql and expected results",
+  "author": "Sertantai",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shotleybuilder/svelte-gridlite-kit.git",
+    "directory": "packages/http-conformance"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fixture.sql": "./fixture.sql",
+    "./expected.json": "./expected.json"
+  },
+  "bin": {
+    "gridlite-http-conformance": "dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "fixture.sql",
+    "expected.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "check": "tsc -p tsconfig.check.json",
+    "prepublishOnly": "node ../../scripts/release/check-peers.mjs && npm run build"
+  },
+  "dependencies": {
+    "@shotleybuilder/gridlite-adapter-http": "workspace:^"
+  },
+  "peerDependencies": {
+    "@shotleybuilder/svelte-gridlite-kit": "^1.0.0-rc.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.0",
+    "@shotleybuilder/gridlite-adapter-pglite": "workspace:^",
+    "@shotleybuilder/svelte-gridlite-kit": "workspace:^",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.0.0",
+    "vitest": "^3.2.7"
+  }
+}

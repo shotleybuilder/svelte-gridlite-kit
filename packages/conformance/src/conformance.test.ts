@@ -1,60 +1,104 @@
 /**
- * Cross-adapter conformance (#56): every case runs through PGLite (the
- * reference) and TanStack DB, and the results must match.
+ * Cross-adapter conformance (#56, #70): every case runs through PGLite (the
+ * reference), TanStack DB, and the HTTP adapter talking to the reference
+ * handler over PGLite, and the results must match.
  *
- * KNOWN_DIFFERENCES lists cases where the adapters are allowed to differ.
- * Each entry asserts that they *do* differ, so a stale entry fails and gets
+ * KNOWN_DIFFERENCES lists cases where an adapter is allowed to differ. Each
+ * entry asserts that it *does* differ, so a stale entry fails and gets
  * removed rather than hiding a regression.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { QueryAdapter } from "@shotleybuilder/svelte-gridlite-kit/adapter";
 import type { PGliteWithLive } from "@shotleybuilder/gridlite-adapter-pglite";
+import {
+  createHttpAdapter,
+  type HttpQueryAdapter,
+} from "@shotleybuilder/gridlite-adapter-http";
+import { createGridLiteHandler } from "@shotleybuilder/gridlite-adapter-http/server";
+import {
+  CASES,
+  comparable,
+  runCase,
+  type RunnableAdapter,
+} from "@shotleybuilder/gridlite-http-conformance";
 import { createPGLite, createTanStack } from "./fixture.js";
-import { CASES } from "./cases.js";
-import { runCase, type Outcome } from "./run.js";
 
-/** Case name → why the adapters may differ (and the issue tracking it). */
-const KNOWN_DIFFERENCES: Record<string, string> = {};
+type Leg = "TanStack DB" | "HTTP";
+
+/** Adapter → case name → why it may differ (and the issue tracking it). */
+const KNOWN_DIFFERENCES: Record<Leg, Record<string, string>> = {
+  "TanStack DB": {},
+  HTTP: {},
+};
 
 let pg: QueryAdapter;
 let db: PGliteWithLive;
 let ts: QueryAdapter;
+let http: HttpQueryAdapter;
+
+/** The HTTP adapter, its fetch answered in process by the reference handler. */
+async function createHttp(reference: QueryAdapter): Promise<HttpQueryAdapter> {
+  const handler = createGridLiteHandler(reference, {
+    maxPageSize: null,
+    dataVersion: "1",
+  });
+  const adapter = createHttpAdapter({
+    baseUrl: "http://conformance.local/grid",
+    fetch: async (input, init) => handler(new Request(String(input), init)),
+    cacheSize: 0,
+  });
+  await adapter.init();
+  return adapter;
+}
 
 beforeAll(async () => {
   ({ adapter: pg, db } = await createPGLite());
   ts = await createTanStack();
+  http = await createHttp(pg);
 });
 
 afterAll(async () => {
+  http?.destroy();
   pg?.destroy();
   ts?.destroy();
   await db?.close();
 });
 
-/** Errors must agree on the code (#70), not on the wording. */
-function comparable(o: Outcome): unknown {
-  return o.ok ? o : { ok: false, code: o.code };
+const legs: [Leg, () => RunnableAdapter][] = [
+  ["TanStack DB", () => ts],
+  ["HTTP", () => http],
+];
+
+for (const [leg, adapter] of legs) {
+  describe(`conformance: ${leg} matches PGLite`, () => {
+    for (const c of CASES) {
+      const known = KNOWN_DIFFERENCES[leg][c.name];
+      it(`${c.kind}: ${c.name}${known ? " (known difference)" : ""}`, async () => {
+        const expected = comparable(await runCase(pg, c));
+        const actual = comparable(await runCase(adapter(), c));
+        if (known) {
+          expect(
+            actual,
+            `listed as a known difference (${known}) but the adapters agree`,
+          ).not.toEqual(expected);
+        } else {
+          expect(actual).toEqual(expected);
+        }
+      });
+    }
+
+    it("every known difference names a real case", () => {
+      const names = new Set(CASES.map((c) => c.name));
+      expect(
+        Object.keys(KNOWN_DIFFERENCES[leg]).filter((n) => !names.has(n)),
+      ).toEqual([]);
+    });
+  });
 }
 
-describe("conformance: TanStack DB matches PGLite", () => {
-  for (const c of CASES) {
-    const known = KNOWN_DIFFERENCES[c.name];
-    it(`${c.kind}: ${c.name}${known ? " (known difference)" : ""}`, async () => {
-      const expected = await runCase(pg, c);
-      const actual = await runCase(ts, c);
-      if (known) {
-        expect(
-          comparable(actual),
-          `listed as a known difference (${known}) but the adapters agree`,
-        ).not.toEqual(comparable(expected));
-      } else {
-        expect(comparable(actual)).toEqual(comparable(expected));
-      }
-    });
-  }
-
+describe("conformance: the reference's rejections", () => {
   // The code each invalid-input case must get, so agreement can't hide a
-  // case that both adapters accept (#70).
+  // case that every adapter accepts (#70).
   const EXPECTED_CODES: Record<string, string> = {
     "unknown filter column": "unknown_column",
     "unknown sort column": "unknown_column",
@@ -82,12 +126,5 @@ describe("conformance: TanStack DB matches PGLite", () => {
       if (!o.ok && o.code === null) uncoded.push(`${c.name}: ${o.error}`);
     }
     expect(uncoded).toEqual([]);
-  });
-
-  it("every known difference names a real case", () => {
-    const names = new Set(CASES.map((c) => c.name));
-    expect(Object.keys(KNOWN_DIFFERENCES).filter((n) => !names.has(n))).toEqual(
-      [],
-    );
   });
 });
