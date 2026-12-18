@@ -6,7 +6,7 @@ user-invocable: true
 
 # GridLite Quick Start
 
-GridLite uses a pluggable adapter architecture. Choose **PGLite** (SQL in WASM) or **TanStack DB** (reactive in-memory collections).
+GridLite uses a pluggable adapter architecture. Choose **PGLite** (SQL in WASM) or **TanStack DB** (reactive in-memory collections). For large read-only tables on a server, an **HTTP** adapter is coming (Option C).
 
 ---
 
@@ -212,6 +212,24 @@ adapter = createTanStackDBAdapter({
 - Pagination defaults to 25 rows/page
 - Filter operators translate to TanStack DB query builder expressions
 - View/column state stored in-memory (or use `LocalStorageProvider` for persistence)
+
+---
+
+## Option C: HTTP Adapter (not yet released)
+
+For large tables that people only read (reference data): the grid queries a server, so it doesn't sync the table into the browser. `@shotleybuilder/gridlite-adapter-http` sends each grid query as a GET request to a server that implements the wire protocol in `packages/http/README.md`. It isn't published yet: saved views and column state wait for svelte-gridlite-views#6.
+
+```ts
+import { createHttpAdapter } from '@shotleybuilder/gridlite-adapter-http';
+
+const adapter = createHttpAdapter({ baseUrl: '/api/grid/legal_register', fetch: authFetch });
+await adapter.init(); // columns, allowlist and the server's page-size cap
+```
+
+- **Server:**
+  - Node apps can mount `createGridLiteHandler(adapter, { maxPageSize, dataVersion })` from `@shotleybuilder/gridlite-adapter-http/server`;
+  - other servers implement the protocol and check it with `gridlite-http-conformance` (`@shotleybuilder/gridlite-http-conformance`).
+- **On a capped server,** paginate with page sizes ≤ `adapter.getMaxPageSize()`, or set `maxRows` below the cap. An unpaginated, uncapped grid is rejected with `page_size_too_large`.
 
 ---
 
