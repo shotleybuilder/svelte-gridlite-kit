@@ -42,7 +42,7 @@
     "@shotleybuilder/gridlite-adapter-http": "workspace:^"
   },
   "peerDependencies": {
-    "@shotleybuilder/svelte-gridlite-kit": "^1.0.0-rc.0"
+    "@shotleybuilder/svelte-gridlite-kit": "^1.0.0-rc.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.0",

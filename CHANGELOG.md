@@ -1,34 +1,55 @@
 # Changelog
 
-## Unreleased: core 1.0.0-rc.1, pglite 0.10.2, tanstack-db 0.11.5, adapter-http 0.1.0, http-conformance 0.1.0
+## Unreleased: adapter-http 0.1.0, http-conformance 0.1.0
 
-The HTTP adapter (#70): the grid can query a server instead of holding the table. The adapter, its wire protocol and a server conformance runner are new. All adapters now reject bad queries with the same error codes.
+The HTTP adapter (#70): the grid can query a server instead of holding the table. Built and tested on main; published once svelte-gridlite-views#6 provides saved views and column state.
 
 ### Added
 
-- **Typed query errors** (core, `./errors`): `GridLiteQueryError` with a `code`. The codes are `unknown_column`, `unknown_operator`, `invalid_descriptor`, `unsupported`, `page_size_too_large` and `descriptor_too_large`; `isGridLiteQueryError` and `QUERY_ERROR_CODES` are exported too. The query builder and both adapters now throw it for every rejected query, and the conformance suite compares the codes across adapters.
 - **`@shotleybuilder/gridlite-adapter-http`** (new):
   - sends each grid query as `GET {base}/{kind}?d=<base64url descriptor>`, with in-flight dedupe, an LRU, single-shot handles and `refresh()`;
   - `./server` is a Fetch API reference handler over any `QueryAdapter`, with ETag/304, a page-size cap and coded 400s;
   - the protocol is in its README.
 - **`@shotleybuilder/gridlite-http-conformance`** (new): the `gridlite-http-conformance` CLI checks a server against the protocol. It ships `fixture.sql` and `expected.json` (generated from PGLite).
 
+Both need core `^1.0.0-rc.1`.
+
+## core 1.0.0-rc.1, pglite 0.10.2, tanstack-db 0.11.5 — 2026-12-18
+
+Typed query errors (#70): every adapter now rejects a bad query with the same error code, which the conformance suite compares. This is groundwork for the HTTP adapter, whose server answers with the same codes. Results of valid queries don't change.
+
+### Added
+
+- **`GridLiteQueryError`** (core, new export `./errors`, also from the root):
+  - an `Error` with a `code`: `unknown_column`, `unknown_operator`, `invalid_descriptor`, `unsupported`, `page_size_too_large` or `descriptor_too_large`;
+  - `isGridLiteQueryError` and `QUERY_ERROR_CODES` are exported too.
+
+  The query builder throws it for every rejected query; adapter set-up errors (bad table or source) stay plain `Error`s.
+
 ### Changed
 
 - **pglite:**
   - `getNumericRange` rejects a column outside the allowlist with `unknown_column`. It returned `null` before, unlike `getDistinctValues` and the TanStack DB adapter.
-  - Postgres data exceptions (SQLSTATE class 22, e.g. `"abc"` in a number filter) reject with `invalid_descriptor`.
-- **tanstack-db:** `getDistinctValues` and `getNumericRange` reject an unknown column with `unknown_column` (they threw a plain `Error`).
+  - Postgres data exceptions (SQLSTATE class 22, e.g. `"abc"` in a number filter) reject with `invalid_descriptor` instead of the raw Postgres error.
+- **tanstack-db:**
+  - its query errors are `GridLiteQueryError`s with the same codes;
+  - `getDistinctValues` and `getNumericRange` reject an unknown column with `unknown_column` (they threw a plain `Error`).
+
+Error messages are unchanged apart from the Postgres ones' type.
 
 ### Affected packages
 
-- **Not published yet:** the HTTP packages wait for svelte-gridlite-views#6 (saved views and column state). Core, pglite and tanstack-db can go first.
-- **Versions:** the core-side packages are still 1.0.0-rc.0 / 0.10.1 / 0.11.4 in `package.json`; they're bumped at release, with the adapters' peers on `^1.0.0-rc.1`. All publish with `--tag next`.
+- `@shotleybuilder/svelte-gridlite-kit` 1.0.0-rc.0 → 1.0.0-rc.1.
+- `@shotleybuilder/gridlite-adapter-pglite` 0.10.1 → 0.10.2 (peer `^1.0.0-rc.1`, for `./errors`).
+- `@shotleybuilder/gridlite-adapter-tanstack-db` 0.11.4 → 0.11.5 (peer `^1.0.0-rc.1`, for `./errors`).
+
+Publish core first, all three with `--tag next`, so `latest` stays on core 0.14.0, pglite 0.10.0 and tanstack-db 0.11.3.
 
 ### Migration
 
-- Code that matched error messages can match `err.code` instead.
-- If you relied on `getNumericRange` returning `null` for an unknown column (pglite), catch the error or check `getAllowedColumns()` first.
+- Code that matched error messages can match `err.code` (or `isGridLiteQueryError(err)`) instead.
+- pglite: if you relied on `getNumericRange` returning `null` for an unknown column, catch the error or check `getAllowedColumns()` first.
+- Update core and the adapters together: pglite 0.10.2 and tanstack-db 0.11.5 need core 1.0.0-rc.1.
 
 ## core 1.0.0-rc.0, pglite 0.10.1, tanstack-db 0.11.4 — 2026-12-10
 
