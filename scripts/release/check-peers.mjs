@@ -14,6 +14,7 @@ const core = read("packages/core/package.json");
 const adapters = [
   "packages/pglite/package.json",
   "packages/tanstack-db/package.json",
+  "packages/http/package.json",
 ];
 
 const parse = (v) => v.split(".").map(Number);

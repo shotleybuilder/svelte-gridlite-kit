@@ -334,6 +334,27 @@ importers:
         specifier: ^5.0.0
         version: 5.9.3
 
+  packages/http:
+    devDependencies:
+      '@electric-sql/pglite':
+        specifier: ^0.5.0
+        version: 0.5.5
+      '@shotleybuilder/gridlite-adapter-pglite':
+        specifier: workspace:^
+        version: link:../pglite
+      '@shotleybuilder/svelte-gridlite-kit':
+        specifier: workspace:^
+        version: link:../core
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.0.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.7
+        version: 3.2.7(@types/node@22.20.7)(jsdom@31.0.1)(supports-color@7.2.0)
+
   packages/pglite:
     devDependencies:
       '@electric-sql/pglite':
