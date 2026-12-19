@@ -2,20 +2,29 @@
 
 The HTTP adapter for [`@shotleybuilder/svelte-gridlite-kit`](https://www.npmjs.com/package/@shotleybuilder/svelte-gridlite-kit). The grid sends each query to a server instead of holding the table in the browser. It's meant for large tables that people only read, such as reference data. Every grid action (filter, sort, group, page, search) is already a plain descriptor, so the adapter sends it over a small GET protocol, documented below. Any server can implement it.
 
-> **Status: not yet released.** Saved views and column state will come from svelte-gridlite-views' `ViewStorage` (svelte-gridlite-views#6), and 0.1.0 waits for it. Until then the adapter implements the query half of `QueryAdapter` (`HttpQueryAdapter`).
+Queries go to the server; saved views and column state stay in the browser, in a [`svelte-gridlite-views`](https://www.npmjs.com/package/@shotleybuilder/svelte-gridlite-views) `ViewStorage` (0.4.0 or later, a peer dependency).
 
 ## Use
 
+```bash
+pnpm add @shotleybuilder/gridlite-adapter-http @shotleybuilder/svelte-gridlite-views
+```
+
 ```ts
 import { createHttpAdapter } from '@shotleybuilder/gridlite-adapter-http';
+import { pgliteViewStorage } from '@shotleybuilder/svelte-gridlite-views';
 
 const adapter = createHttpAdapter({
 	baseUrl: '/api/grid/legal_register',
+	storage: pgliteViewStorage(db), // or localStorageViewStorage()
 	fetch: authFetch, // optional: your app's fetch with credentials
 	cacheSize: 100 // optional: responses kept in memory (0 turns it off)
 });
-await adapter.init(); // reads the columns, allowlist and page-size cap
+await adapter.init(); // prepares the storage; reads the columns, allowlist and page-size cap
 ```
+
+- **Saved views and column state** are delegated to `storage`. Give the views kit's store the same storage, so `ViewSelector`/`ViewSidebar` and the grid share one set of views. Over `pgliteViewStorage` the adapter returns what the PGLite adapter would for the same saves (the tests check this).
+- **Queries alone:** `createHttpQueryClient({ baseUrl, fetch, cacheSize })` is the query half without `storage`, for code that never saves, such as scripts and the conformance runner. It isn't a full `QueryAdapter`, so don't pass it to GridLite.
 
 - **Single-shot "live" handles.** A handle fetches once; `refresh()` fetches again, past the in-memory cache. Reference data doesn't change while a page is open.
 - **Caching:**

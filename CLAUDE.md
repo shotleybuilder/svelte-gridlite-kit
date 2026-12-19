@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `packages/core` | `@shotleybuilder/svelte-gridlite-kit` | Core grid component + query builder (no db dependency at runtime) |
 | `packages/pglite` | `@shotleybuilder/gridlite-adapter-pglite` | PGLite adapter implementing `QueryAdapter` |
 | `packages/tanstack-db` | `@shotleybuilder/gridlite-adapter-tanstack-db` | TanStack DB adapter implementing `QueryAdapter` |
-| `packages/http` | `@shotleybuilder/gridlite-adapter-http` | HTTP adapter (wire protocol in its README) + `./server` reference handler; unreleased until svelte-gridlite-views#6 |
+| `packages/http` | `@shotleybuilder/gridlite-adapter-http` | HTTP adapter (wire protocol in its README) + `./server` reference handler; saved views and column state via a svelte-gridlite-views `ViewStorage` (peer); unreleased |
 | `packages/http-conformance` | `@shotleybuilder/gridlite-http-conformance` | Conformance cases, fixture, `fixture.sql`/`expected.json`, and the `gridlite-http-conformance` CLI that checks a server |
 | `packages/conformance` | (private) | Cross-adapter conformance suite: the same descriptors through PGLite (reference), TanStack DB and HTTP |
 | `packages/demo` | (private) | Demo app with example pages |
@@ -53,7 +53,7 @@ pnpm test:run                  # Run all tests across all packages
 pnpm --filter @shotleybuilder/svelte-gridlite-kit test:run  # Core only (420 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-pglite test:run # PGLite only (94 tests)
 pnpm --filter @shotleybuilder/gridlite-adapter-tanstack-db test:run # TanStack DB only (60 tests)
-pnpm --filter @shotleybuilder/gridlite-adapter-http test:run # HTTP adapter + reference handler (56 tests)
+pnpm --filter @shotleybuilder/gridlite-adapter-http test:run # HTTP adapter, persistence + reference handler (71 tests)
 pnpm --filter @shotleybuilder/gridlite-http-conformance test:run # Server runner (10 tests)
 pnpm --filter gridlite-conformance test:run # PGLite vs TanStack DB vs HTTP conformance (228 tests)
 pnpm --filter gridlite-conformance generate # Rewrite http-conformance's expected.json and fixture.sql
@@ -76,7 +76,7 @@ The component accepts a **QueryAdapter** (e.g. `createPGLiteAdapter({ db, table 
 Core defines a `QueryAdapter` interface (`packages/core/src/lib/adapter.ts`). Adapters implement it:
 - **PGLiteAdapter** (`packages/pglite/src/adapter.ts`) — PGLite (Postgres in WASM)
 - **TanStackDBAdapter** (`packages/tanstack-db/src/adapter.ts`) — TanStack DB collections (in-memory, reactive)
-- **HttpAdapter** (`packages/http/src/adapter.ts`) — sends descriptors to a server (`GET {base}/{kind}?d=…`); `packages/http/src/server.ts` serves the protocol over any adapter
+- **HttpAdapter** (`packages/http/src/adapter.ts`) — sends descriptors to a server (`GET {base}/{kind}?d=…`); saved views and column state delegate to a svelte-gridlite-views `ViewStorage` (`storage` option, required). `HttpQueryClient` is the query half alone (the runners use it). `packages/http/src/server.ts` serves the protocol over any adapter
 
 GridLite receives the `adapter` prop and passes it **descriptors** (plain objects: filters, sorting, grouping, page, search), not SQL: `createLiveQuery`, `executeCount`, `createLiveGroupSummary`, `executeGroupCount`, `createLiveGroupDetail`. Each adapter compiles them: PGLite through core's query builder (pure functions → parameterized SQL), TanStack DB through `engine.ts`; the HTTP adapter sends them to a server. A rejected query throws `GridLiteQueryError` (`packages/core/src/lib/errors.ts`) with a `code`, the same in every adapter and in the protocol's 400s. `adapter.init()` discovers the columns in both table and query mode and rejects when it finds none.
 
@@ -137,7 +137,7 @@ packages/
 │   └── engine.ts                    # SQL semantics as pure functions: filter predicate, sort, group, HAVING, paginate
 ├── http/src/                        # @shotleybuilder/gridlite-adapter-http (unreleased)
 │   ├── protocol.ts                  # Wire protocol: kinds, canonical base64url descriptors, value encoding
-│   ├── adapter.ts                   # HttpAdapter: fetch, dedupe + LRU (cache.ts), single-shot handles
+│   ├── adapter.ts                   # HttpQueryClient (fetch, dedupe + LRU in cache.ts, single-shot handles); HttpAdapter adds ViewStorage persistence
 │   └── server.ts                    # createGridLiteHandler: Fetch API reference server (ETag/304, cap, coded 400s)
 ├── http-conformance/                # @shotleybuilder/gridlite-http-conformance (unreleased)
 │   ├── src/data.ts                  # Fixture rows/columns + fixtureSql()
@@ -255,7 +255,7 @@ features={{
 - **Component tests** (`packages/core/src/tests/*.svelte.test.ts`): GridLite against a fake `QueryAdapter` — 81 tests (`component` project, jsdom; see `vitest.workspace.ts`)
 - **PGLite tests** (`packages/pglite/`): Adapter, live queries, query-mode introspection, schema, migrations, views, SQLSTATE error codes — ~94 tests
 - **TanStack DB tests** (`packages/tanstack-db/`): Adapter, live behaviour, Zod 3/4 schemas, storage — ~60 tests
-- **HTTP tests** (`packages/http/`): protocol encoding, the client over a fake `fetch`, the reference handler over PGLite (ETag/304, the cap, error codes) — 56 tests
+- **HTTP tests** (`packages/http/`): protocol encoding, the client over a fake `fetch`, the reference handler over PGLite (ETag/304, the cap, error codes), persistence over both views storages and in parity with the PGLite adapter — 71 tests. The views kit's root entry exports Svelte components, so `vitest.views.ts` gives the tests its two storages directly
 - **Conformance** (`packages/conformance/`): every case (from `packages/http-conformance/src/cases.ts`) through PGLite, TanStack DB and HTTP; results and error codes must match unless listed in `KNOWN_DIFFERENCES` — 228 tests. Add a case when changing any adapter's query semantics, then run `pnpm --filter gridlite-conformance generate` (the runner's `expected.json` is checked for staleness)
 - **Server runner** (`packages/http-conformance/`): the CLI against the reference handler on a real `node:http` server — 10 tests
 - PGLite can be instantiated in-memory for tests (no IndexedDB needed)

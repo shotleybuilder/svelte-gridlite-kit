@@ -6,9 +6,10 @@
  * "Live" handles are single-shot: reference data doesn't change while a
  * page is open, so a handle fetches once and `refresh()` fetches again.
  *
- * Saved views and column state will be delegated to svelte-gridlite-views'
- * ViewStorage (views #6). Until then this adapter implements the query half
- * of `QueryAdapter` only ({@link HttpQueryAdapter}) and is not released.
+ * Saved views and column state are delegated to a svelte-gridlite-views
+ * `ViewStorage` (views 0.4.0), so they stay in the browser while queries go
+ * to the server. {@link HttpQueryClient} is the query half alone, for code
+ * that never saves (the conformance runner, scripts).
  */
 import type {
   CountDescriptor,
@@ -21,7 +22,16 @@ import type {
   QueryAdapter,
   QueryDescriptor,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
-import type { ColumnMetadata } from "@shotleybuilder/svelte-gridlite-kit/types";
+import type { ColumnStateEntry } from "@shotleybuilder/svelte-gridlite-kit/adapter";
+import type {
+  ColumnMetadata,
+  ViewPreset,
+} from "@shotleybuilder/svelte-gridlite-kit/types";
+import type {
+  SavedView,
+  ViewConfig,
+  ViewStorage,
+} from "@shotleybuilder/svelte-gridlite-views";
 import {
   GridLiteQueryError,
   QUERY_ERROR_CODES,
@@ -36,7 +46,7 @@ import {
   type RowsResponse,
 } from "./protocol.js";
 
-/** The persistence methods, which come from views #6's ViewStorage (step 14). */
+/** The persistence methods, which `HttpAdapter` delegates to a `ViewStorage`. */
 type PersistenceMethod =
   | "loadColumnState"
   | "saveColumnState"
@@ -50,13 +60,22 @@ type PersistenceMethod =
 /** `QueryAdapter` without saved views and column state. */
 export type HttpQueryAdapter = Omit<QueryAdapter, PersistenceMethod>;
 
-export interface HttpAdapterOptions {
+export interface HttpQueryClientOptions {
   /** The protocol's base URL, e.g. `/api/grid/legal_register` or an absolute URL. */
   baseUrl: string;
   /** Defaults to `globalThis.fetch`. Pass the app's `authFetch` to add credentials. */
   fetch?: typeof fetch;
   /** Parsed responses kept in memory, keyed by URL (default 100; 0 turns it off). */
   cacheSize?: number;
+}
+
+export interface HttpAdapterOptions extends HttpQueryClientOptions {
+  /**
+   * Where saved views and column state live: a svelte-gridlite-views
+   * `ViewStorage`, such as `pgliteViewStorage(db)` or
+   * `localStorageViewStorage()`. Share it with the app's view store.
+   */
+  storage: ViewStorage;
 }
 
 // ─── Single-shot handles ────────────────────────────────────────────────────
@@ -135,9 +154,10 @@ class FetchHandle<D> implements LiveQueryHandle {
   }
 }
 
-// ─── Adapter ────────────────────────────────────────────────────────────────
+// ─── Query client ───────────────────────────────────────────────────────────
 
-export class HttpAdapter implements HttpQueryAdapter {
+/** The query half of the HTTP adapter: everything but saved views and column state. */
+export class HttpQueryClient implements HttpQueryAdapter {
   private readonly baseUrl: string;
   private readonly fetchFn: typeof fetch;
   private readonly cache: RequestCache;
@@ -145,7 +165,7 @@ export class HttpAdapter implements HttpQueryAdapter {
   private allowedColumns: string[] = [];
   private maxPageSize: number | null = null;
 
-  constructor(options: HttpAdapterOptions) {
+  constructor(options: HttpQueryClientOptions) {
     if (!options?.baseUrl) {
       throw new Error("HttpAdapter requires a baseUrl");
     }
@@ -284,7 +304,143 @@ export class HttpAdapter implements HttpQueryAdapter {
 /** The DOM's RequestCache type, renamed to avoid the clash with ./cache.js. */
 type RequestCache_ = NonNullable<RequestInit["cache"]>;
 
+// ─── Adapter ────────────────────────────────────────────────────────────────
+
+/** A ViewPreset as the views kit stores it. Keeps the fields ViewPreset lacks. */
+function toConfig(view: ViewPreset, prev?: ViewConfig): ViewConfig {
+  const config: ViewConfig = {
+    filters: view.filters ?? [],
+    filterLogic: view.filterLogic ?? "and",
+    sorting: view.sorting ?? [],
+    grouping: view.grouping ?? [],
+    columnVisibility: view.columnVisibility ?? {},
+    columnOrder: view.columnOrder ?? [],
+    columnWidths: prev?.columnWidths ?? {},
+  };
+  if (view.aggregateFilters?.length) {
+    config.aggregateFilters = view.aggregateFilters;
+  }
+  if (prev?.pageSize !== undefined) config.pageSize = prev.pageSize;
+  return config;
+}
+
+/** A stored view as core's ViewPreset, shaped as the PGLite adapter returns it. */
+function toPreset(view: SavedView): ViewPreset {
+  const c = view.config;
+  return {
+    id: view.id,
+    name: view.name,
+    description: view.description,
+    filters: c.filters,
+    filterLogic: c.filterLogic,
+    sorting: c.sorting,
+    grouping: c.grouping,
+    aggregateFilters: c.aggregateFilters ?? [],
+    columnVisibility: c.columnVisibility,
+    columnOrder: c.columnOrder,
+  };
+}
+
+/**
+ * The full `QueryAdapter`: queries go to the server; saved views and column
+ * state go to `options.storage`.
+ */
+export class HttpAdapter extends HttpQueryClient implements QueryAdapter {
+  private readonly storage: ViewStorage;
+
+  constructor(options: HttpAdapterOptions) {
+    if (!options?.storage) {
+      throw new Error(
+        "HttpAdapter requires a storage (a svelte-gridlite-views ViewStorage); " +
+          "use createHttpQueryClient for queries alone",
+      );
+    }
+    super(options);
+    this.storage = options.storage;
+  }
+
+  override async init(): Promise<void> {
+    await this.storage.init?.();
+    await super.init();
+  }
+
+  // ── Column state ──────────────────────────────────────────────────────
+
+  loadColumnState(
+    gridId: string,
+    viewId?: string,
+  ): Promise<ColumnStateEntry[]> {
+    return this.storage.loadColumnState(gridId, viewId);
+  }
+
+  saveColumnState(
+    gridId: string,
+    columns: ColumnStateEntry[],
+    viewId?: string,
+  ): Promise<void> {
+    return this.storage.saveColumnState(gridId, columns, viewId);
+  }
+
+  // ── Views ─────────────────────────────────────────────────────────────
+
+  /** Upsert, as in the PGLite adapter: replaces the view's fields, keeps its default flag. */
+  async saveView(gridId: string, view: ViewPreset): Promise<void> {
+    const prev = await this.storage.loadView(gridId, view.id);
+    const config = toConfig(view, prev?.config);
+    if (prev) {
+      await this.storage.updateView(gridId, view.id, {
+        name: view.name,
+        description: view.description ?? "", // "" clears it
+        config,
+      });
+      return;
+    }
+    const at = new Date().toISOString();
+    await this.storage.insertView(gridId, {
+      id: view.id,
+      gridId,
+      name: view.name,
+      ...(view.description?.trim() ? { description: view.description } : {}),
+      config,
+      isDefault: false,
+      usageCount: 0,
+      lastUsed: at,
+      createdAt: at,
+      updatedAt: at,
+    });
+  }
+
+  async loadView(gridId: string, viewId: string): Promise<ViewPreset | null> {
+    const view = await this.storage.loadView(gridId, viewId);
+    return view ? toPreset(view) : null;
+  }
+
+  async loadViews(gridId: string): Promise<ViewPreset[]> {
+    return (await this.storage.loadViews(gridId)).map(toPreset);
+  }
+
+  deleteView(gridId: string, viewId: string): Promise<void> {
+    return this.storage.deleteView(gridId, viewId);
+  }
+
+  async loadDefaultView(gridId: string): Promise<ViewPreset | null> {
+    const view = await this.storage.loadDefaultView(gridId);
+    return view ? toPreset(view) : null;
+  }
+
+  setDefaultView(gridId: string, viewId: string): Promise<void> {
+    return this.storage.setDefaultView(gridId, viewId);
+  }
+}
+
 /** Create an HTTP adapter. Call `init()` before passing it to GridLite. */
 export function createHttpAdapter(options: HttpAdapterOptions): HttpAdapter {
   return new HttpAdapter(options);
+}
+
+/** Create the query half alone (no saved views or column state). Call `init()` first. */
+export function createHttpQueryClient(
+  options: HttpQueryClientOptions,
+): HttpQueryClient {
+  return new HttpQueryClient(options);
 }

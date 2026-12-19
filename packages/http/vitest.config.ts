@@ -7,6 +7,11 @@ const core = (p: string) => path.resolve(__dirname, "../core/src/lib", p);
 export default defineConfig({
   resolve: {
     alias: {
+      // Exact match only: the storages without the views kit's components.
+      "@shotleybuilder/svelte-gridlite-views": path.resolve(
+        __dirname,
+        "vitest.views.ts",
+      ),
       "@shotleybuilder/svelte-gridlite-kit/types": core("types.ts"),
       "@shotleybuilder/svelte-gridlite-kit/schema": core("query/schema.ts"),
       "@shotleybuilder/svelte-gridlite-kit/adapter": core("adapter.ts"),

@@ -4,7 +4,7 @@ import type {
   LiveQueryState,
 } from "@shotleybuilder/svelte-gridlite-kit/adapter";
 import { GridLiteQueryError } from "@shotleybuilder/svelte-gridlite-kit/errors";
-import { createHttpAdapter } from "./adapter.js";
+import { createHttpQueryClient } from "./adapter.js";
 import { HttpAdapterError, decodeDescriptor } from "./protocol.js";
 
 const COLUMNS = [
@@ -72,7 +72,7 @@ const rowsOf = (n: number) => ({
 
 async function ready(route: Route, opts: { cacheSize?: number } = {}) {
   const f = fakeFetch(route);
-  const adapter = createHttpAdapter({
+  const adapter = createHttpQueryClient({
     baseUrl: "http://x/api/grid/",
     fetch: f.fn,
     ...opts,
@@ -110,12 +110,12 @@ describe("init", () => {
         JSON.stringify({ columns: [], allowedColumns: [], maxPageSize: null }),
       )) as typeof fetch;
     await expect(
-      createHttpAdapter({ baseUrl: "/g", fetch: fetchFn }).init(),
+      createHttpQueryClient({ baseUrl: "/g", fetch: fetchFn }).init(),
     ).rejects.toThrow(/no columns/);
   });
 
   it("requires a baseUrl", () => {
-    expect(() => createHttpAdapter({ baseUrl: "" })).toThrow(/baseUrl/);
+    expect(() => createHttpQueryClient({ baseUrl: "" })).toThrow(/baseUrl/);
   });
 });
 

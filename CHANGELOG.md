@@ -1,18 +1,29 @@
 # Changelog
 
-## Unreleased: adapter-http 0.1.0, http-conformance 0.1.0
+## adapter-http 0.1.0, http-conformance 0.1.0 — 2026-12-19
 
-The HTTP adapter (#70): the grid can query a server instead of holding the table. Built and tested on main; published once svelte-gridlite-views#6 provides saved views and column state.
+The HTTP adapter (#70): the grid can query a server instead of holding the table. Saved views and column state stay in the browser, in a svelte-gridlite-views `ViewStorage`.
 
 ### Added
 
 - **`@shotleybuilder/gridlite-adapter-http`** (new):
   - sends each grid query as `GET {base}/{kind}?d=<base64url descriptor>`, with in-flight dedupe, an LRU, single-shot handles and `refresh()`;
+  - `createHttpAdapter({ baseUrl, storage })` is a full `QueryAdapter`: saved views and column state delegate to `storage`, a svelte-gridlite-views `ViewStorage` such as `pgliteViewStorage(db)` or `localStorageViewStorage()`. Over `pgliteViewStorage` it returns what the PGLite adapter would;
+  - `createHttpQueryClient({ baseUrl })` is the query half alone, for code that never saves;
   - `./server` is a Fetch API reference handler over any `QueryAdapter`, with ETag/304, a page-size cap and coded 400s;
   - the protocol is in its README.
 - **`@shotleybuilder/gridlite-http-conformance`** (new): the `gridlite-http-conformance` CLI checks a server against the protocol. It ships `fixture.sql` and `expected.json` (generated from PGLite).
 
-Both need core `^1.0.0-rc.1`.
+### Affected packages
+
+- `@shotleybuilder/gridlite-adapter-http` 0.1.0 (new): peers core `^1.0.0-rc.1` and `@shotleybuilder/svelte-gridlite-views` `^0.4.0`.
+- `@shotleybuilder/gridlite-http-conformance` 0.1.0 (new): depends on adapter-http `^0.1.0`; peers core `^1.0.0-rc.1`.
+
+Publish adapter-http first, both with `--tag next`, alongside core 1.0.0-rc.1.
+
+### Migration
+
+None required: both packages are new.
 
 ## core 1.0.0-rc.1, pglite 0.10.2, tanstack-db 0.11.5 — 2026-12-18
 

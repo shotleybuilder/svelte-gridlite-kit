@@ -1,8 +1,11 @@
 // Public API for @shotleybuilder/gridlite-adapter-http (#70)
 export {
   HttpAdapter,
+  HttpQueryClient,
   createHttpAdapter,
+  createHttpQueryClient,
   type HttpAdapterOptions,
+  type HttpQueryClientOptions,
   type HttpQueryAdapter,
 } from "./adapter.js";
 export {

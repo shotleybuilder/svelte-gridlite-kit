@@ -6,7 +6,7 @@ user-invocable: true
 
 # GridLite Quick Start
 
-GridLite uses a pluggable adapter architecture. Choose **PGLite** (SQL in WASM) or **TanStack DB** (reactive in-memory collections). For large read-only tables on a server, an **HTTP** adapter is coming (Option C).
+GridLite uses a pluggable adapter architecture. Choose **PGLite** (SQL in WASM) or **TanStack DB** (reactive in-memory collections). For large read-only tables on a server, use the **HTTP** adapter (Option C).
 
 ---
 
@@ -215,15 +215,24 @@ adapter = createTanStackDBAdapter({
 
 ---
 
-## Option C: HTTP Adapter (not yet released)
+## Option C: HTTP Adapter
 
-For large tables that people only read (reference data): the grid queries a server, so it doesn't sync the table into the browser. `@shotleybuilder/gridlite-adapter-http` sends each grid query as a GET request to a server that implements the wire protocol in `packages/http/README.md`. It isn't published yet: saved views and column state wait for svelte-gridlite-views#6.
+For large tables that people only read (reference data): the grid queries a server, so it doesn't sync the table into the browser. `@shotleybuilder/gridlite-adapter-http` sends each grid query as a GET request to a server that implements the wire protocol in `packages/http/README.md`. Saved views and column state stay in the browser, in a `svelte-gridlite-views` `ViewStorage` (≥ 0.4.0, a peer).
+
+```bash
+pnpm add @shotleybuilder/svelte-gridlite-kit@next @shotleybuilder/gridlite-adapter-http@next @shotleybuilder/svelte-gridlite-views
+```
 
 ```ts
 import { createHttpAdapter } from '@shotleybuilder/gridlite-adapter-http';
+import { localStorageViewStorage } from '@shotleybuilder/svelte-gridlite-views';
 
-const adapter = createHttpAdapter({ baseUrl: '/api/grid/legal_register', fetch: authFetch });
-await adapter.init(); // columns, allowlist and the server's page-size cap
+const adapter = createHttpAdapter({
+  baseUrl: '/api/grid/legal_register',
+  storage: localStorageViewStorage(), // or pgliteViewStorage(db); share it with the view store
+  fetch: authFetch
+});
+await adapter.init(); // the storage, then columns, allowlist and the server's page-size cap
 ```
 
 - **Server:**

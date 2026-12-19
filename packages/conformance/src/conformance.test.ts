@@ -11,7 +11,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { QueryAdapter } from "@shotleybuilder/svelte-gridlite-kit/adapter";
 import type { PGliteWithLive } from "@shotleybuilder/gridlite-adapter-pglite";
 import {
-  createHttpAdapter,
+  createHttpQueryClient,
   type HttpQueryAdapter,
 } from "@shotleybuilder/gridlite-adapter-http";
 import { createGridLiteHandler } from "@shotleybuilder/gridlite-adapter-http/server";
@@ -42,7 +42,7 @@ async function createHttp(reference: QueryAdapter): Promise<HttpQueryAdapter> {
     maxPageSize: null,
     dataVersion: "1",
   });
-  const adapter = createHttpAdapter({
+  const adapter = createHttpQueryClient({
     baseUrl: "http://conformance.local/grid",
     fetch: async (input, init) => handler(new Request(String(input), init)),
     cacheSize: 0,

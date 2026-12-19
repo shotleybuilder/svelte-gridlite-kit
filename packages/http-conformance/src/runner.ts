@@ -4,7 +4,7 @@
  * protocol checks. The server must serve the fixture (`fixture.sql`).
  */
 import { isDeepStrictEqual } from "node:util";
-import { createHttpAdapter } from "@shotleybuilder/gridlite-adapter-http";
+import { createHttpQueryClient } from "@shotleybuilder/gridlite-adapter-http";
 import { CASES } from "./cases.js";
 import { ROWS } from "./data.js";
 import { asJson, loadExpected, type ExpectedFile } from "./expected.js";
@@ -65,7 +65,11 @@ export async function runConformance(
     });
   const expected = options.expected ?? (await loadExpected());
 
-  const adapter = createHttpAdapter({ baseUrl, fetch: fetchFn, cacheSize: 0 });
+  const adapter = createHttpQueryClient({
+    baseUrl,
+    fetch: fetchFn,
+    cacheSize: 0,
+  });
   await adapter.init();
   const cap = adapter.getMaxPageSize();
 
